@@ -2155,6 +2155,18 @@ chain is premultiplied so it averages correctly, and at scale 1 (export, a previ
 guaranteed); a native high-resolution photo path (still the answer for zooming a photo well past 100 %, see the 2026-10-04 entry).
 **Not changed:** photo texture stays at most the contain fit, so zooming a photo in is soft; colour handling (sRGB decode, titles as 709 graphics) is untouched.
 
+## 2026-12-08 · Proxies are made in pieces and pause for playback; thumbnails yield to playback
+On a Pixel 9 Pro Fold a 14-minute 4K60 HEVC clip never got its proxy (stuck at 9 %) and playback stalled right after a cut. Measured on the device: the
+engine makes a 720p proxy of 4K60 at about 110 frames/s, so that clip needs about 8 minutes without interruption, and every postponement (low memory, an
+export) threw the work away. A cut changes which filmstrip tiles are wanted, and the thumbnail worker opened a second hardware decoder of the same 4K file,
+starving the preview for about a second. Now: a proxy is a series of 20 s pieces (`ProxyChunks`), each a finished file, joined without re-encoding
+(MediaMuxer, sample times rewritten to exactly those of a one-piece export; pieces whose parameter sets differ are made again in one piece). A postponed or
+killed job keeps its finished pieces and carries on from the first missing one; a cancelled one deletes them. Playback now postpones the running proxy too
+(it loses at most one piece), which supersedes "A proxy already running when playback starts is left to finish" below. The thumbnail service is held while the
+preview plays (`ThumbnailService::setHeld`): tiles on disk are still served, tiles that need the decoder wait, and the decoder is released at once. Making pieces
+costs about 15 % more time than one run (measured: 38 s against 33 s for 60 s of 4K60). Guards: `ProxyChunksTest`, `ProxyGeneratorTest`, `ProxyIndexTest`,
+`ProxyManagerTest`, `uv_thumbnail_host_tests` (service with a fake decoder), `ProxyGenerationInstrumentedTest` (real join and resume on a device).
+
 ## 2026-10-29 · Proxies yield to playback and to low memory
 A device (11 GB, many background apps) had the app killed by the system for low memory while a 4K preview played and proxies were being made: both hold a hardware 4K decoder and its buffers. The proxy queue now waits to start a job while the preview plays, and a low-memory warning from the system (`onTrimMemory`: running low or critical, or the app trimmed in the background) puts the running proxy back in the queue and keeps the queue still for two minutes. A proxy already running when playback starts is left to finish: stopping it would throw away its progress, and the memory warning is what stops it if memory really runs out. A postponed proxy starts again from the beginning (as after a restart).
 

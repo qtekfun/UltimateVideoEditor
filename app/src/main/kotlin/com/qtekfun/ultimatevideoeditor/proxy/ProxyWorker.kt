@@ -81,14 +81,14 @@ class ProxyWorker(
     }
 
     /**
-     * Stops the running job and puts it back at the end of the queue, to be made again from the start once [holdOff] allows.
-     * For when the device is short of memory: the job is not lost, only postponed.
+     * Stops the running job and puts it back at the end of the queue; once [holdOff] allows it carries on from the pieces it
+     * had finished. For playback, an export or a device short of memory: the job is not lost, only postponed.
      */
     @Synchronized
     fun yieldCurrent() {
         if (currentKey == null) return
         requeueCurrent = true
-        transcoder.cancelCurrent()
+        transcoder.yieldCurrent()
     }
 
     /** Drops everything queued and cancels the running job. */

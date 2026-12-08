@@ -80,11 +80,13 @@ class ProxyManager(
     }
 
     /**
-     * The preview is playing: no new proxy starts until it stops, so a 4K decoder for the preview and one for the proxy do not
-     * compete for memory and codecs. A proxy already being made carries on.
+     * The preview is playing: the proxy being made pauses (keeping the pieces it finished) and none starts until playback stops,
+     * so a 4K decoder for the preview and one for the proxy never compete for memory and codecs. Without the pause a long 4K
+     * proxy made the preview stutter, and a stuttering preview is what proxies are meant to cure.
      */
     fun setPlaying(on: Boolean) {
         playing = on
+        if (on) worker.yieldCurrent()
     }
 
     /**

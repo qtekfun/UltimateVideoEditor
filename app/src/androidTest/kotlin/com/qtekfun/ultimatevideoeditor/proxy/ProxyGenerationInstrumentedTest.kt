@@ -1,5 +1,6 @@
 package com.qtekfun.ultimatevideoeditor.proxy
 
+import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.util.Log
@@ -25,34 +26,82 @@ class ProxyGenerationInstrumentedTest {
     private val context = instrumentation.targetContext
     private val args = InstrumentationRegistry.getArguments()
 
-    @Test
-    fun aProxyOfAHeavyVideoKeepsFrameRateAndLengthAndHasNoAudio() {
+    private class Setup(val source: File, val frames: Long, val fpsNum: Int, val dir: File, val index: ProxyIndex, val generator: ProxyGenerator, val entry: ProxyEntry)
+
+    private fun setup(): Setup {
         val sourcePath = args.getString("proxySource")
         assumeTrue("no proxySource argument", sourcePath != null)
         val source = File(checkNotNull(sourcePath))
         assertTrue("source not readable: $source", source.canRead())
         val frames = args.getString("proxyFrames")?.toLong() ?: 240L
         val fpsNum = args.getString("proxyFpsNum")?.toInt() ?: 30
-
         val dir = File(context.cacheDir, "proxy-test-${System.nanoTime()}")
         val index = ProxyIndex(dir)
-        val media = AndroidProxyMediaAccess(context)
-        val generator = ProxyGenerator(NativeExportRunner(), media, index)
+        val generator = ProxyGenerator(NativeExportRunner(), AndroidProxyMediaAccess(context), index)
         val job = ProxyJob(android.net.Uri.fromFile(source).toString(), frames, fpsNum, 1, "Rec709-SDR")
         val entry = ProxyEntry(ProxyKeys.of(job, 720), job, ProxyState.QUEUED, 720)
         index.put(entry)
+        return Setup(source, frames, fpsNum, dir, index, generator, entry)
+    }
 
-        val started = System.nanoTime()
-        var lastPermille = 0
-        val ready = generator.generate(entry) { lastPermille = it }
-        val seconds = (System.nanoTime() - started) / 1e9
+    @Test
+    fun aProxyOfAHeavyVideoKeepsFrameRateAndLengthAndHasNoAudio() {
+        val t = setup()
+        try {
+            val started = System.nanoTime()
+            var lastPermille = 0
+            val ready = t.generator.generate(t.entry) { lastPermille = it }
+            val seconds = (System.nanoTime() - started) / 1e9
+            Log.i("ProxyTest", "proxy made in %.1f s for %d frames (%d permille at last report), %d bytes".format(seconds, t.frames, lastPermille, ready.bytes))
+            assertEquals(ProxyState.READY, ready.state)
+            checkProxy(t, ready)
+        } finally {
+            t.dir.deleteRecursively()
+        }
+    }
 
-        Log.i("ProxyTest", "proxy made in %.1f s for %d frames (%d permille at last report), %d bytes".format(seconds, frames, lastPermille, ready.bytes))
-        assertEquals(ProxyState.READY, ready.state)
-        val file = checkNotNull(index.fileOf(ready))
+    /**
+     * A proxy interrupted in its second piece (as playback or low memory does) carries on from there: the next run does not
+     * make the first piece again, and the joined file is the same movie a single run gives. Needs a source longer than one piece
+     * ([ProxyChunks.CHUNK_SECONDS]).
+     */
+    @Test
+    fun anInterruptedProxyCarriesOnAndTheJoinedFileIsWhole() {
+        val t = setup()
+        val pieces = ProxyChunks.plan(t.frames, t.fpsNum, 1)
+        assumeTrue("the source fits in one piece", pieces.size >= 2)
+        try {
+            val firstPieceEnd = ProxyChunks.progress(pieces[1], 0, t.frames)
+            var yielded = false
+            try {
+                t.generator.generate(t.entry) { permille ->
+                    if (!yielded && permille > firstPieceEnd) {
+                        yielded = true
+                        t.generator.yieldCurrent()
+                    }
+                }
+            } catch (e: ProxyException) {
+                assertEquals(ProxyErrorCode.CANCELLED, e.code)
+            }
+            assertTrue("the job was interrupted", yielded)
+            assertEquals(ProxyState.QUEUED, t.index.get(t.entry.key)?.state)
+            assertEquals("the first piece is kept", 1, t.index.chunkFiles(t.entry.key).size)
+
+            var firstReport = -1
+            val ready = t.generator.generate(checkNotNull(t.index.get(t.entry.key))) { if (firstReport < 0) firstReport = it }
+            assertTrue("the second run starts where the first stopped ($firstReport)", firstReport >= firstPieceEnd)
+            assertEquals(ProxyState.READY, ready.state)
+            checkProxy(t, ready)
+        } finally {
+            t.dir.deleteRecursively()
+        }
+    }
+
+    private fun checkProxy(t: Setup, ready: ProxyEntry) {
+        val file = checkNotNull(t.index.fileOf(ready))
         assertTrue(file.length() > 0)
-        assertFalse(index.partFileFor(entry.key).exists())
-
+        assertFalse(t.index.partFileFor(t.entry.key).exists())
+        assertTrue("no pieces left behind", t.index.chunkFiles(t.entry.key).isEmpty())
         val extractor = MediaExtractor()
         try {
             extractor.setDataSource(file.absolutePath)
@@ -61,22 +110,66 @@ class ProxyGenerationInstrumentedTest {
             assertEquals("a proxy has no audio track", 1, formats.size)
             assertEquals(1280, video.getInteger(MediaFormat.KEY_WIDTH))
             assertEquals(720, video.getInteger(MediaFormat.KEY_HEIGHT))
-            // Count the frames: the length and the rate must be the source's, so the mapping is identical.
+            // Every frame at its own time, as in a one-piece export: no gap, no repeat at a join, the length and rate of the source.
             extractor.selectTrack(formats.indexOf(video))
-            var count = 0
-            var lastTimeUs = 0L
+            val times = ArrayList<Long>()
             while (extractor.sampleTime >= 0) {
-                lastTimeUs = extractor.sampleTime
-                count++
+                times += extractor.sampleTime
                 extractor.advance()
             }
-            Log.i("ProxyTest", "proxy has $count frames, last pts $lastTimeUs us")
-            assertEquals("same frame count as the source", frames, count.toLong())
-            val expectedLastUs = (frames - 1) * 1_000_000L / fpsNum
-            assertTrue("last pts $lastTimeUs vs $expectedLastUs", kotlin.math.abs(lastTimeUs - expectedLastUs) <= 1_000_000L / fpsNum)
+            times.sort()
+            Log.i("ProxyTest", "proxy has ${times.size} frames, last pts ${times.lastOrNull()} us")
+            assertEquals("same frame count as the source", t.frames, times.size.toLong())
+            val halfFrameUs = 500_000L / t.fpsNum
+            times.forEachIndexed { i, us ->
+                val expected = ProxyChunks.frameToUs(i.toLong(), t.fpsNum, 1)
+                assertTrue("frame $i at $us us, expected $expected", kotlin.math.abs(us - expected) < halfFrameUs)
+            }
         } finally {
             extractor.release()
-            dir.deleteRecursively()
         }
+        assertEquals("every frame decodes, across the joins too", t.frames, decodedFrames(file))
+    }
+
+    private fun decodedFrames(file: File): Long {
+        val extractor = MediaExtractor()
+        extractor.setDataSource(file.absolutePath)
+        val format = extractor.getTrackFormat(0)
+        extractor.selectTrack(0)
+        val codec = MediaCodec.createDecoderByType(checkNotNull(format.getString(MediaFormat.KEY_MIME)))
+        var decoded = 0L
+        try {
+            codec.configure(format, null, null, 0)
+            codec.start()
+            val info = MediaCodec.BufferInfo()
+            var inputDone = false
+            val deadline = System.nanoTime() + 300_000_000_000L
+            while (true) {
+                check(System.nanoTime() < deadline) { "decoding the proxy stalled after $decoded frames" }
+                if (!inputDone) {
+                    val inIndex = codec.dequeueInputBuffer(10_000)
+                    if (inIndex >= 0) {
+                        val size = extractor.readSampleData(checkNotNull(codec.getInputBuffer(inIndex)), 0)
+                        if (size < 0) {
+                            codec.queueInputBuffer(inIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                            inputDone = true
+                        } else {
+                            codec.queueInputBuffer(inIndex, 0, size, extractor.sampleTime, 0)
+                            extractor.advance()
+                        }
+                    }
+                }
+                val outIndex = codec.dequeueOutputBuffer(info, 10_000)
+                if (outIndex >= 0) {
+                    if (info.size > 0) decoded++
+                    codec.releaseOutputBuffer(outIndex, false)
+                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
+                }
+            }
+        } finally {
+            codec.release()
+            extractor.release()
+        }
+        return decoded
     }
 }

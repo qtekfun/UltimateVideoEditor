@@ -233,6 +233,14 @@ class TimelineEngine(
         throwIfFailed(NativeThumbnails.nativeRegisterAsset(live(), assetKey, fd, cacheDir.absolutePath), "requestThumbnails")
     }
 
+    /**
+     * Holds thumbnail decoding while the preview plays (tiles already cached still appear) and resumes it when [held] is false,
+     * so the filmstrip never opens a second hardware decoder of a 4K file next to the preview's.
+     */
+    fun setThumbnailsHeld(held: Boolean) {
+        throwIfFailed(NativeThumbnails.nativeSetHeld(live(), held), "setThumbnailsHeld")
+    }
+
     override fun close() {
         val h = handle
         if (h == 0L) return

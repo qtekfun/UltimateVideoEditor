@@ -14,4 +14,5 @@ internal object NativeThumbnails {
 
     external fun nativeAttach(timelineHandle: Long, listener: ThumbnailListener): Int
     external fun nativeRegisterAsset(timelineHandle: Long, assetKey: Long, fd: Int, cacheDir: String): Int
+    external fun nativeSetHeld(timelineHandle: Long, held: Boolean): Int
 }

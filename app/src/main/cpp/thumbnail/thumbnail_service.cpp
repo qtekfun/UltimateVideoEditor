@@ -1,14 +1,21 @@
 #include "thumbnail/thumbnail_service.h"
 
-#include <android/log.h>
 #include <sys/resource.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
 #include <algorithm>
 
+#ifdef __ANDROID__
+#include <android/log.h>
 #define LOG_TAG "uv_thumb"
 #define LOGW(...) __android_log_print(ANDROID_LOG_WARN, LOG_TAG, __VA_ARGS__)
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
+#else  // host tests
+#include <cstdio>
+#define LOGW(...) (std::fprintf(stderr, __VA_ARGS__), std::fputc('\n', stderr))
+#define LOGI(...) ((void)0)
+#endif
 
 namespace uv::thumb {
 
@@ -25,7 +32,8 @@ std::chrono::seconds backoffFor(int failures) { return std::chrono::seconds(std:
 
 }  // namespace
 
-ThumbnailService::ThumbnailService(Listener listener) : listener_(std::move(listener)) {
+ThumbnailService::ThumbnailService(Listener listener, TileDecoderOpener openDecoder)
+    : listener_(std::move(listener)), openDecoder_(std::move(openDecoder)) {
     worker_ = std::thread([this] { run(); });
 }
 
@@ -70,7 +78,9 @@ void ThumbnailService::want(int64_t assetKey, int level, const std::vector<int64
         // The newest request wins: tiles the user has scrolled away from are dropped. Anything
         // already in flight stays in pending_, which keeps it from being queued twice.
         for (const TileKey& k : a.wanted) pending_.erase(k);
+        for (const TileKey& k : a.deferred) pending_.erase(k);
         a.wanted.clear();
+        a.deferred.clear();
         for (int64_t index : indices) {
             const TileKey key{assetKey, level, index};
             if (!pending_.insert(key).second) continue;
@@ -97,6 +107,21 @@ size_t ThumbnailService::takeReady(std::vector<ReadyTile>* out, size_t max) {
     return remaining;
 }
 
+void ThumbnailService::setHeld(bool held) {
+    if (held_.load() != held) LOGI("thumbnail decoding %s", held ? "held while the preview plays" : "resumed");
+    {
+        std::lock_guard<std::mutex> lock(mu_);
+        held_.store(held);
+        if (!held) {
+            for (auto& [key, a] : assets_) {
+                a->wanted.insert(a->wanted.begin(), a->deferred.begin(), a->deferred.end());
+                a->deferred.clear();
+            }
+        }
+    }
+    cv_.notify_all();
+}
+
 bool ThumbnailService::pickJob(TileKey* key, Asset** asset, int* fd) {
     if (ready_.size() >= kMaxReadyTiles) return false;
     for (auto& [assetKey, a] : assets_) {
@@ -113,7 +138,7 @@ bool ThumbnailService::pickJob(TileKey* key, Asset** asset, int* fd) {
 void ThumbnailService::run() {
     setpriority(PRIO_PROCESS, 0, kBackgroundNice);
 
-    std::unique_ptr<ThumbDecoder> decoder;
+    std::unique_ptr<TileDecoder> decoder;
     int64_t decoderAsset = -1;
     auto lastDecode = Clock::now();
 
@@ -124,8 +149,9 @@ void ThumbnailService::run() {
         {
             std::unique_lock<std::mutex> lock(mu_);
             while (!stop_.load() && !pickJob(&key, &asset, &fd)) {
-                // Give the hardware decoder back when there has been nothing to do for a while.
-                if (decoder != nullptr && Clock::now() - lastDecode > kDecoderIdleRelease) {
+                // Give the hardware decoder back when there has been nothing to do for a while, and at once when the preview
+                // starts playing.
+                if (decoder != nullptr && (held_.load() || Clock::now() - lastDecode > kDecoderIdleRelease)) {
                     lock.unlock();
                     decoder.reset();
                     decoderAsset = -1;
@@ -140,10 +166,23 @@ void ThumbnailService::run() {
         std::vector<uint16_t> pixels(kTilePixels);
         Status status = Status::Ok;
         std::string detail;
-        if (asset->store->read(key.level, key.index, pixels.data()) != Status::Ok) {
+        const bool cached = asset->store->read(key.level, key.index, pixels.data()) == Status::Ok;
+        if (!cached && held_.load()) {
+            // Playing: this tile needs the decoder. Put it off until playback stops and go on serving tiles from disk.
+            decoder.reset();
+            decoderAsset = -1;
+            std::lock_guard<std::mutex> lock(mu_);
+            if (held_.load()) {
+                asset->deferred.push_back(key);
+            } else {
+                asset->wanted.push_front(key);  // the hold ended meanwhile: setHeld has already moved the put-off tiles
+            }
+            continue;
+        }
+        if (!cached) {
             if (decoder == nullptr || decoderAsset != key.asset) {
                 decoder.reset();  // one hardware decoder at a time
-                decoder = ThumbDecoder::open(fd, &status, &detail);
+                decoder = openDecoder_(fd, &status, &detail);
                 decoderAsset = decoder != nullptr ? key.asset : -1;
             }
             if (decoder != nullptr) {
