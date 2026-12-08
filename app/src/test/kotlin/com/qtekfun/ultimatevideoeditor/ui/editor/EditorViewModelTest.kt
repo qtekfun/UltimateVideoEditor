@@ -1224,6 +1224,49 @@ class EditorViewModelTest {
         onIntent(EditorIntent.TransformGesture(panX, panY, zoom, rotation))
 
     @Test
+    fun `transform on the preview is off until asked for, and only for the selected clip`() = runTest(dispatcher) {
+        val h = harness()
+        h.select("c1")
+        assertFalse(h.state.previewTransformOn)
+        assertFalse(h.state.previewGesturesEnabled(selectedClipVisible = true))
+
+        h.vm.onIntent(EditorIntent.TogglePreviewTransform)
+        assertTrue(h.state.previewTransformOn)
+        assertTrue(h.state.previewGesturesEnabled(selectedClipVisible = true))
+        // Not under the playhead: nothing to hold on the picture.
+        assertFalse(h.state.previewGesturesEnabled(selectedClipVisible = false))
+
+        h.vm.onIntent(EditorIntent.TogglePreviewTransform)
+        assertFalse(h.state.previewTransformOn)
+    }
+
+    @Test
+    fun `selecting another clip or nothing turns transform on the preview off`() = runTest(dispatcher) {
+        val h = harness()
+        h.select("c1")
+        h.vm.onIntent(EditorIntent.TogglePreviewTransform)
+        h.select("c2")
+        assertFalse(h.state.previewTransformOn)
+        assertEquals(null, h.state.previewTransformClipId)
+        h.select("c1") // coming back does not turn it on again by itself
+        assertFalse(h.state.previewTransformOn)
+
+        h.vm.onIntent(EditorIntent.TogglePreviewTransform)
+        h.vm.onIntent(EditorIntent.TapTimeline(TimelineHit(HitKind.EMPTY_TRACK, 0, -1, 500)))
+        assertEquals(null, h.state.selectedClipId)
+        assertFalse(h.state.previewTransformOn)
+        assertEquals(null, h.state.previewTransformClipId)
+    }
+
+    @Test
+    fun `with nothing selected the transform button turns nothing on`() = runTest(dispatcher) {
+        val h = harness()
+        h.vm.onIntent(EditorIntent.TogglePreviewTransform)
+        assertFalse(h.state.previewTransformOn)
+        assertEquals(null, h.state.previewTransformClipId)
+    }
+
+    @Test
     fun `canvas size and clip gain come from the project`() = runTest(dispatcher) {
         val h = harness()
 

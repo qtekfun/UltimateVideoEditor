@@ -82,6 +82,12 @@ internal object EditorIcons {
 
     val SkipPrevious = icon("SkipPrevious", "M6,6h2v12H6zM9.5,12l8.5,6V6z")
 
+    /** Four arrows from the centre: move, scale and turn the clip on the preview. */
+    val Transform = icon(
+        "Transform",
+        "M10,9h4V6h3l-5,-5 -5,5h3v3zM9,10H6V7l-5,5 5,5v-3h3v-4zM23,12l-5,-5v3h-3v4h3v3l5,-5zM14,15h-4v3H7l5,5 5,-5h-3v-3z",
+    )
+
     val SkipNext = icon("SkipNext", "M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z")
 
     /** A bar with a chevron: the start of the timeline (distinct from [SkipPrevious], the previous clip boundary). */

@@ -183,6 +183,9 @@ sealed interface EditorIntent : UiIntent {
     data class UpdateGain(val gainDb: Double) : EditorIntent
 
     /** One step of a touch gesture on the preview: pan in project canvas pixels, zoom factor, clockwise degrees. */
+    /** The preview's Transform button: drag, pinch and twist on the picture edit the selected clip, or stop editing it. */
+    data object TogglePreviewTransform : EditorIntent
+
     data class TransformGesture(val panX: Double, val panY: Double, val zoom: Double, val rotationDegrees: Double) : EditorIntent
     data class EndAppearanceEdit(val commit: Boolean) : EditorIntent
 

@@ -32,6 +32,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -216,6 +218,7 @@ internal fun ToolButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     selected: Boolean = false,
+    tint: Color = Color.Unspecified,
     onClick: () -> Unit,
 ) {
     // The wrapper Box is the direct child of the caller's layout, so scope modifiers such as Box.align()
@@ -232,7 +235,7 @@ internal fun ToolButton(
                 Icon(
                     imageVector = icon,
                     contentDescription = description,
-                    tint = if (selected) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                    tint = if (selected) MaterialTheme.colorScheme.primary else tint.takeOrElse { LocalContentColor.current },
                     modifier = Modifier.size(22.dp),
                 )
             }

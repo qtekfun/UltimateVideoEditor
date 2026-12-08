@@ -523,6 +523,8 @@
     <string name="ed_2a_undo">Undo</string>
     <string name="ed_2a_redo">Redo</string>
     <string name="ed_2a_preview_unavailable">Preview unavailable</string>
+    <string name="ed_pt_transform_off">Transform on the preview (off)</string>
+    <string name="ed_pt_transform_on">Transform on the preview (on)</string>
     <string name="ed_2a_resize_the_preview_and_the">Resize the preview and the timeline. Double tap to reset.</string>
     <string name="ed_2a_previous_clip_boundary">Previous clip boundary</string>
     <string name="ed_2a_next_clip_boundary">Next clip boundary</string>
@@ -2185,6 +2187,8 @@
     <string name="g_zoom_detail_help">Zooms the time axis all the way in around the playhead, to single frames; tap again to go back out to the whole project. It only shows when turned on in the layout sheet, where it also turns on the double tap on the time ruler.</string>
     <string name="g_fit_name">Fit the whole project</string>
     <string name="g_fit_help">Zooms the time axis so the whole project is visible. Track heights do not change (the layout sheet sets them). This is not fullscreen: double tap the preview for that.</string>
+    <string name="g_transform_name">Transform on the preview</string>
+    <string name="g_transform_help">The round button at the top right of the picture, shown while the selected clip is under the playhead. While it is on (filled) you drag to move the clip, pinch to scale it and twist to turn it, and a ring and cross mark it. Off, touches on the picture never move anything. It turns off when you select something else. The inspector\'s sliders work either way; with a title layer selected the gestures move that layer without this button.</string>
     <string name="g_import_name">Import media</string>
     <string name="g_import_help">Adds videos, photos or audio from your device at the playhead. Your files are not copied.</string>
     <string name="g_import_when">No import is running. (In the layout sheet the same plus makes tracks taller.)</string>
@@ -2319,7 +2323,7 @@
     <string name="gg_double_tap_preview_title">Double tap the preview</string>
     <string name="gg_double_tap_preview_help">Fullscreen. Tap once to show the play and exit strip; double tap again or press Back to leave.</string>
     <string name="gg_preview_transform_title">Drag, pinch and twist on the preview</string>
-    <string name="gg_preview_transform_help">Moves, scales and rotates the selected clip (or the selected title layer) while the playhead is on it.</string>
+    <string name="gg_preview_transform_help">With the round Transform button at the top right of the picture turned on, moves, scales and rotates the selected clip while the playhead is on it. With a title layer selected it moves that layer without the button. Otherwise touches on the picture never move anything.</string>
     <string name="gg_divider_title">Drag a divider, double tap it to reset</string>
     <string name="gg_divider_help">The pill under the preview (and the bar beside a side panel) resizes the areas. A short vibration marks the default.</string>
     <string name="gg_tray_drag_title">Hold a tile in the media tray, then drag</string>

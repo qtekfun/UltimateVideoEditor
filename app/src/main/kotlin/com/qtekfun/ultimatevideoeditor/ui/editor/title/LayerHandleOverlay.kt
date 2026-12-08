@@ -51,3 +51,32 @@ fun LayerHandleOverlay(state: EditorState, modifier: Modifier = Modifier) {
 }
 
 private const val HANDLE_COLOR = 0xFF00E5FF
+
+/**
+ * Marks the selected clip while the preview's Transform mode is on: the same ring and cross, at the clip's centre (its position
+ * on the canvas), so the picture shows what drag, pinch and twist hold. Draws nothing otherwise, or when a title layer is
+ * selected (that layer has its own mark).
+ */
+@Composable
+fun ClipHandleOverlay(state: EditorState, modifier: Modifier = Modifier) {
+    if (!state.previewTransformOn || state.selectedTitleLayer != null) return
+    val pose = state.selectedPose ?: return
+    val canvasWidth = state.canvasWidth
+    val canvasHeight = state.canvasHeight
+    Canvas(modifier = modifier) {
+        val rect = PreviewGeometry.canvasRect(canvasWidth, canvasHeight, size.width, size.height)
+        if (rect.isEmpty) return@Canvas
+        val viewScale = PreviewGeometry.viewScale(rect, canvasWidth)
+        val cx = rect.x + rect.width / 2f + (pose.positionX * viewScale).toFloat()
+        val cy = rect.y + rect.height / 2f + (pose.positionY * viewScale).toFloat()
+        val ring = 14.dp.toPx()
+        val stroke = Stroke(width = 2.dp.toPx())
+        val color = Color(HANDLE_COLOR)
+        drawCircle(color = color, radius = ring, center = Offset(cx, cy), style = stroke)
+        drawLine(color, Offset(cx - ring * 1.6f, cy), Offset(cx + ring * 1.6f, cy), strokeWidth = stroke.width)
+        drawLine(color, Offset(cx, cy - ring * 1.6f), Offset(cx, cy + ring * 1.6f), strokeWidth = stroke.width)
+        // The canvas edge, so it is plain that the picture is in edit mode and where the frame ends.
+        drawRect(color = color.copy(alpha = 0.6f), topLeft = Offset(rect.x, rect.y), size = Size(rect.width, rect.height), style = stroke)
+    }
+}
+

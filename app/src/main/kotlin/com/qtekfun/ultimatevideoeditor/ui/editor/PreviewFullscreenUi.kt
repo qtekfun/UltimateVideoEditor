@@ -48,11 +48,11 @@ private const val DOUBLE_TAP_SLOPS = 8f
  * pass, so it sees every touch before the drag/pinch layer, the track picker or the eyedropper. A touch that is
  * not a tap (moves, lasts long, or has a second finger) is never reported. The second tap of a double tap has its
  * down consumed, so a layer that honours consumption does not also act on it. Touches that start inside the
- * rectangle [ignoreIn] returns (the overlay's own buttons) are left alone.
+ * rectangles [ignoreIn] returns (the buttons over the picture) are left alone.
  */
 @Composable
 internal fun Modifier.previewTapGestures(
-    ignoreIn: () -> Rect?,
+    ignoreIn: () -> List<Rect>,
     onTap: () -> Unit,
     onDoubleTap: () -> Unit,
 ): Modifier {
@@ -63,7 +63,7 @@ internal fun Modifier.previewTapGestures(
         val tracker = DoubleTapTracker(viewConfiguration.doubleTapTimeoutMillis, viewConfiguration.touchSlop * DOUBLE_TAP_SLOPS)
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            val ignored = currentIgnore()?.contains(down.position) == true
+            val ignored = currentIgnore().any { it.contains(down.position) }
             val second = !ignored && tracker.continuesTap(down.uptimeMillis, down.position.x, down.position.y)
             if (second) down.consume()
             var isTap = !ignored
