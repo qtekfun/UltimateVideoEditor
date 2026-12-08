@@ -280,9 +280,12 @@ role (`HubTopBar`, `HubCards` with `ContinueCard` and `StorageCard`, `HubList` w
 - **Editor chrome in small or scaled windows** (`layout/ChromeLayout.kt`, pure; applied by `EditorChromeBars.kt` and `PreviewTimelineLayout`).
   Nothing in the editor's own controls is cut off or overlaps; what does not fit goes into a "More actions" menu (`SelectionIcons.More`).
   *Top bar* (`resolveTopBar(width, fontScale)`): the name keeps 56 dp x font scale and ends in an ellipsis; actions leave in the order Help,
-  Layout, Redo (Back, Undo and Export always stay). *Transport row* (`resolveTransport`): previous / play / next stay centred, the timecode
-  and the actions each get half of what the three buttons leave; when that is short, frame save, zoom and finally Fit move to the menu, then
-  the timecode turns compact (`formatTimecodeCompact`, `MMM:SS:FF`), then the row splits in two lines. The timecode follows the system
+  Layout, Redo (Back, Undo and Export always stay). *Transport row* (`resolveTransport`): go to start, one frame back, previous clip boundary,
+  play, next clip boundary, one frame forward and go to end stay centred (`TransportCentre.FULL`), the timecode and the actions (loop, frame
+  save, zoom, Fit) each get half of what those buttons leave; when that is short, frame save, zoom, loop and finally Fit move to the menu
+  and the timecode turns compact (`formatTimecodeCompact`, `MMM:SS:FF`); then the two frame steps go (`BASIC`: start and end always stay);
+  then the buttons leave the exact centre and sit between the timecode and the actions (`centred = false`); only then the row splits in two
+  lines, where the frame steps come back if the line is wide enough. The timecode follows the system
   font up to 1.3x only. *Vertical budget* (`chromeMaxHeight`, `resolveStacked`): the controls are measured with a maximum height that leaves
   the preview 72 dp and the timeline 96 dp, and scroll vertically when taller (they keep at least 48 dp); the divider share is clamped to
   those minimums, and a block shorter than all three shares what it has in proportion. Side by side keeps 96 dp for the picture and 240 dp
@@ -342,7 +345,11 @@ role (`HubTopBar`, `HubCards` with `ContinueCard` and `StorageCard`, `HubList` w
   stops native playback. **Taking control of the transport.** While playing, these stop playback (view model `pausePlayback`, output
   paused, `setScene` at the playhead the user sees): dragging the playhead or the ruler, a sideways swipe or fling on the
   timeline content (`ScrubGate`, then `EditorIntent.ScrubStarted`; it seeks the output to the displayed playhead, never to the
-  audio clock), Previous / Next clip boundary (`jumpTo`) and Split at playhead. Only Play resumes. A tap on the ruler seeks and
+  audio clock), Previous / Next clip boundary, Go to start / end and the one-frame steps (`jumpTo`, `stepFrames`; a step stays
+  within 0 and the end of the timeline) and Split at playhead. Only Play resumes. **Loop playback** (transport toggle,
+  `EditorState.loopPlayback`, not saved with the project): at the end of the timeline the playback loop pauses the output, plays it again
+  from frame 0 and goes on; the preview re-anchors on the jump. It is suspended while a voice-over take counts in, records or is paused
+  (`voiceTakeActive`, from `EditorVoice`), because the end of the timeline ends the take. A tap on the ruler seeks and
   keeps playing. Known limit: the first frames of an incoming clip at a cut are not pre-rolled, so a
   cut may stall for a frame or two while its decoder seeks. **Split with nothing selected** cuts every clip of every track that spans the
   playhead (one `Batch`, one undo step; linked pairs are re-linked by `ClipLinks.settle`; selection stays empty; nothing spanning gives

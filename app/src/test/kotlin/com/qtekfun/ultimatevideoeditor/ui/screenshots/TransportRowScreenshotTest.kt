@@ -29,7 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 class TransportRowScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun shoot(name: String, fontScale: Float) {
+    private fun shoot(name: String, fontScale: Float, loop: Boolean = false) {
         val state = mutableStateOf(EditorState(isLoading = false))
         compose.setContent {
             val base = LocalDensity.current
@@ -37,7 +37,8 @@ class TransportRowScreenshotTest {
                 UVEditorTheme {
                     EditorTransportRow(
                         holder = state, isPlaying = false, takePeaks = { PeakLevels.SILENT }, detailZoom = true,
-                        onPrevious = {}, onTogglePlay = {}, onNext = {}, onSaveFrame = {}, onZoomDetail = {}, onFit = {},
+                        loopPlayback = loop, onStart = {}, onStepBack = {}, onPrevious = {}, onTogglePlay = {}, onNext = {},
+                        onStepForward = {}, onEnd = {}, onToggleLoop = {}, onSaveFrame = {}, onZoomDetail = {}, onFit = {},
                     )
                 }
             }
@@ -48,4 +49,10 @@ class TransportRowScreenshotTest {
     @Test fun narrowWindowLargestFont() = shoot("transport_320dp_font2", 2.0f)
 
     @Test @Config(qualifiers = "w411dp-h160dp-mdpi") fun phoneNormalFont() = shoot("transport_411dp_font1", 1.0f)
+
+    /** Too narrow for equal sides: the middle buttons sit between the timecode and the actions. */
+    @Test @Config(qualifiers = "w360dp-h160dp-mdpi") fun smallPhoneNotCentred() = shoot("transport_360dp_font1", 1.0f)
+
+    /** A tablet upright: frame steps drawn, loop on (accent colour). */
+    @Test @Config(qualifiers = "w600dp-h160dp-mdpi") fun tabletLoopOn() = shoot("transport_600dp_loop", 1.0f, loop = true)
 }

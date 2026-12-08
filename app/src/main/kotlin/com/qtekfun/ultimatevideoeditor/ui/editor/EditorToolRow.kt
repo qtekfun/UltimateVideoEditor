@@ -16,6 +16,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
@@ -33,6 +34,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.qtekfun.ultimatevideoeditor.R
 import com.qtekfun.ultimatevideoeditor.domain.ClipLinks
@@ -212,6 +215,7 @@ internal fun ToolButton(
     description: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    selected: Boolean = false,
     onClick: () -> Unit,
 ) {
     // The wrapper Box is the direct child of the caller's layout, so scope modifiers such as Box.align()
@@ -222,8 +226,15 @@ internal fun ToolButton(
             tooltip = { PlainTooltip { Text(description) } },
             state = rememberTooltipState(),
         ) {
-            IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(40.dp)) {
-                Icon(imageVector = icon, contentDescription = description, modifier = Modifier.size(22.dp))
+            // A toggle that is on (loop playback) is drawn in the accent colour and says so to TalkBack.
+            val toggle = if (selected) Modifier.semantics { this.selected = true } else Modifier
+            IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(40.dp).then(toggle)) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = description,
+                    tint = if (selected) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                    modifier = Modifier.size(22.dp),
+                )
             }
         }
     }

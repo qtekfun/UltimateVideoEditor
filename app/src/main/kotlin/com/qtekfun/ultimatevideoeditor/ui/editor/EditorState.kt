@@ -79,6 +79,10 @@ data class EditorState(
     val canRedo: Boolean = false,
     val isImporting: Boolean = false,
     val isPlaying: Boolean = false,
+    /** Playback goes on from the start when it reaches the end (the transport's loop button). Not saved with the project. */
+    val loopPlayback: Boolean = false,
+    /** A voice-over take is in progress; loop playback is suspended so the end of the timeline still ends the take. */
+    val voiceTakeActive: Boolean = false,
     /** The appearance inspector (transform and gain of the selected clip) replaces the timeline while open. */
     val inspectorOpen: Boolean = false,
     /** The layer of a multilayer title that the title editor is working on (and that preview gestures move); null for none. */

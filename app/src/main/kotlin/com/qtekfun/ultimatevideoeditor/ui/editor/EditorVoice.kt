@@ -24,6 +24,7 @@ import com.qtekfun.ultimatevideoeditor.data.voice.AndroidVoiceRecorder
 import com.qtekfun.ultimatevideoeditor.ui.editor.voice.VoiceOverController
 import com.qtekfun.ultimatevideoeditor.ui.editor.voice.MonitorOutput
 import com.qtekfun.ultimatevideoeditor.ui.editor.voice.VoicePlayback
+import com.qtekfun.ultimatevideoeditor.ui.editor.voice.VoiceState
 import com.qtekfun.ultimatevideoeditor.ui.text.UiText
 import java.io.File
 import kotlinx.coroutines.launch
@@ -72,6 +73,10 @@ internal fun rememberVoiceSupport(
         ).also { voiceHolder[0] = it }
     }
     LaunchedEffect(voice) { snapshotFlow { holder.value.isPlaying }.collect { voice.onPlaybackChanged(it) } }
+    LaunchedEffect(voice) {
+        snapshotFlow { voice.state.let { it is VoiceState.Counting || it is VoiceState.Recording || it is VoiceState.Paused } }
+            .collect { onIntent(EditorIntent.VoiceTakeActive(it)) }
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { voice.onLeaving() }
     DisposableEffect(voice) { onDispose { voice.onLeaving() } }
     val systemRecorder = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->

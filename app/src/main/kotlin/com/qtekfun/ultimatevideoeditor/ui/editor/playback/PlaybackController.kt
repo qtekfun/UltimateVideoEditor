@@ -37,7 +37,7 @@ internal class PlaybackController(
         if (state.value.isPlaying) pausePlayback() else startPlayback()
     }
 
-    private fun timelineEnd(): Long = history.timeline.tracks.maxOfOrNull { it.end }?.value ?: 0
+    fun timelineEnd(): Long = history.timeline.tracks.maxOfOrNull { it.end }?.value ?: 0
 
     private fun startPlayback() {
         val end = timelineEnd()
@@ -46,8 +46,8 @@ internal class PlaybackController(
             return
         }
         val fps = state.value.fps
-        val from = state.value.playhead.value.takeIf { it < end } ?: 0
-        val startedAt = nanoClock()
+        var from = state.value.playhead.value.takeIf { it < end } ?: 0
+        var startedAt = nanoClock()
         reduce { copy(isPlaying = true, playhead = FrameIndex(from)) }
         audioFocus.request(onLost = ::pausePlayback)
         playbackOutput?.play(from)
@@ -62,6 +62,15 @@ internal class PlaybackController(
                 val frame = maxOf(from, heard ?: (from + fps.microsToFrames(elapsedMicros)))
                 // Re-read the end each tick: the timeline can be edited while playing.
                 val currentEnd = timelineEnd()
+                if (frame >= currentEnd && currentEnd > 0 && state.value.loopPlayback && !state.value.voiceTakeActive) {
+                    // Loop: go on from the start. The output restarts there and the preview re-anchors on the jump.
+                    from = 0
+                    startedAt = nanoClock()
+                    playbackOutput?.pause()
+                    playbackOutput?.play(0)
+                    reduce { copy(playhead = FrameIndex.ZERO) }
+                    continue
+                }
                 if (frame >= currentEnd) {
                     reduce { copy(playhead = FrameIndex(currentEnd), isPlaying = false) }
                     playbackOutput?.pause()
@@ -106,6 +115,15 @@ internal class PlaybackController(
     fun jumpTo(frame: Long) {
         pausePlayback()
         setPlayhead(frame)
+    }
+
+    /**
+     * One frame back or forward ([delta] frames), within the timeline: playback stops first, as with the arrow keys of desktop
+     * editors, so each press shows exactly one new frame.
+     */
+    fun stepFrames(delta: Int) {
+        val target = (state.value.playhead.value + delta).coerceIn(0, timelineEnd().coerceAtLeast(0))
+        jumpTo(target)
     }
 
     /**
