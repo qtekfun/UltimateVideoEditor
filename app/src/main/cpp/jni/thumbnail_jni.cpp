@@ -9,6 +9,7 @@
 
 #include "core/error.h"
 #include "jni/timeline_handle.h"
+#include "thumbnail/thumb_decoder.h"
 #include "thumbnail/thumbnail_service.h"
 
 #define LOG_TAG "uv_thumb_jni"
@@ -98,7 +99,10 @@ JNIEXPORT jint JNICALL JNI_FN(nativeAttach)(JNIEnv* env, jobject /*thiz*/, jlong
     callbacks.onTilesReady = [bridge] { notifyTiles(bridge); };
     callbacks.onError = [bridge](int64_t asset, Status st, const std::string& detail) { notifyError(bridge, asset, st, detail); };
     h->thumbBridge = bridge;
-    h->thumbnails = std::make_shared<uv::thumb::ThumbnailService>(std::move(callbacks));
+    h->thumbnails = std::make_shared<uv::thumb::ThumbnailService>(
+        std::move(callbacks), [](int fd, Status* status, std::string* detail) -> std::unique_ptr<uv::thumb::TileDecoder> {
+            return uv::thumb::ThumbDecoder::open(fd, status, detail);
+        });
     h->renderer->setThumbnails(h->thumbnails);
     return code(Status::Ok);
 }
@@ -119,6 +123,14 @@ JNIEXPORT jint JNICALL JNI_FN(nativeRegisterAsset)(JNIEnv* env, jobject /*thiz*/
     std::string dir(chars);
     env->ReleaseStringUTFChars(cacheDir, chars);
     h->thumbnails->registerAsset(assetKey, fd, std::move(dir));
+    return code(Status::Ok);
+}
+
+// The preview started or stopped playing: hold or resume thumbnail decoding (ThumbnailService::setHeld).
+JNIEXPORT jint JNICALL JNI_FN(nativeSetHeld)(JNIEnv* /*env*/, jobject /*thiz*/, jlong handle, jboolean held) {
+    TimelineHandle* h = from(handle);
+    if (h == nullptr || !h->thumbnails) return code(Status::InvalidArgument);
+    h->thumbnails->setHeld(held == JNI_TRUE);
     return code(Status::Ok);
 }
 

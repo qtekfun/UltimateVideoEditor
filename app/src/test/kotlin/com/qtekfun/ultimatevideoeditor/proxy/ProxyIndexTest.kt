@@ -133,6 +133,39 @@ class ProxyIndexTest {
     }
 
     @Test
+    fun `after a kill the finished pieces of a running job are kept, so it carries on instead of starting again`() {
+        val index = index()
+        index.put(readyEntry(index, "job").copy(state = ProxyState.RUNNING, fileName = null, bytes = 0))
+        index.chunkFileFor("job", 0, hdr = false).writeBytes(ByteArray(30))
+        index.chunkFileFor("job", 1, hdr = false).writeBytes(ByteArray(30))
+        index.put(readyEntry(index, "gone").copy(state = ProxyState.FAILED, fileName = null, bytes = 0))
+        index.chunkFileFor("gone", 0, hdr = false).writeBytes(ByteArray(30))
+
+        val reopened = index(File(tmp.root, "proxies"))
+        reopened.recoverAfterKill()
+
+        assertEquals(2, reopened.chunkFiles("job").size)
+        assertEquals(60L, reopened.totalBytes()) // queued pieces count against the space proxies use
+        assertTrue(reopened.chunkFiles("gone").isEmpty()) // a job that is not coming back keeps nothing
+    }
+
+    @Test
+    fun `removing an entry deletes its pieces, clearing keeps those of the running job`() {
+        val index = index()
+        index.put(readyEntry(index, "run").copy(state = ProxyState.RUNNING, fileName = null, bytes = 0))
+        index.chunkFileFor("run", 0, hdr = true).writeBytes(ByteArray(5))
+        index.put(readyEntry(index, "q").copy(state = ProxyState.QUEUED, fileName = null, bytes = 0))
+        index.chunkFileFor("q", 0, hdr = false).writeBytes(ByteArray(5))
+
+        index.clear()
+        assertEquals(1, index.chunkFiles("run").size)
+        assertTrue(index.chunkFiles("q").isEmpty())
+
+        index.remove("run")
+        assertTrue(index.chunkFiles("run").isEmpty())
+    }
+
+    @Test
     fun `after a kill a ready proxy with a missing or truncated file is dropped`() {
         val index = index()
         index.put(readyEntry(index, "missing", bytes = 100))

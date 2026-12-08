@@ -197,6 +197,15 @@ internal fun TimelineSyncEffects(
             requestWaveform(context, engine, viewModel, projectId, asset)
         }
     }
+    // While the preview plays, the filmstrip decodes nothing (tiles on disk still show): a cut or a zoom during playback would
+    // otherwise open a second hardware decoder of the same 4K file and starve the preview's (DECISIONS "Thumbnails yield to playback").
+    StateEffect(holder, { it.isPlaying }) { s ->
+        try {
+            engine.setThumbnailsHeld(s.isPlaying)
+        } catch (e: EngineException) {
+            viewModel.onIntent(EditorIntent.ReportText(reasonOf(e, UiText.res(R.string.ed_2a_thumbnail_failed))))
+        }
+    }
     val requestedThumbnails = remember { mutableSetOf<String>() }
     StateEffect(holder, { listOf(it.assets, it.missingMedia, it.mediaChecked) }) { s ->
         for (asset in s.playableAssets) {

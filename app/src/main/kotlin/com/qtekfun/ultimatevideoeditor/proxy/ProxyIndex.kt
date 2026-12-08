@@ -58,12 +58,25 @@ class ProxyIndex(private val dir: File, private val clock: () -> Long = System::
         val entry = entries.remove(key) ?: return
         entry.fileName?.let { File(dir, it).delete() }
         partFileFor(key).delete()
+        deleteChunks(key)
         save()
     }
 
     fun finalFileFor(key: String): File = File(dir, "$key.mp4")
 
     fun partFileFor(key: String): File = File(dir, "$key.part")
+
+    /** A finished piece of [key]'s proxy ([ProxyChunks]); [hdr] is in the name so HDR and SDR pieces are never joined. */
+    fun chunkFileFor(key: String, index: Int, hdr: Boolean): File = File(dir, "$key.c$index.${if (hdr) "h" else "s"}.mp4")
+
+    /** The finished pieces of [key]'s proxy kept for its next run. */
+    fun chunkFiles(key: String): List<File> = dir.listFiles()?.filter { isChunkOf(key, it.name) }.orEmpty()
+
+    fun deleteChunks(key: String) {
+        for (file in chunkFiles(key)) file.delete()
+    }
+
+    private fun isChunkOf(key: String, name: String): Boolean = name.startsWith("$key.c") && name.endsWith(".mp4") && name != "$key.mp4"
 
     /** The finished file of [entry], or null when it is not READY or the file is gone. */
     fun fileOf(entry: ProxyEntry): File? =
@@ -74,7 +87,8 @@ class ProxyIndex(private val dir: File, private val clock: () -> Long = System::
     fun totalBytes(): Long = entries.values.sumOf { entry ->
         when (entry.state) {
             ProxyState.READY, ProxyState.STALE -> entry.bytes
-            ProxyState.RUNNING -> partFileFor(entry.key).length()
+            ProxyState.RUNNING -> partFileFor(entry.key).length() + chunkFiles(entry.key).sumOf { it.length() }
+            ProxyState.QUEUED -> chunkFiles(entry.key).sumOf { it.length() }
             else -> 0L
         }
     }
@@ -120,7 +134,7 @@ class ProxyIndex(private val dir: File, private val clock: () -> Long = System::
 
     /**
      * Makes the index true after the process died: a job that was running goes back to the queue (its part
-     * file is deleted, so it starts again from the beginning), a READY entry whose file is missing or the
+     * file is deleted; the pieces it finished are kept, so it carries on from the first missing one), a READY entry whose file is missing or the
      * wrong size is dropped, and files nothing refers to are removed. Returns the entries to run again.
      */
     @Synchronized
@@ -141,7 +155,7 @@ class ProxyIndex(private val dir: File, private val clock: () -> Long = System::
                 else -> Unit
             }
         }
-        val known = entries.values.mapNotNull { it.fileName }.toSet() + INDEX_NAME
+        val known = entries.values.mapNotNull { it.fileName }.toSet() + INDEX_NAME + chunkNamesOf(ProxyState.QUEUED)
         dir.listFiles()?.filter { it.isFile && it.name !in known && it.name != "$INDEX_NAME.tmp" }?.forEach { it.delete() }
         save()
         return entries.values.filter { it.state == ProxyState.QUEUED }
@@ -151,7 +165,10 @@ class ProxyIndex(private val dir: File, private val clock: () -> Long = System::
         entries.values.filter { it.state == ProxyState.READY || it.state == ProxyState.STALE }.sumOf { it.bytes }
 
     private fun runningPartNames(): Set<String> =
-        entries.values.filter { it.state == ProxyState.RUNNING }.map { "${it.key}.part" }.toSet()
+        entries.values.filter { it.state == ProxyState.RUNNING }.map { "${it.key}.part" }.toSet() + chunkNamesOf(ProxyState.RUNNING)
+
+    private fun chunkNamesOf(state: ProxyState): Set<String> =
+        entries.values.filter { it.state == state }.flatMap { entry -> chunkFiles(entry.key).map { it.name } }.toSet()
 
     private fun load() {
         val file = File(dir, INDEX_NAME)

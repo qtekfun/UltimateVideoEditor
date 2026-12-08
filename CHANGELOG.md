@@ -3,6 +3,14 @@
 Format: newest first. `1.0.x` releases only fix bugs; `1.x.0` releases add features and never break saved projects (older files load,
 and fields added later are optional in the project JSON). The detail behind each decision is in `DECISIONS.md`.
 
+## 1.8.1
+
+- **Smoother 4K playback while editing.** Timeline thumbnails are no longer decoded while the preview plays (those already made still show; the rest
+  appear when you stop), so cutting a clip during playback no longer stalls the picture for a second on long 4K files.
+- **Proxies of long 4K clips finish.** A proxy is made in pieces of 20 seconds and joined at the end. When playback, low memory or an export interrupts it,
+  it carries on from the last finished piece instead of starting again from zero, also after the app is closed. A proxy pauses while the preview plays and
+  carries on when it stops.
+
 ## 1.8.0
 
 - **More transport buttons.** Go to start and go to end, one frame back and one frame forward, and loop playback, next to previous / play / next. The jumps

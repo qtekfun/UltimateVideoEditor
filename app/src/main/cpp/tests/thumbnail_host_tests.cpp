@@ -1,7 +1,12 @@
 // GoogleTest-free host tests for the pure parts of the thumbnail pipeline: tile grid math, cell
 // planning, atlas slot eviction, the on-disk tile store and YUV -> tile conversion.
 // Build/run: see tests/CMakeLists.txt (documented in CLAUDE.md).
+#include <fcntl.h>
 #include <unistd.h>
+
+#include <atomic>
+#include <chrono>
+#include <thread>
 
 #include <cstdio>
 #include <cstdlib>
@@ -16,6 +21,7 @@
 #include "thumbnail/rgba_tile.h"
 #include "thumbnail/slot_lru.h"
 #include "thumbnail/thumb_store.h"
+#include "thumbnail/thumbnail_service.h"
 #include "thumbnail/tile_math.h"
 #include "thumbnail/yuv_tile.h"
 
@@ -676,6 +682,89 @@ static void testOpenFailurePolicy() {
     CHECK(text.find("1349359 bytes") != std::string::npos);
 }
 
+
+// ---------------------------------------------------------------------------------------------
+// Service: no decoding while the preview plays (a second 4K decoder stalled the preview after a cut)
+// ---------------------------------------------------------------------------------------------
+struct DecoderCounts {
+    std::atomic<int> opened{0};
+    std::atomic<int> live{0};
+    std::atomic<int> decoded{0};
+};
+
+class FakeTileDecoder final : public TileDecoder {
+public:
+    explicit FakeTileDecoder(DecoderCounts* counts) : counts_(counts) { ++counts_->live; }
+    ~FakeTileDecoder() override { --counts_->live; }
+    core::Status decodeTile(int64_t timeUs, const std::atomic<bool>&, uint16_t* out) override {
+        ++counts_->decoded;
+        for (size_t i = 0; i < kTilePixels; ++i) out[i] = static_cast<uint16_t>(timeUs / 1000 + i);
+        return core::Status::Ok;
+    }
+
+private:
+    DecoderCounts* counts_;
+};
+
+template <typename F>
+static bool eventually(F condition, int ms = 3000) {
+    for (int waited = 0; waited < ms; waited += 5) {
+        if (condition()) return true;
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    return condition();
+}
+
+static void testServiceHoldsWhilePlaying() {
+    const std::string dir = tempDir() + "/service";
+    std::filesystem::create_directories(dir);
+    const std::string media = dir + "/media.bin";
+    std::ofstream(media) << "some media bytes";
+    DecoderCounts counts;
+    ThumbnailService svc({[] {}, [](int64_t, core::Status, const std::string&) {}},
+                         [&counts](int, core::Status* status, std::string*) -> std::unique_ptr<TileDecoder> {
+                             ++counts.opened;
+                             *status = core::Status::Ok;
+                             return std::make_unique<FakeTileDecoder>(&counts);
+                         });
+    svc.registerAsset(1, ::open(media.c_str(), O_RDONLY), dir + "/tiles");
+    std::vector<ThumbnailService::ReadyTile> ready;
+    auto collect = [&](size_t n) { return eventually([&] { svc.takeReady(&ready, 64); return ready.size() >= n; }); };
+
+    // Playing: tiles that need the decoder wait, and no decoder is opened at all.
+    svc.setHeld(true);
+    svc.want(1, 0, {0, 1, 2});
+    std::this_thread::sleep_for(std::chrono::milliseconds(150));
+    svc.takeReady(&ready, 64);
+    CHECK(ready.empty());
+    CHECK(counts.opened.load() == 0);
+
+    // Stopped: the put-off tiles are decoded with one decoder.
+    svc.setHeld(false);
+    CHECK(collect(3));
+    CHECK(counts.opened.load() == 1);
+    CHECK(counts.decoded.load() == 3);
+
+    // Playing again: the idle decoder is given back at once, not after the idle timeout.
+    svc.setHeld(true);
+    CHECK(eventually([&] { return counts.live.load() == 0; }, 1000));
+
+    // Tiles already on disk still come in while playing, without a decoder; one that is not waits behind them.
+    ready.clear();
+    svc.want(1, 0, {7, 0, 1});
+    CHECK(collect(2));
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    svc.takeReady(&ready, 64);
+    CHECK(ready.size() == 2);
+    CHECK(counts.opened.load() == 1);
+    CHECK(counts.decoded.load() == 3);
+
+    svc.setHeld(false);
+    CHECK(collect(3));
+    CHECK(ready.back().key.index == 7);
+    CHECK(counts.opened.load() == 2);
+}
+
 int main() {
     testOpenFailurePolicy();
     testGrid();
@@ -687,6 +776,7 @@ int main() {
     testStore();
     testYuv();
     testRgbaTile();
+    testServiceHoldsWhilePlaying();
     if (g_failures == 0) {
         std::printf("thumbnail host tests passed\n");
         return 0;

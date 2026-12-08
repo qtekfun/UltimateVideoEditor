@@ -92,14 +92,16 @@ add_executable(uv_smart_export_host_tests
 target_include_directories(uv_smart_export_host_tests PRIVATE ${ENGINE_DIR})
 target_compile_options(uv_smart_export_host_tests PRIVATE -Wall -Wextra -Werror)
 
-# Thumbnail grid math, atlas slot LRU, on-disk tile store and YUV conversion.
+# Thumbnail grid math, atlas slot LRU, on-disk tile store, YUV conversion and the worker (with a fake decoder).
 add_executable(uv_thumbnail_host_tests
     thumbnail_host_tests.cpp
     ${ENGINE_DIR}/core/error.cpp
     ${ENGINE_DIR}/thumbnail/thumb_store.cpp
+    ${ENGINE_DIR}/thumbnail/thumbnail_service.cpp
 )
 target_include_directories(uv_thumbnail_host_tests PRIVATE ${ENGINE_DIR})
 target_compile_options(uv_thumbnail_host_tests PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(uv_thumbnail_host_tests PRIVATE Threads::Threads)
 
 # Effect, mask and blend maths (CPU reference of the shaders) and the layer fx wire format.
 add_executable(uv_effects_host_tests effects_host_tests.cpp)

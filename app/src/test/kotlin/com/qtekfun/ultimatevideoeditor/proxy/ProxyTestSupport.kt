@@ -52,6 +52,17 @@ internal class FakeMedia(val infos: MutableMap<String, SourceInfo> = mutableMapO
     override fun sizeOf(uri: String): Long = sizes[uri] ?: -1L
 
     override fun probe(uri: String): SourceInfo = infos[uri] ?: throw ProxyException(ProxyErrorCode.SOURCE_UNREADABLE, "no such file")
+
+    /** Each join: the start frame and name of every piece. */
+    val joins = ArrayList<List<Pair<Long, String>>>()
+    var joinable = true
+
+    override fun join(pieces: List<Pair<Long, File>>, fpsNum: Int, fpsDen: Int, out: File): Boolean {
+        joins += pieces.map { (start, file) -> start to file.name }
+        if (!joinable) return false
+        out.writeBytes(pieces.fold(ByteArray(0)) { bytes, (_, file) -> bytes + file.readBytes() })
+        return true
+    }
 }
 
 /** A fake exporter that records requests and, by default, writes 1000 bytes and finishes at once. */
@@ -123,6 +134,13 @@ internal class FakeTranscoder(private val index: ProxyIndex) : ProxyTranscoder {
     override fun cancelCurrent() {
         cancelled = true
         hold?.countDown()
+    }
+
+    @Volatile var yields = 0
+
+    override fun yieldCurrent() {
+        yields++
+        cancelCurrent()
     }
 }
 

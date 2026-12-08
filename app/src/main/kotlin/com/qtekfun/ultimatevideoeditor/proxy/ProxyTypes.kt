@@ -92,6 +92,7 @@ object ProxyMessages {
     const val NOT_FINISHED = "The proxy file could not be finished" // i18n-ok: stored diagnostic, worded by describe
     const val OPEN_PREFIX = "Cannot open a file for the proxy: " // i18n-ok: stored diagnostic, worded by describe
     const val NOT_MADE = "The proxy could not be made" // i18n-ok: stored diagnostic, worded by describe
+    const val CANCELLED = "The proxy was cancelled" // i18n-ok: internal outcome, never shown (a cancelled job leaves no entry)
     const val NOT_OPENED = "The proxy could not be opened" // i18n-ok: stored diagnostic, worded by describe
     const val SOURCE_CHANGED = "The source file changed" // i18n-ok: stored diagnostic, worded by describe
     const val NO_VIDEO = "The file has no video picture to make a proxy of" // i18n-ok: stored diagnostic, worded by describe

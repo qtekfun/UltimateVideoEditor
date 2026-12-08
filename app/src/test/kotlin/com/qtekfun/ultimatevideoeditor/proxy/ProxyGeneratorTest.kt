@@ -284,6 +284,116 @@ class ProxyGeneratorTest {
         }
         assertEquals(1, runner.requests.size) // an I/O failure is not a reason to try SDR
     }
+
+    // A 30 fps clip of 1500 frames is made in 20 s pieces: 600 + 600 + 300.
+    private fun longAsset() = testAsset(id = "long", frames = 1500).also {
+        media.infos[it.uri] = UHD
+    }
+
+    @Test
+    fun `a long clip is made in pieces, each reading its own stretch of the source, then joined in order`() {
+        val asset = longAsset()
+        val progress = ArrayList<Int>()
+
+        val ready = generator.generate(queued(asset)) { progress += it }
+
+        assertEquals(listOf(0L, 600L, 1200L), runner.requests.map { it.videoClips.single().sourceInFrame })
+        assertEquals(listOf(600L, 600L, 300L), runner.requests.map { it.totalFrames })
+        assertEquals(listOf(600L, 600L, 300L), runner.requests.map { it.videoClips.single().durationFrames })
+        assertTrue(runner.requests.all { it.videoClips.single().startFrame == 0L })
+        assertEquals(listOf(0L, 600L, 1200L), media.joins.single().map { it.first })
+        assertEquals(ProxyState.READY, ready.state)
+        assertEquals(3000L, ready.bytes) // the three pieces of the fake runner, joined
+        assertTrue(index.chunkFiles(ready.key).isEmpty())
+        assertFalse(index.partFileFor(ready.key).exists())
+        assertEquals(progress.sorted(), progress) // the bar never goes back between pieces
+        assertTrue(progress.last() >= 800)
+    }
+
+    @Test
+    fun `a job that yields to playback keeps its finished pieces and the next run carries on from the first missing one`() {
+        val asset = longAsset()
+        val entry = queued(asset)
+        val write = runner.behavior
+        runner.behavior = { request, listener ->
+            if (runner.requests.size == 2) {
+                media.outputs.getValue(request.outputFd).writeBytes(ByteArray(10)) // half a piece
+                generator.yieldCurrent()
+                listener.onFinished(ExportException(ExportErrorCode.CANCELLED, "cancelled"))
+            } else {
+                write(request, listener)
+            }
+        }
+        try {
+            generator.generate(entry) { }
+            fail("a yielded job ends as cancelled")
+        } catch (e: ProxyException) {
+            assertEquals(ProxyErrorCode.CANCELLED, e.code)
+        }
+        assertEquals(ProxyState.QUEUED, index.get(entry.key)?.state) // back in the queue, not forgotten
+        assertEquals(1, index.chunkFiles(entry.key).size)
+        assertFalse(index.partFileFor(entry.key).exists()) // the half-made piece is not kept
+
+        runner.requests.clear()
+        runner.behavior = write
+        val ready = generator.generate(index.get(entry.key) ?: error("entry gone")) { }
+
+        assertEquals(listOf(600L, 1200L), runner.requests.map { it.videoClips.single().sourceInFrame })
+        assertEquals(ProxyState.READY, ready.state)
+        assertTrue(index.chunkFiles(entry.key).isEmpty())
+    }
+
+    @Test
+    fun `cancelling by hand deletes the finished pieces too`() {
+        val asset = longAsset()
+        val entry = queued(asset)
+        val write = runner.behavior
+        runner.behavior = { request, listener ->
+            if (runner.requests.size == 2) {
+                generator.cancelCurrent()
+                listener.onFinished(ExportException(ExportErrorCode.CANCELLED, "cancelled"))
+            } else {
+                write(request, listener)
+            }
+        }
+        try {
+            generator.generate(entry) { }
+            fail("a cancelled job ends as cancelled")
+        } catch (e: ProxyException) {
+            assertEquals(ProxyErrorCode.CANCELLED, e.code)
+        }
+        assertNull(index.get(entry.key))
+        assertTrue(index.chunkFiles(entry.key).isEmpty())
+    }
+
+    @Test
+    fun `pieces the device cannot join are thrown away and the proxy is made in one piece`() {
+        val asset = longAsset()
+        media.joinable = false
+
+        val ready = generator.generate(queued(asset)) { }
+
+        assertEquals(4, runner.requests.size)
+        val whole = runner.requests.last()
+        assertEquals(1500L, whole.totalFrames)
+        assertEquals(0L, whole.videoClips.single().sourceInFrame)
+        assertEquals(ProxyState.READY, ready.state)
+        assertTrue(index.chunkFiles(ready.key).isEmpty())
+    }
+
+    @Test
+    fun `an HDR proxy that fell back to SDR carries on in SDR, so its pieces always match`() {
+        val asset = testAsset(id = "hdr-long", frames = 1500, colorSpace = "Rec2020-HLG")
+        media.infos[asset.uri] = UHD
+        val entry = queued(asset)
+        index.chunkFileFor(entry.key, 0, hdr = false).writeBytes(ByteArray(1000))
+
+        val ready = generator.generate(entry) { }
+
+        assertEquals(listOf(600L, 1200L), runner.requests.map { it.videoClips.single().sourceInFrame })
+        assertTrue(runner.requests.none { it.settings.hdr })
+        assertEquals(SourceColorSpaceIds.SDR, ready.colorSpace)
+    }
 }
 
 private object SourceColorSpaceIds {
