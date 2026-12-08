@@ -23,12 +23,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -45,6 +43,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -52,12 +51,9 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.SecondaryScrollableTabRow
@@ -108,8 +104,9 @@ import com.qtekfun.ultimatevideoeditor.ui.editor.formatTimecode
 
 private const val THUMBNAIL_PX = 256
 private const val CARRY_ALPHA = 0.45f
-private const val HINT_PREFS = "uveditor_tray"
-private const val HINT_KEY = "drag_hint_seen"
+
+/** Tiles have the shape of most footage, so a short panel shows more rows than square tiles would. */
+internal const val TILE_ASPECT = 16f / 9f
 
 /**
  * The media tray: the project's media, stickers, text templates and audio in one place. It is a bottom
@@ -172,7 +169,11 @@ internal fun MediaTray(
                             state, onState, items, isImporting, onImport, onAdd, onAddMany, drag,
                             onPreview = { item: TrayItem -> onPreview(SourceItem(item.asset.uri, item.name, item.kind)) }.takeIf { tapPreviews },
                         )
-                        TrayTab.FOLDERS -> FoldersTab(folders, inProject, state.layout, drag, onLinkFolder, onAddFiles, onPreview.takeIf { tapPreviews })
+                        TrayTab.FOLDERS -> FoldersTab(
+                            folders, inProject, state.layout, state.tileSize,
+                            onView = { layout, size -> onState(state.copy(layout = layout, tileSize = size)) },
+                            drag = drag, onLinkFolder = onLinkFolder, onAdd = onAddFiles, onPreview = onPreview.takeIf { tapPreviews },
+                        )
                         TrayTab.STICKERS -> Column(Modifier.verticalScroll(rememberScrollState())) { StickerChooser(onPickSticker) }
                         TrayTab.TEMPLATES -> Column(Modifier.verticalScroll(rememberScrollState())) { TextTemplateChooser(onApplyTemplate, userPresets = userPresets, onApplyPreset = onApplyPreset) }
                     }
@@ -253,7 +254,7 @@ private fun TrayHeader(state: TrayState, onState: (TrayState) -> Unit, bottomPan
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AssetBody(
+internal fun AssetBody(
     state: TrayState,
     onState: (TrayState) -> Unit,
     items: List<TrayItem>,
@@ -264,46 +265,31 @@ private fun AssetBody(
     drag: TrayDragController,
     onPreview: ((TrayItem) -> Unit)?,
 ) {
+    val importLabel = stringResource(if (isImporting) R.string.ed_s3_importing else R.string.ed_s3_import)
     Column(Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
-        // The controls scroll on their own (at most half of the body) so a short panel or large text never pushes the list out
-        // or cuts a control off.
-        CappedControls {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.Center,
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                OutlinedTextField(
-                    value = state.query,
-                    onValueChange = { onState(state.copy(query = it)) },
-                    placeholder = { Text(stringResource(R.string.ed_s3_search), fontSize = 13.sp) },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f).widthIn(min = 160.dp).defaultMinSize(minHeight = 52.dp),
-                )
-                if (state.tab == TrayTab.MEDIA) {
-                    TextButton(onClick = { onState(state.withPicking(!state.picking)) }) {
-                        Text(if (state.picking) stringResource(R.string.tray_pick_done) else stringResource(R.string.tray_pick))
-                    }
-                }
-                TextButton(onClick = { onState(state.copy(layout = if (state.layout == TrayLayout.GRID) TrayLayout.LIST else TrayLayout.GRID)) }) {
-                    Text(if (state.layout == TrayLayout.GRID) stringResource(R.string.ed_s3_list) else stringResource(R.string.ed_s3_grid))
-                }
-            }
+        // One row of controls, one button high, so the tiles get the rest of the panel.
+        TrayToolbar {
+            ToolButton(EditorIcons.Add, importLabel, enabled = !isImporting, onClick = onImport)
+            TraySearchField(state.query, { onState(state.copy(query = it)) }, stringResource(R.string.ed_s3_search))
             if (state.tab == TrayTab.MEDIA) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    for (filter in AssetFilter.entries) {
-                        FilterChip(
-                            selected = state.filter == filter,
-                            onClick = { onState(state.copy(filter = filter)) },
-                            label = { Text(stringResource(filter.labelRes), fontSize = 12.sp) },
-                        )
-                    }
-                }
+                TrayMenu(
+                    icon = EditorIcons.FilterList,
+                    description = stringResource(R.string.tray_tb_filter, stringResource(state.filter.labelRes)),
+                    options = AssetFilter.entries.map { filter ->
+                        TrayMenuOption(stringResource(filter.labelRes), filter == state.filter) { onState(state.copy(filter = filter)) }
+                    },
+                    highlighted = state.filter != AssetFilter.ALL,
+                )
+                TrayToggle(
+                    EditorIcons.SelectMany,
+                    stringResource(R.string.tray_tb_select),
+                    state.picking,
+                ) { onState(state.withPicking(!state.picking)) }
             }
-            if (state.picking) {
+            TrayViewMenu(state.layout, state.tileSize) { layout, size -> onState(state.copy(layout = layout, tileSize = size)) }
+        }
+        if (state.picking) {
+            CappedControls {
                 FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         pluralStringResource(R.plurals.tray_picked_count, state.picked.size, state.picked.size),
@@ -317,27 +303,37 @@ private fun AssetBody(
                         Text(stringResource(R.string.tray_pick_add, state.picked.size))
                     }
                 }
-            } else if (state.tab == TrayTab.MEDIA && items.isNotEmpty()) DragHint(drag)
+            }
         }
-        val importLabel = stringResource(if (isImporting) R.string.ed_s3_importing else R.string.ed_s3_import)
-        if (state.layout == TrayLayout.GRID) {
-            val tileMin = TraySizing.tileMinWidthDp(LocalConfiguration.current.screenWidthDp.toFloat(), LocalDensity.current.fontScale).dp
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(tileMin),
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                item(key = "import") { ImportTile(importLabel, !isImporting, onImport) }
-                items(items, key = { it.asset.id }) { item ->
-                    AssetTile(item, onAdd, drag, grid = true, pickNumber = if (state.picking) state.pickNumber(item.asset.id) else null, onPreview = onPreview) { onState(state.togglePicked(item.asset.id)) }
+        val pickNumber = { item: TrayItem -> if (state.picking) state.pickNumber(item.asset.id) else null }
+        when {
+            items.isEmpty() && (state.query.isNotBlank() || state.filter != AssetFilter.ALL) -> Text(
+                stringResource(R.string.ed_fl_nothing_matches),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+            // Nothing imported yet: the one thing to do, large.
+            items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                ImportTile(importLabel, !isImporting, onImport, row = true)
+            }
+            state.layout == TrayLayout.GRID -> {
+                val tileMin = TraySizing.tileMinWidthDp(LocalConfiguration.current.screenWidthDp.toFloat(), LocalDensity.current.fontScale, state.tileSize).dp
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(tileMin),
+                    modifier = Modifier.fillMaxSize().pinchToResize(state.tileSize) { onState(state.copy(tileSize = it)) },
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    items(items, key = { it.asset.id }) { item ->
+                        AssetTile(item, onAdd, drag, grid = true, pickNumber = pickNumber(item), onPreview = onPreview, tileSize = state.tileSize) {
+                            onState(state.togglePicked(item.asset.id))
+                        }
+                    }
                 }
             }
-        } else {
-            LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                item(key = "import") { ImportTile(importLabel, !isImporting, onImport, row = true) }
+            else -> LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(items, key = { it.asset.id }) { item ->
-                    AssetTile(item, onAdd, drag, grid = false, pickNumber = if (state.picking) state.pickNumber(item.asset.id) else null, onPreview = onPreview) { onState(state.togglePicked(item.asset.id)) }
+                    AssetTile(item, onAdd, drag, grid = false, pickNumber = pickNumber(item), onPreview = onPreview) { onState(state.togglePicked(item.asset.id)) }
                 }
             }
         }
@@ -368,6 +364,8 @@ internal fun AssetTile(
     pickNumber: Int? = null,
     /** When set, a tap on the tile opens a preview of the clip instead of adding it (the "+" still adds at once). */
     onPreview: ((TrayItem) -> Unit)? = null,
+    /** The grid's tile size: a small tile leaves the name out and has smaller buttons. */
+    tileSize: TileSize = TileSize.MEDIUM,
     onTogglePick: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -428,13 +426,15 @@ internal fun AssetTile(
             )
         }
     if (grid) {
-        Box(body.aspectRatio(1f)) {
-            TileContent(item, thumbnail, showName = true)
-            if (pickNumber == null) AddButton(item, onAdd, Modifier.align(Alignment.TopEnd)) else PickBadge(pickNumber, Modifier.align(Alignment.TopEnd))
+        val small = tileSize == TileSize.SMALL
+        Box(body.aspectRatio(TILE_ASPECT)) {
+            TileContent(item, thumbnail, showName = !small)
+            val corner = Modifier.align(Alignment.TopEnd)
+            if (pickNumber == null) AddButton(item, onAdd, corner, small) else PickBadge(pickNumber, corner, small)
         }
     } else {
-        Row(body.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(56.dp)) { TileContent(item, thumbnail, showName = false) }
+        Row(body.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(64.dp).aspectRatio(TILE_ASPECT)) { TileContent(item, thumbnail, showName = false, badges = false) }
             Column(Modifier.padding(horizontal = 8.dp).weight(1f)) {
                 Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
                 Text(
@@ -451,13 +451,13 @@ internal fun AssetTile(
 
 /** The circle in a tile's corner while choosing: empty until chosen, then its place in the order. */
 @Composable
-private fun PickBadge(number: Int, modifier: Modifier) {
+private fun PickBadge(number: Int, modifier: Modifier, small: Boolean = false) {
     val chosen = number > 0
     val description = if (chosen) stringResource(R.string.tray_pick_number, number) else stringResource(R.string.tray_pick_toggle)
     Box(
         modifier = modifier
-            .padding(4.dp)
-            .size(28.dp)
+            .padding(if (small) 2.dp else 4.dp)
+            .size(if (small) 22.dp else 28.dp)
             .clip(CircleShape)
             .background(if (chosen) MaterialTheme.colorScheme.primary else Color(0x66000000))
             .border(2.dp, Color.White, CircleShape)
@@ -470,12 +470,12 @@ private fun PickBadge(number: Int, modifier: Modifier) {
 
 /** The visible way to add a clip for people who do not know the hold-and-drag: puts it at the playhead, like a tap on the tile. */
 @Composable
-private fun AddButton(item: TrayItem, onAdd: (String) -> Unit, modifier: Modifier) {
+private fun AddButton(item: TrayItem, onAdd: (String) -> Unit, modifier: Modifier, small: Boolean = false) {
     if (item.missing) return
     Box(
         modifier = modifier
-            .padding(3.dp)
-            .size(28.dp)
+            .padding(if (small) 2.dp else 3.dp)
+            .size(if (small) 22.dp else 28.dp)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.primary)
             .clickable(role = Role.Button, onClickLabel = stringResource(R.string.ed_s3_add_at_the_playhead_2, item.name)) { onAdd(item.asset.id) }
@@ -483,36 +483,12 @@ private fun AddButton(item: TrayItem, onAdd: (String) -> Unit, modifier: Modifie
             .clearAndSetSemantics { },
         contentAlignment = Alignment.Center,
     ) {
-        Text("+", color = MaterialTheme.colorScheme.onPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
-/** A one-line, dismissible hint above the tiles, shown until the first drag (or "Got it") and then never again. */
-@Composable
-private fun DragHint(drag: TrayDragController) {
-    val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences(HINT_PREFS, Context.MODE_PRIVATE) }
-    var seen by remember { mutableStateOf(prefs.getBoolean(HINT_KEY, false)) }
-    val dismiss = {
-        seen = true
-        prefs.edit().putBoolean(HINT_KEY, true).apply()
-    }
-    // Having dragged once, the person knows.
-    LaunchedEffect(drag.carry == null) { if (drag.carry != null) dismiss() }
-    if (seen) return
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            stringResource(R.string.ed_s3_hold_a_clip_and_drag),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(onClick = dismiss) { Text(stringResource(R.string.ed_s3_got_it), fontSize = 12.sp) }
+        Text("+", color = MaterialTheme.colorScheme.onPrimary, fontSize = if (small) 15.sp else 18.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
-private fun TileContent(item: TrayItem, thumbnail: ImageBitmap?, showName: Boolean) {
+private fun TileContent(item: TrayItem, thumbnail: ImageBitmap?, showName: Boolean, badges: Boolean = true) {
     Box(Modifier.fillMaxSize()) {
         if (thumbnail != null) {
             Image(bitmap = thumbnail, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -528,12 +504,15 @@ private fun TileContent(item: TrayItem, thumbnail: ImageBitmap?, showName: Boole
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Badge(durationLabel(item.asset), Alignment.BottomEnd)
-        Row(Modifier.align(Alignment.TopStart)) {
-            colourBadge(item.asset)?.let { InlineBadge(it, MaterialTheme.colorScheme.tertiary) }
-            if (item.usage > 0) InlineBadge("×${item.usage}", MaterialTheme.colorScheme.primary)
+        // In the list the line beside the picture says all of this.
+        if (badges) {
+            Badge(shortDurationLabel(item.asset), Alignment.BottomEnd)
+            Row(Modifier.align(Alignment.TopStart)) {
+                colourBadge(item.asset)?.let { InlineBadge(it, MaterialTheme.colorScheme.tertiary) }
+                if (item.usage > 0) InlineBadge("×${item.usage}", MaterialTheme.colorScheme.primary)
+            }
+            proxyStatusOf(item.asset.id).badgeLabel()?.let { Badge(it.asString(), Alignment.CenterEnd, MaterialTheme.colorScheme.secondary) }
         }
-        proxyStatusOf(item.asset.id).badgeLabel()?.let { Badge(it.asString(), Alignment.CenterEnd, MaterialTheme.colorScheme.secondary) }
         if (showName) {
             Text(
                 item.name,
@@ -576,6 +555,10 @@ private fun BoxScope.Badge(
         modifier = Modifier.align(align).padding(2.dp).background(color, RoundedCornerShape(3.dp)).padding(horizontal = 3.dp),
     )
 }
+
+/** The length on a tile, short enough for a small one ("0:10", "1:02:03"); the list and the screen reader keep the full timecode. */
+internal fun shortDurationLabel(asset: MediaAssetDto): String =
+    if (asset.isImage || asset.nativeFpsNum <= 0) "" else clockText(asset.durationFrames * 1000L * asset.nativeFpsDen / asset.nativeFpsNum)
 
 internal fun durationLabel(asset: MediaAssetDto): String =
     if (asset.isImage) "" else formatTimecode(asset.durationFrames, FrameRate(asset.nativeFpsNum, asset.nativeFpsDen))

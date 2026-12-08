@@ -26,7 +26,6 @@ internal object TraySizing {
     private const val FULL_FRACTION = 0.55f
     private const val FULL_MIN_DP = 240f
     private const val FULL_MAX_DP = 520f
-    private const val TILE_MIN_DP = 96f
     private const val TILE_MAX_SCALE = 1.6f
     private const val SCALE_CAP = 2f
 
@@ -51,7 +50,10 @@ internal object TraySizing {
     fun canExpand(windowHeightDp: Float, fontScale: Float): Boolean =
         bodyHeightDp(windowHeightDp, fontScale, TrayHeight.FULL) > 0f
 
-    /** The narrowest tile of the grid: wider with larger text (its badges are text), never wider than the panel. */
-    fun tileMinWidthDp(panelWidthDp: Float, fontScale: Float): Float =
-        min(TILE_MIN_DP * fontScale.coerceIn(1f, TILE_MAX_SCALE), panelWidthDp.coerceAtLeast(1f))
+    /** The narrowest tile of the grid at [size]: wider with larger text (its badges are text), never wider than the panel. */
+    fun tileMinWidthDp(panelWidthDp: Float, fontScale: Float, size: TileSize = TileSize.MEDIUM): Float =
+        min(size.minWidthDp * fontScale.coerceIn(1f, TILE_MAX_SCALE), panelWidthDp.coerceAtLeast(1f))
+
+    /** Height of the tray's one row of controls (search, filter, select, view): the size of an icon button. */
+    const val TOOLBAR_DP = 40f
 }

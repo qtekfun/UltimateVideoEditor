@@ -25,6 +25,37 @@ enum class AssetFilter(@StringRes val labelRes: Int) {
 
 enum class TrayLayout { GRID, LIST }
 
+/**
+ * How big a grid tile is: the narrowest width a tile may have at font scale 1 (the grid fits as many columns as it can). Tiles are 16:9,
+ * the shape of most footage, so a short bottom tray shows several rows. [SMALL] hides the name on the tile (the list view and the
+ * preview show it). A pinch on the grid steps through them ([afterPinch]).
+ */
+enum class TileSize(val minWidthDp: Float) {
+    SMALL(72f),
+    MEDIUM(104f),
+    LARGE(152f),
+    ;
+
+    fun larger(): TileSize = entries[(ordinal + 1).coerceAtMost(entries.lastIndex)]
+
+    fun smaller(): TileSize = entries[(ordinal - 1).coerceAtLeast(0)]
+
+    /** The size after fingers spread ([zoom] > 1) or close by [zoom] since the last step; null while the change is still too small. */
+    fun afterPinch(zoom: Float): TileSize? = when {
+        zoom >= PINCH_STEP -> larger()
+        zoom <= 1f / PINCH_STEP -> smaller()
+        else -> null
+    }
+
+    companion object {
+        /** How far the fingers move apart (or together) for one size step. */
+        const val PINCH_STEP = 1.3f
+
+        /** A stored name back to a size; anything unknown is the default. */
+        fun parse(name: String?): TileSize = entries.firstOrNull { it.name == name } ?: MEDIUM
+    }
+}
+
 /** The snap heights of the tray when it is a bottom panel. */
 enum class TrayHeight {
     COLLAPSED,
@@ -43,6 +74,7 @@ data class TrayState(
     val filter: AssetFilter = AssetFilter.ALL,
     val query: String = "",
     val layout: TrayLayout = TrayLayout.GRID,
+    val tileSize: TileSize = TileSize.MEDIUM,
     val height: TrayHeight = TrayHeight.COLLAPSED,
     /** The tray is choosing several assets to add together: a tap numbers a tile instead of adding it. */
     val picking: Boolean = false,

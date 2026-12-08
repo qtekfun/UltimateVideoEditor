@@ -2020,11 +2020,20 @@ table-driven test over the window and font-scale matrix (320x568, 360x640, 411x8
   timeline (140 dp) and the tray header (48 dp times the font scale). A body that would be under 96 dp is not shown: the tray shows its header
   only, and the header keeps its fold button while the tray is open so it can be closed. The window height is the one the activity reports
   (`LocalConfiguration.screenHeightDp`), which follows split screen. The side-panel tray fills its column and scrolls its own content.
-- **Tray controls.** Search, Pick and List/Grid sit in a flow row (they wrap), the field has a minimum height instead of a fixed one, and the
-  whole block (controls, chips, pick row, drag hint) scrolls inside at most half of the body (`CappedControls`), so the list below keeps room.
-  The five tabs scroll sideways when they do not fit. The grid's tile minimum is 96 dp times the font scale (at most 1.6), never wider than the
-  panel. List rows have a minimum height, not a fixed one. The same applies to the Folders tab and to the clip preview sheet, whose picture is
-  at most 40 % of the window height and whose two add buttons wrap.
+- **Tray controls** (`tray/TrayToolbar.kt`). One row, `TraySizing.TOOLBAR_DP` (40 dp) high, on the Media, Audio and Folders tabs: Import
+  (Media and Audio), a compact search field that takes the room left (at least 72 dp; a clear button once something is typed), then icon
+  buttons: Filter (a menu; the icon is coloured while a filter hides files), Order (Folders), Select several (a toggle) and View (a menu:
+  small, medium or large tiles, or a list). The Folders path row above it keeps Up, the crumbs and Refresh (an icon). Only the pick row
+  (count, Clear, Add N) adds a line, and it scrolls inside at most half of the body (`CappedControls`). The one-time drag hint is gone
+  (the guide and the "+" on every tile cover it). The five tabs scroll sideways when they do not fit.
+- **Tiles** are 16:9 (`TILE_ASPECT`), the shape of most footage. `TileSize` sets the narrowest tile at font scale 1: small 72 dp, medium
+  104 dp (the default), large 152 dp, times the font scale (at most 1.6), never wider than the panel; `GridCells.Adaptive` fits the
+  columns. A small tile leaves the name out and has 22 dp buttons. The length on a tile is short (`shortDurationLabel`, "0:10"); the list
+  and the screen reader keep the full timecode. A two-finger pinch on a grid steps the size (`pinchToResize`, `TileSize.afterPinch`, one
+  step per 1.3x); one finger is left alone. The view and the size are kept across projects (`TrayViewPrefs`). List rows are 48 dp with a
+  64 dp 16:9 picture and no badges on it. With nothing imported the Media tab shows one large Import button. On a 411 x 891 dp phone the
+  half-height tray shows about four rows of five small tiles or two and a half rows of three medium ones (`TraySizingTest`). The clip
+  preview sheet's picture is at most 40 % of the window height and its two add buttons wrap.
 - **Sheets and dialogs** (`ui/SheetSizing.kt`). A list inside a sheet or dialog is at most its usual height but no more than the window minus
   180 dp times the font scale (never under 96 dp), and the sheet around it scrolls (cut silences, library, flag list, templates, reframe).
   Rows of buttons and chips use `FlowRow`; a dialog's text that can be long scrolls (looks list, tips). Fixed label columns next to sliders grow
