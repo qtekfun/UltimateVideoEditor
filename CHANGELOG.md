@@ -3,6 +3,18 @@
 Format: newest first. `1.0.x` releases only fix bugs; `1.x.0` releases add features and never break saved projects (older files load,
 and fields added later are optional in the project JSON). The detail behind each decision is in `DECISIONS.md`.
 
+## 1.8.0
+
+- **More transport buttons.** Go to start and go to end, one frame back and one frame forward, and loop playback, next to previous / play / next. The jumps
+  and the frame steps stop playback, like the clip boundary buttons. Loop plays the whole project again from the start until you pause; it is off while a
+  voice-over is recording. In a narrow window start and end always stay and the frame steps leave the bar first.
+- **A clip no longer moves when you touch the preview by accident.** Dragging, pinching and twisting on the picture edit the selected clip only while
+  **Transform on the preview** is on: the round button at the top right of the picture. A ring and cross mark the clip, and it turns off when you select
+  something else. The inspector sliders work as before; a selected title layer still moves without the button.
+- **The media tray shows much more.** One row of controls (Import, search, Filter, Select several, View) instead of a search box, buttons and chips that took
+  half the panel, and 16:9 tiles in three sizes, also by pinching, kept for next time. On a phone at half height that is about four rows of small tiles or
+  two and a half rows of medium ones with names, where one row of squares showed before. The Folders tab uses the same row.
+
 ## 1.7.2
 
 - **Voice-overs and WAV files played their first seconds in the wrong order.** The start of a take was heard repeated and out of order ("edge 70 fusion motorola edge fusion"), in
