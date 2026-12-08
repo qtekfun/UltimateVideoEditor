@@ -18,8 +18,11 @@ class ToolbarGuideTest {
     private val sourceRoot: File =
         listOf(File("."), File("app")).map { File(it, "src/main/kotlin/com/qtekfun/ultimatevideoeditor") }.first { it.isDirectory }
 
-    /** Icons that screens use but that are not editor symbols to explain (none today; add one with a reason). */
-    private val notDocumented = emptySet<String>()
+    /**
+     * Icons that screens use but that are not editor symbols to explain, each with a reason. Check: the tick beside a toggle that is
+     * on (loop playback) in an overflow menu, a state mark next to a documented tool, not a tool of its own.
+     */
+    private val notDocumented = setOf("Check")
 
     /** `EditorIcons.Foo` and `SelectionIcons.Foo` as written in the screens, except in the icon definitions and the guide itself. */
     private fun iconsUsedByScreens(): Set<String> {

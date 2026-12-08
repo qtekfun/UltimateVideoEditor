@@ -27,7 +27,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** The previous / next clip boundary buttons while the project plays (DECISIONS "Transport buttons stop playback"). */
+/**
+ * The transport buttons (start, frame steps, previous / next clip boundary, end) and loop playback
+ * (DECISIONS "Transport buttons stop playback").
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SeekBoundaryViewModelTest {
     private val dispatcher = StandardTestDispatcher()
@@ -186,5 +189,99 @@ class SeekBoundaryViewModelTest {
         assertEquals(FrameIndex(100), h.state.playhead)
         assertFalse(h.state.isPlaying)
         assertEquals(listOf("seek(100)", "seek(200)", "seek(100)"), h.out.calls)
+    }
+
+    @Test
+    fun `start and end stop playback and land on the first frame and right after the last clip`() = runTest(dispatcher) {
+        val h = harness()
+        h.vm.onIntent(EditorIntent.SetPlayhead(150))
+        h.vm.onIntent(EditorIntent.TogglePlay)
+        h.out.heard = 160
+        advanceTimeBy(20)
+
+        h.vm.onIntent(EditorIntent.SeekEnd)
+        assertFalse(h.state.isPlaying)
+        assertEquals(FrameIndex(300), h.state.playhead)
+
+        h.vm.onIntent(EditorIntent.SeekStart)
+        assertEquals(FrameIndex(0), h.state.playhead)
+        h.out.heard = 260 // the stopped output must not drag the playhead along
+        advanceTimeBy(1_000)
+        assertEquals(FrameIndex(0), h.state.playhead)
+        assertFalse(h.state.isPlaying)
+    }
+
+    @Test
+    fun `a frame step moves exactly one frame, stops playback and stays inside the timeline`() = runTest(dispatcher) {
+        val h = harness()
+        h.vm.onIntent(EditorIntent.StepFrames(-1)) // at 0: nothing before it
+        assertEquals(FrameIndex(0), h.state.playhead)
+        h.vm.onIntent(EditorIntent.StepFrames(1))
+        assertEquals(FrameIndex(1), h.state.playhead)
+
+        h.vm.onIntent(EditorIntent.SetPlayhead(99))
+        h.vm.onIntent(EditorIntent.TogglePlay)
+        h.out.heard = 120
+        advanceTimeBy(20)
+        h.vm.onIntent(EditorIntent.StepFrames(-1))
+        assertFalse(h.state.isPlaying)
+        assertEquals(FrameIndex(119), h.state.playhead)
+
+        h.vm.onIntent(EditorIntent.SeekEnd)
+        h.vm.onIntent(EditorIntent.StepFrames(1)) // the end is the last place the playhead can go
+        assertEquals(FrameIndex(300), h.state.playhead)
+        h.vm.onIntent(EditorIntent.StepFrames(-1))
+        assertEquals(FrameIndex(299), h.state.playhead)
+    }
+
+    @Test
+    fun `without loop playback stops at the end`() = runTest(dispatcher) {
+        val h = harness()
+        h.vm.onIntent(EditorIntent.TogglePlay)
+        h.out.heard = 300
+        advanceTimeBy(100)
+        assertFalse(h.state.isPlaying)
+        assertEquals(FrameIndex(300), h.state.playhead)
+    }
+
+    @Test
+    fun `with loop playback goes on from the start at the end and keeps playing`() = runTest(dispatcher) {
+        val h = harness()
+        h.vm.onIntent(EditorIntent.ToggleLoop)
+        assertTrue(h.state.loopPlayback)
+        h.vm.onIntent(EditorIntent.SetPlayhead(250))
+        h.vm.onIntent(EditorIntent.TogglePlay)
+        h.out.calls.clear()
+        h.out.heard = 300
+        advanceTimeBy(20)
+
+        assertTrue(h.state.isPlaying)
+        assertEquals(FrameIndex(0), h.state.playhead)
+        assertEquals(listOf("pause", "play(0)"), h.out.calls)
+
+        h.out.heard = 12
+        advanceTimeBy(20)
+        assertTrue(h.state.isPlaying)
+        assertEquals(FrameIndex(12), h.state.playhead)
+
+        h.vm.onIntent(EditorIntent.ToggleLoop)
+        h.out.heard = 300
+        advanceTimeBy(20)
+        assertFalse(h.state.isPlaying)
+        assertEquals(FrameIndex(300), h.state.playhead)
+    }
+
+    @Test
+    fun `a voice-over take suspends the loop so the end still ends the take`() = runTest(dispatcher) {
+        val h = harness()
+        h.vm.onIntent(EditorIntent.ToggleLoop)
+        h.vm.onIntent(EditorIntent.VoiceTakeActive(true))
+        h.vm.onIntent(EditorIntent.SetPlayhead(250))
+        h.vm.onIntent(EditorIntent.TogglePlay)
+        h.out.heard = 300
+        advanceTimeBy(20)
+        assertFalse(h.state.isPlaying)
+        assertEquals(FrameIndex(300), h.state.playhead)
+        assertTrue(h.state.loopPlayback) // still on for the next playback once the take is over
     }
 }

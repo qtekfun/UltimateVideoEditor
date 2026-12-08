@@ -174,9 +174,15 @@ internal fun EditorMain(
                     isPlaying = state.isPlaying,
                     takePeaks = takePeaks,
                     detailZoom = layout.detailZoom,
+                    loopPlayback = state.loopPlayback,
+                    onStart = { viewModel.onIntent(EditorIntent.SeekStart) },
+                    onStepBack = { viewModel.onIntent(EditorIntent.StepFrames(-1)) },
                     onPrevious = { viewModel.onIntent(EditorIntent.SeekPrevious) },
                     onTogglePlay = { viewModel.onIntent(EditorIntent.TogglePlay) },
                     onNext = { viewModel.onIntent(EditorIntent.SeekNext) },
+                    onStepForward = { viewModel.onIntent(EditorIntent.StepFrames(1)) },
+                    onEnd = { viewModel.onIntent(EditorIntent.SeekEnd) },
+                    onToggleLoop = { viewModel.onIntent(EditorIntent.ToggleLoop) },
                     onSaveFrame = onSaveFrame,
                     onZoomDetail = {
                         engine.toggleDetailZoom(null)

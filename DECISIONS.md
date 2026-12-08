@@ -2224,3 +2224,11 @@ as before. **Guard:** `VoiceTakePlaybackInstrumentedTest` renders a WAV with a p
 the fault. The first useful step was an export analysis, not a recording analysis. **Not covered:** this check is not in `qa-smoke.sh` (no instrumentation there); 24-bit and float WAV also go through the raw codec and
 take the same path, but were not tested.
 
+## More transport controls: start, end, frame steps, loop (2026-12-08)
+**Asked (owner):** more buttons beside previous / play / next, "at least go to start and go to end", looking at Final Cut Pro, DaVinci Resolve and LumaFusion for anything
+else that makes sense. **Chosen:** go to start and go to end (Resolve's viewer transport, FCP's Home / End), one frame back and forward (FCP and Resolve's arrow keys; on a
+touch screen a precise frame is hard to reach by scrubbing) and loop playback (Resolve's loop button, FCP's Cmd-L). All the jumps stop playback like the boundary buttons
+("Transport buttons stop playback"). Loop covers the whole timeline and is suspended during a voice-over take. **Narrow windows:** start and end always stay; the frame steps
+are the first middle buttons to go, then the buttons leave the exact centre, then the row splits (SPECS 5.1). **Not now:** shuttle / J-K-L and reverse play (needs reverse
+decode in the preview), an In / Out range to loop or export (a feature of its own), hardware-keyboard shortcuts (worth doing for tablets with keyboards; a separate change).
+**Tests:** `SeekBoundaryViewModelTest`, `TransportLayoutTest`, `TransportRowScreenshotTest`.

@@ -63,23 +63,35 @@ internal fun resolveTopBar(widthDp: Float, fontScale: Float): TopBarPlan {
 // Transport row
 // ---------------------------------------------------------------------------------------------
 
-internal enum class TransportAction { SAVE_FRAME, ZOOM_DETAIL, FIT }
+internal enum class TransportAction { LOOP, SAVE_FRAME, ZOOM_DETAIL, FIT }
 
 internal enum class TimecodeForm { FULL, COMPACT }
 
 /**
+ * The middle buttons. [FULL]: start, one frame back, previous boundary, play, next boundary, one frame forward, end. [BASIC] leaves
+ * out the two frame steps (the timeline can still be scrubbed); start and end always stay.
+ */
+internal enum class TransportCentre(val buttons: Int) { FULL(7), BASIC(5) }
+
+/**
  * The transport row: how the timecode is written, which of the right-hand actions are inline, which are in the overflow menu,
- * and whether the row had to be split in two lines ([stacked]: timecode and actions above, previous / play / next below).
+ * which middle buttons are drawn, whether they sit in the middle of the window ([centred]) or between the timecode and the
+ * actions, and whether the row had to be split in two lines ([stacked]: timecode and actions above, the middle buttons below).
  */
 internal data class TransportPlan(
     val timecode: TimecodeForm,
     val stacked: Boolean,
     val inline: List<TransportAction>,
     val overflow: List<TransportAction>,
+    val centre: TransportCentre = TransportCentre.FULL,
+    val centred: Boolean = true,
 )
 
 /** The last to move into the overflow menu comes first. */
-private val TRANSPORT_PRIORITY = listOf(TransportAction.FIT, TransportAction.ZOOM_DETAIL, TransportAction.SAVE_FRAME)
+internal val TRANSPORT_PRIORITY = listOf(TransportAction.FIT, TransportAction.LOOP, TransportAction.ZOOM_DETAIL, TransportAction.SAVE_FRAME)
+
+/** Space kept on each side of the middle buttons when they are not centred. */
+internal const val TRANSPORT_GAP_DP = 4f
 
 /** Width of [form] at [fontScale] (capped at [TIMECODE_MAX_FONT_SCALE]), in dp. */
 internal fun timecodeWidthDp(form: TimecodeForm, fontScale: Float): Float {
@@ -96,33 +108,45 @@ private fun buttonsThatFit(count: Int, room: Float): Int {
 
 /**
  * Plans the transport row for [widthDp]. [actions] are the right-hand actions that exist (zoom only when the setting is on).
- * Previous / play / next stay centred, the timecode on one side and the actions on the other, each with half of what the three
- * buttons leave. When that is not enough the actions move into the overflow menu first (Fit is the last one standing), then the
- * timecode turns compact, and only then the row splits in two lines.
+ * The middle buttons are centred, the timecode on one side and the actions on the other, each with half of what the buttons leave.
+ * When that is not enough, in this order: the actions move into the overflow menu (Fit is the last one standing) and the timecode
+ * turns compact; the frame steps go; the middle buttons leave the exact centre and sit between the timecode and the actions; and
+ * only then the row splits in two lines, where the frame steps come back if the window is wide enough for them.
  */
 internal fun resolveTransport(widthDp: Float, fontScale: Float, actions: List<TransportAction>): TransportPlan {
     val present = TRANSPORT_PRIORITY.filter { it in actions }
     val width = widthDp - TRANSPORT_PADDING_DP
-    val side = (width - 3 * CHROME_BUTTON_DP) / 2f
 
-    fun plan(form: TimecodeForm, stacked: Boolean, room: Float): TransportPlan {
+    fun plan(form: TimecodeForm, stacked: Boolean, room: Float, centre: TransportCentre, centred: Boolean): TransportPlan {
         val keep = present.take(buttonsThatFit(present.size, room)).toSet()
         return TransportPlan(
             form, stacked,
             TransportAction.entries.filter { it in keep },
             TransportAction.entries.filter { it in actions && it !in keep },
+            centre, centred,
         )
     }
 
-    for (form in TimecodeForm.entries) {
-        // Even the overflow button alone needs a button's room on its side.
-        if (timecodeWidthDp(form, fontScale) <= side && (present.isEmpty() || side >= CHROME_BUTTON_DP)) return plan(form, false, side)
+    // Even the overflow button alone needs a button's room on its side.
+    fun actionsFit(room: Float) = present.isEmpty() || room >= CHROME_BUTTON_DP
+
+    for (centre in TransportCentre.entries) {
+        val side = (width - centre.buttons * CHROME_BUTTON_DP) / 2f
+        for (form in TimecodeForm.entries) {
+            if (timecodeWidthDp(form, fontScale) <= side && actionsFit(side)) return plan(form, false, side, centre, true)
+        }
     }
+    val basic = TransportCentre.BASIC
+    for (form in TimecodeForm.entries) {
+        val room = width - timecodeWidthDp(form, fontScale) - basic.buttons * CHROME_BUTTON_DP - 2 * TRANSPORT_GAP_DP
+        if (room >= 0f && actionsFit(room)) return plan(form, false, room, basic, false)
+    }
+    val stackedCentre = if (TransportCentre.FULL.buttons * CHROME_BUTTON_DP <= width) TransportCentre.FULL else basic
     for (form in TimecodeForm.entries) {
         val room = width - timecodeWidthDp(form, fontScale) - 8f
-        if (present.isEmpty() || room >= CHROME_BUTTON_DP) return plan(form, true, room)
+        if (actionsFit(room)) return plan(form, true, room, stackedCentre, true)
     }
-    return TransportPlan(TimecodeForm.COMPACT, true, emptyList(), TransportAction.entries.filter { it in actions })
+    return TransportPlan(TimecodeForm.COMPACT, true, emptyList(), TransportAction.entries.filter { it in actions }, stackedCentre, true)
 }
 
 // ---------------------------------------------------------------------------------------------

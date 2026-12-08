@@ -77,6 +77,19 @@ sealed interface EditorIntent : UiIntent {
     /** Jump to the previous / next clip boundary (start or end of a clip), or the timeline start. */
     data object SeekPrevious : EditorIntent
     data object SeekNext : EditorIntent
+
+    /** Jump to the timeline start / end (the frame after the last clip). Like [SeekPrevious], playback stops. */
+    data object SeekStart : EditorIntent
+    data object SeekEnd : EditorIntent
+
+    /** Pause and move the playhead [delta] frames (one frame back or forward), kept within the timeline. */
+    data class StepFrames(val delta: Int) : EditorIntent
+
+    /** Loop playback on or off: at the end of the timeline playback goes on from the start. */
+    data object ToggleLoop : EditorIntent
+
+    /** A voice-over take is counting in, recording or paused: playback must stop at the end (it ends the take), never loop. */
+    data class VoiceTakeActive(val active: Boolean) : EditorIntent
     data object Undo : EditorIntent
     data object Redo : EditorIntent
 

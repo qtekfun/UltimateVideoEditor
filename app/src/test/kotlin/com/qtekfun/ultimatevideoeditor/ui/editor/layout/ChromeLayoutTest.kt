@@ -85,7 +85,7 @@ class TopBarLayoutTest {
 
 class TransportLayoutTest {
     private val everything = TransportAction.entries
-    private val withoutZoom = listOf(TransportAction.SAVE_FRAME, TransportAction.FIT)
+    private val withoutZoom = listOf(TransportAction.LOOP, TransportAction.SAVE_FRAME, TransportAction.FIT)
 
     @Test
     fun `inline and menu hold exactly the existing actions`() {
@@ -104,47 +104,65 @@ class TransportLayoutTest {
             val tc = timecodeWidthDp(plan.timecode, fs)
             val trailing = (plan.inline.size + if (plan.overflow.isNotEmpty()) 1 else 0) * CHROME_BUTTON_DP
             val message = "$w x $fs $plan"
+            val centre = plan.centre.buttons * CHROME_BUTTON_DP
             if (plan.stacked) {
                 assertTrue(message, tc + trailing + 8f <= width)
-                assertTrue(message, 3 * CHROME_BUTTON_DP <= width)
-            } else {
-                val side = (width - 3 * CHROME_BUTTON_DP) / 2f
+                assertTrue(message, centre <= width)
+            } else if (plan.centred) {
+                val side = (width - centre) / 2f
                 assertTrue(message, tc <= side)
                 assertTrue(message, trailing <= side)
+            } else {
+                assertTrue(message, tc + centre + 2 * TRANSPORT_GAP_DP + trailing <= width)
             }
         }
     }
 
     @Test
-    fun `a roomy window keeps the one line, the full timecode and every action`() {
+    fun `a roomy window keeps the one line, the full timecode, the frame steps and every action`() {
         for (fs in FONT_SCALES) {
             val plan = resolveTransport(1280f, fs, everything)
-            assertEquals(TransportPlan(TimecodeForm.FULL, false, everything, emptyList()), plan)
+            assertEquals(TransportPlan(TimecodeForm.FULL, false, everything, emptyList(), TransportCentre.FULL, true), plan)
         }
-        assertEquals(TransportPlan(TimecodeForm.FULL, false, everything, emptyList()), resolveTransport(600f, 1f, everything))
     }
 
     @Test
-    fun `fit is the last action to leave and frame save the first`() {
-        val rank = listOf(TransportAction.FIT, TransportAction.ZOOM_DETAIL, TransportAction.SAVE_FRAME).withIndex().associate { it.value to it.index }
+    fun `fit is the last action to leave, then loop, and frame save the first`() {
+        assertEquals(listOf(TransportAction.FIT, TransportAction.LOOP, TransportAction.ZOOM_DETAIL, TransportAction.SAVE_FRAME), TRANSPORT_PRIORITY)
+        val rank = TRANSPORT_PRIORITY.withIndex().associate { it.value to it.index }
         for ((w, _) in WINDOWS) for (fs in FONT_SCALES) {
             val plan = resolveTransport(w, fs, everything)
             val worstKept = plan.inline.maxOfOrNull { rank.getValue(it) } ?: -1
             val bestLeft = plan.overflow.minOfOrNull { rank.getValue(it) } ?: Int.MAX_VALUE
             assertTrue("$w x $fs", worstKept < bestLeft)
         }
-        val narrow = resolveTransport(320f, 1f, everything)
-        assertEquals(listOf(TransportAction.FIT), narrow.inline)
-        assertEquals(listOf(TransportAction.SAVE_FRAME, TransportAction.ZOOM_DETAIL), narrow.overflow)
     }
 
     @Test
-    fun `the timecode turns compact before the row splits, and the row splits before anything is clipped`() {
-        val narrow = resolveTransport(320f, 1f, everything)
-        assertEquals(TimecodeForm.COMPACT, narrow.timecode)
-        assertFalse(narrow.stacked)
-        val big = resolveTransport(320f, 2f, everything)
+    fun `start and end are always drawn, the frame steps go before the row splits`() {
+        val tablet = resolveTransport(600f, 1f, everything)
+        assertEquals(TransportCentre.FULL, tablet.centre)
+        assertFalse(tablet.stacked)
+        // An ordinary phone upright: the frame steps leave, the row stays one line.
+        for (w in listOf(360f, 411f)) {
+            val phone = resolveTransport(w, 1f, everything)
+            assertEquals("$w", TransportCentre.BASIC, phone.centre)
+            assertFalse("$w", phone.stacked)
+            assertEquals("$w", TimecodeForm.COMPACT, phone.timecode)
+        }
+        // A large font splits the row, and the line of its own is wide enough for the frame steps again.
+        val big = resolveTransport(360f, 2f, everything)
         assertTrue(big.stacked)
+        assertEquals(TransportCentre.FULL, big.centre)
+        for ((w, _) in WINDOWS) for (fs in FONT_SCALES) assertTrue(resolveTransport(w, fs, everything).centre.buttons >= 5)
+    }
+
+    @Test
+    fun `the middle buttons leave the exact centre before the row splits`() {
+        val narrow = resolveTransport(360f, 1f, everything)
+        assertFalse(narrow.centred)
+        assertFalse(narrow.stacked)
+        assertTrue(resolveTransport(411f, 1f, everything).centred)
     }
 
     @Test

@@ -269,6 +269,11 @@ class EditorViewModel(
             is EditorIntent.MoveSelectedTrack -> lanes.moveSelectedTrack(intent.delta)
             EditorIntent.SeekPrevious -> playback.jumpTo(playback.previousEditPoint())
             EditorIntent.SeekNext -> playback.jumpTo(playback.nextEditPoint())
+            EditorIntent.SeekStart -> playback.jumpTo(0)
+            EditorIntent.SeekEnd -> playback.jumpTo(playback.timelineEnd())
+            is EditorIntent.StepFrames -> playback.stepFrames(intent.delta)
+            EditorIntent.ToggleLoop -> reduce { copy(loopPlayback = !loopPlayback) }
+            is EditorIntent.VoiceTakeActive -> reduce { copy(voiceTakeActive = intent.active) }
             EditorIntent.Undo -> undo()
             EditorIntent.Redo -> redo()
             EditorIntent.ToggleInspector -> appearance.toggleInspector()

@@ -119,7 +119,8 @@ From top to bottom:
 1. **Top bar**: back, project name, the **?** guide button, the **layout** button, undo, redo and export.
 2. **Preview**: the current frame.
 3. **Divider handle**: the small grey pill under the preview (see [Layout](#layout)).
-4. **Transport and toolbar**: timecode, previous / play-pause / next, a fit button and the tools below
+4. **Transport and toolbar**: timecode; go to start, one frame back, previous clip boundary, play-pause, next clip boundary, one frame
+   forward and go to end (in a narrow window the frame steps leave the bar); loop playback, a fit button and the tools below
    (the toolbar scrolls sideways when it does not fit).
 5. **Timeline**: ruler, tracks, playhead.
 6. **Media tray** at the bottom (see [Media tray](#media-tray)): collapsed to a thin tab strip until you open it.
