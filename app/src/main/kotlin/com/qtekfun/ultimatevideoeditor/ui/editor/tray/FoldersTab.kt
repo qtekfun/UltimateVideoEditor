@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -101,6 +102,8 @@ internal fun FoldersTab(
     controller: LinkedFoldersController,
     inProject: Set<DocumentKey>,
     layout: TrayLayout,
+    tileSize: TileSize,
+    onView: (TrayLayout, TileSize) -> Unit,
     drag: TrayDragController,
     onLinkFolder: () -> Unit,
     onAdd: (List<String>) -> Unit,
@@ -112,7 +115,7 @@ internal fun FoldersTab(
         if (browse.atTop) {
             LinkedList(controller, onLinkFolder)
         } else {
-            FolderView(controller, inProject, layout, drag, onLinkFolder, onAdd, onPreview)
+            FolderView(controller, inProject, layout, tileSize, onView, drag, onLinkFolder, onAdd, onPreview)
         }
     }
 }
@@ -186,6 +189,8 @@ private fun FolderView(
     controller: LinkedFoldersController,
     inProject: Set<DocumentKey>,
     layout: TrayLayout,
+    tileSize: TileSize,
+    onView: (TrayLayout, TileSize) -> Unit,
     drag: TrayDragController,
     onLinkFolder: () -> Unit,
     onAdd: (List<String>) -> Unit,
@@ -210,33 +215,34 @@ private fun FolderView(
                 }
             }
         }
-        TextButton(onClick = controller::refresh) { Text(stringResource(R.string.ed_fl_refresh), fontSize = 12.sp) }
+        TrayRefresh(controller::refresh)
+    }
+    // The same one row of controls as the Media tab.
+    TrayToolbar {
+        TraySearchField(browse.query, controller::setQuery, stringResource(R.string.ed_fl_search))
+        TrayMenu(
+            icon = EditorIcons.FilterList,
+            description = stringResource(R.string.tray_tb_filter, stringResource(browse.filter.labelRes())),
+            options = FolderFilter.entries.map { filter ->
+                TrayMenuOption(stringResource(filter.labelRes()), filter == browse.filter) { controller.setFilter(filter) }
+            },
+            highlighted = browse.filter != FolderFilter.ALL,
+        )
+        TrayMenu(
+            icon = EditorIcons.Sort,
+            description = stringResource(R.string.tray_tb_sort, stringResource(browse.sort.labelRes())),
+            options = FolderSort.entries.map { sort ->
+                TrayMenuOption(stringResource(sort.labelRes()), sort == browse.sort) { controller.setSort(sort) }
+            },
+        )
+        TrayToggle(
+            EditorIcons.SelectMany,
+            stringResource(R.string.tray_tb_select),
+            browse.picking,
+        ) { controller.setPicking(!browse.picking) }
+        TrayViewMenu(layout, tileSize, onView)
     }
     CappedControls {
-        FlowRow(itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = browse.query,
-                onValueChange = controller::setQuery,
-                placeholder = { Text(stringResource(R.string.ed_fl_search), fontSize = 13.sp) },
-                singleLine = true,
-                modifier = Modifier.weight(1f).widthIn(min = 160.dp).defaultMinSize(minHeight = 52.dp),
-            )
-            TextButton(onClick = { controller.setSort(browse.sort.next()) }) {
-                Text(stringResource(browse.sort.labelRes()), fontSize = 12.sp)
-            }
-            TextButton(onClick = { controller.setPicking(!browse.picking) }) {
-                Text(stringResource(if (browse.picking) R.string.tray_pick_done else R.string.tray_pick))
-            }
-        }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (filter in FolderFilter.entries) {
-                FilterChip(
-                    selected = browse.filter == filter,
-                    onClick = { controller.setFilter(filter) },
-                    label = { Text(stringResource(filter.labelRes()), fontSize = 12.sp) },
-                )
-            }
-        }
         if (browse.picking) {
             FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -267,8 +273,8 @@ private fun FolderView(
                 )
             } else if (layout == TrayLayout.GRID) {
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(TraySizing.tileMinWidthDp(LocalConfiguration.current.screenWidthDp.toFloat(), LocalDensity.current.fontScale).dp),
-                    modifier = Modifier.fillMaxSize(),
+                    columns = GridCells.Adaptive(TraySizing.tileMinWidthDp(LocalConfiguration.current.screenWidthDp.toFloat(), LocalDensity.current.fontScale, tileSize).dp),
+                    modifier = Modifier.fillMaxSize().pinchToResize(tileSize) { onView(TrayLayout.GRID, it) },
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -276,7 +282,7 @@ private fun FolderView(
                         FolderRow(entry) { controller.enter(entry) }
                     }
                     items(page.files, key = { "f:" + it.documentId }) { entry ->
-                        FileTile(entry, inProject, drag, browse.picking, browse.pickNumber(entry.uri), grid = true, onAdd = { onAdd(listOf(entry.uri)) }, onPreview = onPreview?.let { open -> { open(SourceItem(entry.uri, entry.name, entry.kind?.assetKind() ?: AssetKind.VIDEO, entry.sizeBytes)) } }) { controller.togglePicked(entry.uri) }
+                        FileTile(entry, inProject, drag, browse.picking, browse.pickNumber(entry.uri), grid = true, tileSize = tileSize, onAdd = { onAdd(listOf(entry.uri)) }, onPreview = onPreview?.let { open -> { open(SourceItem(entry.uri, entry.name, entry.kind?.assetKind() ?: AssetKind.VIDEO, entry.sizeBytes)) } }) { controller.togglePicked(entry.uri) }
                     }
                 }
             } else {
@@ -349,6 +355,7 @@ private fun FileTile(
     picking: Boolean,
     pickNumber: Int,
     grid: Boolean,
+    tileSize: TileSize = TileSize.MEDIUM,
     onAdd: () -> Unit,
     onPreview: (() -> Unit)?,
     onTogglePick: () -> Unit,
@@ -396,18 +403,34 @@ private fun FileTile(
             )
         }
     if (grid) {
-        Box(body.aspectRatio(1f)) {
+        val small = tileSize == TileSize.SMALL
+        Box(body.aspectRatio(TILE_ASPECT)) {
             Thumb(thumbnail, kind)
-            Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Color(0x99000000)).padding(horizontal = 4.dp, vertical = 2.dp)) {
-                Text(entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color.White, fontSize = 11.sp)
+            // One line under the picture: the name (left out on small tiles) and the length; "In project" is a label in the corner.
+            Row(
+                Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Color(0x99000000)).padding(horizontal = 4.dp, vertical = 1.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(if (small) "" else entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color.White, fontSize = 10.sp, modifier = Modifier.weight(1f))
                 length?.let { Text(it, maxLines = 1, color = Color.White, fontSize = 10.sp) }
-                if (used) Text(stringResource(R.string.ed_fl_in_project), maxLines = 1, color = Color.White, fontSize = 10.sp)
             }
-            if (picking) PickCircle(pickNumber, Modifier.align(Alignment.TopEnd)) else PlusCircle(Modifier.align(Alignment.TopEnd), onAdd)
+            if (used) {
+                Text(
+                    stringResource(R.string.ed_fl_in_project),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = Color.White,
+                    fontSize = 9.sp,
+                    modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(0.6f).padding(2.dp)
+                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(3.dp)).padding(horizontal = 3.dp),
+                )
+            }
+            val corner = Modifier.align(Alignment.TopEnd)
+            if (picking) PickCircle(pickNumber, corner, small) else PlusCircle(corner, small, onAdd)
         }
     } else {
-        Row(body.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(56.dp)) { Thumb(thumbnail, kind) }
+        Row(body.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(64.dp).aspectRatio(TILE_ASPECT)) { Thumb(thumbnail, kind) }
             Column(Modifier.padding(horizontal = 8.dp).weight(1f)) {
                 Text(entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
                 Text(
@@ -417,7 +440,7 @@ private fun FileTile(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (picking) PickCircle(pickNumber, Modifier) else PlusCircle(Modifier, onAdd)
+            if (picking) PickCircle(pickNumber, Modifier) else PlusCircle(Modifier, onAdd = onAdd)
         }
     }
 }
@@ -444,11 +467,11 @@ private fun Thumb(thumbnail: ImageBitmap?, kind: AssetKind) {
 }
 
 @Composable
-private fun PlusCircle(modifier: Modifier, onAdd: () -> Unit) {
+private fun PlusCircle(modifier: Modifier, small: Boolean = false, onAdd: () -> Unit) {
     Box(
         modifier = modifier
-            .padding(3.dp)
-            .size(28.dp)
+            .padding(if (small) 2.dp else 3.dp)
+            .size(if (small) 22.dp else 28.dp)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.primary)
             .clickable(role = Role.Button, onClickLabel = stringResource(R.string.ed_s3_add_at_the_playhead), onClick = onAdd)
@@ -456,18 +479,18 @@ private fun PlusCircle(modifier: Modifier, onAdd: () -> Unit) {
             .clearAndSetSemantics { },
         contentAlignment = Alignment.Center,
     ) {
-        Text("+", color = MaterialTheme.colorScheme.onPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text("+", color = MaterialTheme.colorScheme.onPrimary, fontSize = if (small) 15.sp else 18.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
-private fun PickCircle(number: Int, modifier: Modifier) {
+private fun PickCircle(number: Int, modifier: Modifier, small: Boolean = false) {
     val chosen = number > 0
     val description = if (chosen) stringResource(R.string.tray_pick_number, number) else stringResource(R.string.tray_pick_toggle)
     Box(
         modifier = modifier
-            .padding(4.dp)
-            .size(28.dp)
+            .padding(if (small) 2.dp else 4.dp)
+            .size(if (small) 22.dp else 28.dp)
             .clip(CircleShape)
             .background(if (chosen) MaterialTheme.colorScheme.primary else Color(0x66000000))
             .border(2.dp, Color.White, CircleShape)

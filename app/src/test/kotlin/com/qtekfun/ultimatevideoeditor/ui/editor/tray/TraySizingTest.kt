@@ -99,8 +99,47 @@ class TraySizingTest {
             assertTrue("w=$w s=$s", tile <= w)
             assertTrue("w=$w s=$s", tile > 0f)
         }
-        assertEquals(96f, TraySizing.tileMinWidthDp(600f, 1f), 0.001f)
+        assertEquals(104f, TraySizing.tileMinWidthDp(600f, 1f), 0.001f)
         assertTrue(TraySizing.tileMinWidthDp(600f, 1.5f) > TraySizing.tileMinWidthDp(600f, 1f))
-        assertEquals(96f * 1.6f, TraySizing.tileMinWidthDp(600f, 2f), 0.001f)
+        assertEquals(104f * 1.6f, TraySizing.tileMinWidthDp(600f, 2f), 0.001f)
+        for (size in TileSize.entries) for (w in widths) assertTrue(TraySizing.tileMinWidthDp(w, 2f, size) <= w)
+    }
+
+    /** Rows of 16:9 tiles that fit under the one toolbar row, the way `GridCells.Adaptive` lays them out (6 dp gaps, 8 dp side padding). */
+    private fun rowsShown(windowHeightDp: Float, panelWidthDp: Float, size: TileSize, snap: TrayHeight = TrayHeight.HALF): Float {
+        val list = TraySizing.bodyHeightDp(windowHeightDp, 1f, snap) - TraySizing.TOOLBAR_DP
+        val width = panelWidthDp - 16f
+        val tile = TraySizing.tileMinWidthDp(panelWidthDp, 1f, size)
+        val columns = maxOf(1, ((width + 6f) / (tile + 6f)).toInt())
+        val tileHeight = ((width - 6f * (columns - 1)) / columns) * 9f / 16f
+        return list / (tileHeight + 6f)
+    }
+
+    @Test
+    fun `a phone's half-height tray shows several rows of tiles, not one`() {
+        // An ordinary phone upright (411 x 891 dp). Before the redesign it showed one row of 96 dp squares under the controls.
+        assertTrue(rowsShown(891f, 411f, TileSize.SMALL) >= 4f)
+        assertTrue(rowsShown(891f, 411f, TileSize.MEDIUM) >= 2.5f)
+        assertTrue(rowsShown(891f, 411f, TileSize.LARGE) >= 1.5f)
+        // A small phone (360 x 640 dp) still shows more than a row at the default size.
+        assertTrue(rowsShown(640f, 360f, TileSize.MEDIUM) >= 1.5f)
+    }
+
+    @Test
+    fun `a pinch steps the tile size one size at a time and stops at the ends`() {
+        assertEquals(TileSize.LARGE, TileSize.MEDIUM.afterPinch(1.4f))
+        assertEquals(TileSize.SMALL, TileSize.MEDIUM.afterPinch(0.7f))
+        assertEquals(null, TileSize.MEDIUM.afterPinch(1.1f))
+        assertEquals(null, TileSize.MEDIUM.afterPinch(0.9f))
+        assertEquals(TileSize.LARGE, TileSize.LARGE.afterPinch(2f))
+        assertEquals(TileSize.SMALL, TileSize.SMALL.afterPinch(0.3f))
+        assertTrue(TileSize.SMALL.minWidthDp < TileSize.MEDIUM.minWidthDp && TileSize.MEDIUM.minWidthDp < TileSize.LARGE.minWidthDp)
+    }
+
+    @Test
+    fun `a stored tile size reads back, and anything else is the default`() {
+        for (size in TileSize.entries) assertEquals(size, TileSize.parse(size.name))
+        assertEquals(TileSize.MEDIUM, TileSize.parse(null))
+        assertEquals(TileSize.MEDIUM, TileSize.parse("HUGE"))
     }
 }

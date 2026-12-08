@@ -31,6 +31,7 @@ import com.qtekfun.ultimatevideoeditor.ui.editor.tray.SourcePreviewController
 import com.qtekfun.ultimatevideoeditor.ui.editor.tray.SourcePreviewSheet
 import com.qtekfun.ultimatevideoeditor.ui.editor.tray.TrayDragController
 import com.qtekfun.ultimatevideoeditor.ui.editor.tray.TrayState
+import com.qtekfun.ultimatevideoeditor.ui.editor.tray.TrayViewPrefs
 import com.qtekfun.ultimatevideoeditor.ui.editor.tray.TrayTab
 import com.qtekfun.ultimatevideoeditor.ui.editor.tray.trayItems
 import com.qtekfun.ultimatevideoeditor.ui.editor.tray.usageCounts
@@ -60,7 +61,8 @@ internal fun rememberEditorTray(
     userPresets: List<TextTemplate>,
 ): EditorTray {
     // The media tray: how it is shown is local UI state; what it lists comes from the editor state.
-    var tray by remember { mutableStateOf(TrayState()) }
+    val trayViewPrefs = remember { TrayViewPrefs(context.getSharedPreferences(TrayViewPrefs.FILE, Context.MODE_PRIVATE)) }
+    var tray by remember { mutableStateOf(trayViewPrefs.restore(TrayState())) }
     val trayUsage = remember(state.timeline) { usageCounts(state.timeline) }
     val trayItems = remember(state.assets, trayUsage, state.missingMedia, tray.tab, tray.filter, tray.query) {
         trayItems(state.assets, trayUsage, state.missingMedia.keys, tray.tab, tray.filter, tray.query)
@@ -113,7 +115,10 @@ internal fun rememberEditorTray(
     val trayPanel: @Composable (Boolean, Modifier, Boolean) -> Unit = { bottom, panelModifier, tapPreviews ->
         MediaTray(
             state = tray,
-            onState = { tray = it },
+            onState = {
+                if (it.layout != tray.layout || it.tileSize != tray.tileSize) trayViewPrefs.save(it)
+                tray = it
+            },
             assets = state.assets,
             items = trayItems,
             isImporting = state.isImporting,

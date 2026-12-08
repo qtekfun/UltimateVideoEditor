@@ -232,11 +232,12 @@ panel on the left.
 
 - **Tabs**: **Media** (videos and photos of the project), **Stickers**, **Titles** (text templates),
   **Audio** (audio files of the project) and **Folders** (see below).
-- **Media and Audio tabs**: a grid or a list (the Grid/List button), a search box, and on the Media tab the
-  filters All, Video, Photos and Unused. Each tile shows a thumbnail, the duration, an **HLG** or **PQ** badge
-  for HDR files, **×N** when the file is used N times on the timeline, and a red **Missing** cover when the
-  file cannot be read (relink it from the banner).
-- **Import** (the first tile): adds files to the tray without putting them on the timeline.
+- **Media and Audio tabs**: one row of controls at the top: **+** (Import: adds files to the tray without putting them on the
+  timeline), a search box, and on the Media tab **Filter** (All, Video, Photos, Unused; the icon is coloured while a filter hides files)
+  and **Select several**; then **View**: small, medium or large tiles, or a list. You can also **pinch** the tiles with two fingers to make
+  them smaller or larger; the view you choose is kept for next time. Each tile shows a thumbnail, the length, an **HLG** or **PQ** badge
+  for HDR files, **×N** when the file is used N times on the timeline, and a red **Missing** cover when the file cannot be read (relink it
+  from the banner). Small tiles leave the name out; the list view and the preview show it, and TalkBack reads it.
 - **Folders** (the last tab): link a folder once and browse it with its subfolders, without importing everything into one list.
   Press **Link folder** and choose it (Android does not allow a whole storage or the Downloads folder: choose a subfolder, for
   example *Movies/Footage*). The folder stays linked for every project, until you choose **Unlink** in its options. Open a linked

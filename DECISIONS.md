@@ -2241,3 +2241,14 @@ the selection changes, as with FCP's viewer transform and Resolve's on-screen co
 without the mode: choosing a layer is already deliberate. **Alternatives:** gestures only while the inspector is open (LumaFusion's Frame & Fit; reachable only from
 the inspector), no gestures at all (title layers would lose dragging), a long press to start (still on by default, hidden). **Tests:** `EditorViewModelTest`
 ("transform on the preview …").
+
+## Media tray: one row of controls and 16:9 tiles in three sizes (2026-12-08)
+**Asked (owner):** "the items in the media tray are very large for the area we give them, which makes it a bit useless; redesign it for usability." On a phone at half
+height (a 256 dp body) the search box (52 dp), the Select / Grid buttons, the filter chips and the drag hint took about half the panel, and the tiles were squares of at
+least 96 dp, so one row showed. **Chosen (owner's pick):** one 40 dp row of controls (Import, a compact search field, Filter and Order as menus, Select as a toggle, View
+as a menu) and 16:9 tiles in three sizes, also by pinching, kept across projects, as in the FCP and Resolve browsers. Medium is the default: three columns with names
+and two and a half rows on a 411 dp phone; small shows about four rows of five. The Import tile became the toolbar's **+** (and a large button while the tray is
+empty); the drag hint went (the guide and the **+** on every tile cover it). The same row serves the Folders tab. **Alternatives:** the same without sizes (a size
+cannot suit both a 4 inch phone and a tablet), a dense list by default (thumbnails identify footage faster than names). **Tests:** `TraySizingTest` (rows shown, pinch
+steps, stored size), `MediaTrayScreenshotTest`.
+

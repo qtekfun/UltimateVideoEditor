@@ -16,6 +16,7 @@ internal enum class GuideSection(@StringRes val titleRes: Int, @StringRes val wh
     TRACKS(R.string.g_sec_tracks, R.string.g_sec_tracks_where),
     SELECTION(R.string.g_sec_selection, R.string.g_sec_selection_where),
     PANELS(R.string.g_sec_panels, R.string.g_sec_panels_where),
+    TRAY(R.string.g_sec_tray, R.string.g_sec_tray_where),
 }
 
 /**
@@ -62,6 +63,15 @@ internal object ToolbarGuide {
         GuideEntry("save-frame", GuideSection.TRANSPORT, EditorIcons.FrameImage, R.string.g_save_frame_name, R.string.g_save_frame_help, 0),
         GuideEntry("zoom-detail", GuideSection.TRANSPORT, EditorIcons.ZoomDetail, R.string.g_zoom_detail_name, R.string.g_zoom_detail_help, 0),
         GuideEntry("fit", GuideSection.TRANSPORT, EditorIcons.Fit, R.string.g_fit_name, R.string.g_fit_help, 0),
+
+        GuideEntry("tray-search", GuideSection.TRAY, EditorIcons.Search, R.string.g_tray_search_name, R.string.g_tray_search_help, 0),
+        GuideEntry("tray-clear", GuideSection.TRAY, EditorIcons.Clear, R.string.g_tray_clear_name, R.string.g_tray_clear_help, 0),
+        GuideEntry("tray-filter", GuideSection.TRAY, EditorIcons.FilterList, R.string.g_tray_filter_name, R.string.g_tray_filter_help, 0),
+        GuideEntry("tray-sort", GuideSection.TRAY, EditorIcons.Sort, R.string.g_tray_sort_name, R.string.g_tray_sort_help, 0),
+        GuideEntry("tray-select-button", GuideSection.TRAY, EditorIcons.SelectMany, R.string.g_tray_select_name, R.string.g_tray_select_help, 0),
+        GuideEntry("tray-grid", GuideSection.TRAY, EditorIcons.GridView, R.string.g_tray_grid_name, R.string.g_tray_grid_help, 0),
+        GuideEntry("tray-list", GuideSection.TRAY, EditorIcons.ListView, R.string.g_tray_list_name, R.string.g_tray_list_help, 0),
+        GuideEntry("tray-refresh", GuideSection.TRAY, EditorIcons.Refresh, R.string.g_tray_refresh_name, R.string.g_tray_refresh_help, 0),
 
         GuideEntry("import", GuideSection.EDIT, EditorIcons.Add, R.string.g_import_name, R.string.g_import_help, R.string.g_import_when),
         GuideEntry("split", GuideSection.EDIT, EditorIcons.Split, R.string.g_split_name, R.string.g_split_help, R.string.g_split_when),
