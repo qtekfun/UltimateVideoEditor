@@ -454,6 +454,11 @@ Per-clip source colour: each video clip may override how its source is read (`Au
 - `EditHistory` in `domain/`: a bounded stack of immutable timeline snapshots (exact restore), driven by
   the editor ViewModel. Drags are previewed provisionally and enter the history only when released; clip
   appearance edits (inspector, preview gestures) are one undo step per gesture (`SetAppearance`).
+- **Transform on the preview** (`EditorState.previewTransformClipId`, `EditorIntent.TogglePreviewTransform`): the preview's drag, pinch and
+  twist edit the selected clip only while this mode is on for it (`previewGesturesEnabled`); a round button at the top right of the picture
+  (shown while the selected clip is under the playhead) toggles it and a ring and cross mark the clip (`ClipHandleOverlay`). Every handler
+  change passes through `settlePreviewTransform`, which turns it off when the selected clip changes or is deselected. A selected title layer
+  is moved by the gestures without the mode (choosing the layer is the explicit step). Not saved with the project.
 
 ### 5.10 Export
 - Offline render loop: frame N → compositor (`drawScene` into the encoder's input surface) → MediaCodec
@@ -1604,7 +1609,8 @@ A double tap on the preview makes it fill the window; a double tap again, the on
 - **Gesture.** `Modifier.previewTapGestures` (`PreviewFullscreenUi.kt`) sits on the preview box and reads touches in the *initial* pass,
   so it sees them before the drag/pinch/twist layer, the track picker and the eyedropper, and consumes nothing except the down of the
   second tap of a double tap. Only a one-finger, short (long-press timeout), barely moving touch counts as a tap. Touches that start on
-  the overlay's own buttons are ignored (their bounds are reported by `FullscreenControls`). `PreviewGestureLayer` now holds back a
+  the overlay's own buttons are ignored (their bounds are reported by `FullscreenControls`). The Transform button's bounds are ignored too, so two quick presses on it never enter fullscreen.
+  `PreviewGestureLayer` now holds back a
   pan until it passes the touch slop (a second finger starts at once), so finger jitter during a tap never creates an edit. The first
   tap of a double tap still acts like any tap (a pick layer picks once); the toggle works whatever layer is armed.
 - **Layout.** Nothing native is removed. `DockLayout` gives the side columns zero width and `PreviewTimelineLayout(fullscreen = true)`

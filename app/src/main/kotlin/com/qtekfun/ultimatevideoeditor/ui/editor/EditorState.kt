@@ -83,6 +83,11 @@ data class EditorState(
     val loopPlayback: Boolean = false,
     /** A voice-over take is in progress; loop playback is suspended so the end of the timeline still ends the take. */
     val voiceTakeActive: Boolean = false,
+    /**
+     * The clip that dragging, pinching and twisting on the preview edit (the preview's Transform button); null when the preview
+     * only shows. It is on for one clip and goes off when the selection changes ([settlePreviewTransform]).
+     */
+    val previewTransformClipId: String? = null,
     /** The appearance inspector (transform and gain of the selected clip) replaces the timeline while open. */
     val inspectorOpen: Boolean = false,
     /** The layer of a multilayer title that the title editor is working on (and that preview gestures move); null for none. */
@@ -195,6 +200,9 @@ data class EditorState(
             val frame = selectedClipFrame ?: return clip.transform
             return clip.transformAt(frame)
         }
+
+    /** The preview's Transform mode is on for the selected clip. */
+    val previewTransformOn: Boolean get() = previewTransformClipId != null && previewTransformClipId == selectedClipId
 
     /** What the canvas should draw right now. */
     val visibleTimeline: Timeline get() = dragPreview ?: timeline
@@ -327,3 +335,15 @@ enum class SpeedRampShape { NONE, EASE_IN, EASE_OUT, BELL, EASE_IN_SMOOTH, EASE_
 
 /** Where the finger is relative to the lanes during a drag. */
 enum class DragZone { LANES, ABOVE_LANES, OUTSIDE }
+
+/** Turns the preview's Transform mode off once the clip it was on for is no longer the selected clip (deselected or another one). */
+internal fun EditorState.settlePreviewTransform(): EditorState =
+    if (previewTransformClipId != null && previewTransformClipId != selectedClipId) copy(previewTransformClipId = null) else this
+
+/**
+ * Whether touches on the preview edit: with a title layer selected they move that layer (choosing the layer is the explicit step);
+ * otherwise only in Transform mode. Never while the clip is not under the playhead or a tracking target is being picked.
+ */
+internal fun EditorState.previewGesturesEnabled(selectedClipVisible: Boolean): Boolean =
+    selectedClipVisible && !track.picking && (selectedTitleLayer != null || previewTransformOn)
+

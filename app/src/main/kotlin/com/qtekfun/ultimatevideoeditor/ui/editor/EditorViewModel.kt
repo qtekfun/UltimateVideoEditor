@@ -149,7 +149,8 @@ class EditorViewModel(
         override val clipKeys get() = this@EditorViewModel.clipKeys
         override val assetKeys get() = this@EditorViewModel.assetKeys
         override val idGenerator get() = this@EditorViewModel.idGenerator
-        override fun reduce(reducer: EditorState.() -> EditorState) = this@EditorViewModel.reduce(reducer)
+        // Every handler's change goes through here, so a change of selection turns the preview's Transform mode off in one place.
+        override fun reduce(reducer: EditorState.() -> EditorState) = this@EditorViewModel.reduce { reducer().settlePreviewTransform() }
         override fun emit(effect: EditorEffect) = this@EditorViewModel.emit(effect)
         override fun execute(command: EditCommand): Boolean = this@EditorViewModel.execute(command)
         override fun scheduleSave() = persistence.scheduleSave()
@@ -264,6 +265,9 @@ class EditorViewModel(
             EditorIntent.RippleDeleteSelected -> split.deleteSelectedAtCut()
             EditorIntent.RippleAppendSelected -> host.withSelection { execute(EditCommand.RippleAppend(it)) }
             EditorIntent.TogglePlay -> playback.togglePlay()
+            EditorIntent.TogglePreviewTransform -> reduce {
+                copy(previewTransformClipId = if (previewTransformOn) null else selectedClipId).settlePreviewTransform()
+            }
             is EditorIntent.AddTrack -> lanes.addTrack(intent.type)
             EditorIntent.RemoveSelectedTrack -> lanes.removeSelectedTrack()
             is EditorIntent.MoveSelectedTrack -> lanes.moveSelectedTrack(intent.delta)

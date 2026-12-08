@@ -545,6 +545,8 @@
     <string name="ed_2a_undo">Deshacer</string>
     <string name="ed_2a_redo">Rehacer</string>
     <string name="ed_2a_preview_unavailable">Vista previa no disponible</string>
+    <string name="ed_pt_transform_off">Transformar en la vista previa (desactivado)</string>
+    <string name="ed_pt_transform_on">Transformar en la vista previa (activado)</string>
     <string name="ed_2a_resize_the_preview_and_the">Cambia el tamaño de la vista previa y la línea de tiempo. Toca dos veces para restablecer.</string>
     <string name="ed_2a_previous_clip_boundary">Límite de clip anterior</string>
     <string name="ed_2a_next_clip_boundary">Límite de clip siguiente</string>
@@ -2238,6 +2240,8 @@
     <string name="g_zoom_detail_help">Acerca el eje de tiempo al máximo alrededor del cursor, hasta fotogramas sueltos; vuelve a tocarlo para volver a ver todo el proyecto. Solo aparece si lo activas en la hoja de diseño, donde también activa el doble toque en la regla de tiempo.</string>
     <string name="g_fit_name">Ajustar a todo el proyecto</string>
     <string name="g_fit_help">Acerca o aleja el eje de tiempo para ver todo el proyecto. La altura de las pistas no cambia (la fija la hoja de diseño). Esto no es pantalla completa: para eso toca dos veces la vista previa.</string>
+    <string name="g_transform_name">Transformar en la vista previa</string>
+    <string name="g_transform_help">El botón redondo arriba a la derecha de la imagen, visible mientras el clip seleccionado está bajo el cabezal. Activado (relleno), arrastras para mover el clip, pellizcas para escalarlo y giras para rotarlo, y un anillo con una cruz lo marca. Desactivado, los toques en la imagen nunca mueven nada. Se desactiva al seleccionar otra cosa. Los deslizadores del inspector funcionan siempre; con una capa de título seleccionada los gestos mueven esa capa sin este botón.</string>
     <string name="g_import_name">Importar medios</string>
     <string name="g_import_help">Añade vídeos, fotos o audio de tu dispositivo en el cabezal. Tus archivos no se copian.</string>
     <string name="g_import_when">No hay ninguna importación en curso. (En la hoja de diseño, el mismo más hace las pistas más altas.)</string>
@@ -2372,7 +2376,7 @@
     <string name="gg_double_tap_preview_title">Tocar dos veces la vista previa</string>
     <string name="gg_double_tap_preview_help">Pantalla completa. Toca una vez para mostrar la franja de reproducir y salir; toca dos veces otra vez o pulsa Atrás para salir.</string>
     <string name="gg_preview_transform_title">Arrastrar, pellizcar y girar en la vista previa</string>
-    <string name="gg_preview_transform_help">Mueve, escala y gira el clip seleccionado (o la capa de título seleccionada) mientras el cabezal está sobre él.</string>
+    <string name="gg_preview_transform_help">Con el botón redondo Transformar de arriba a la derecha de la imagen activado, mueve, escala y gira el clip seleccionado mientras el cabezal está sobre él. Con una capa de título seleccionada mueve esa capa sin el botón. Si no, los toques en la imagen nunca mueven nada.</string>
     <string name="gg_divider_title">Arrastrar un divisor, tocarlo dos veces para restablecer</string>
     <string name="gg_divider_help">La píldora bajo la vista previa (y la barra junto a un panel lateral) cambia el tamaño de las áreas. Una vibración breve marca el valor por defecto.</string>
     <string name="gg_tray_drag_title">Mantener pulsado un elemento de la bandeja de medios y arrastrar</string>

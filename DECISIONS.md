@@ -2232,3 +2232,12 @@ touch screen a precise frame is hard to reach by scrubbing) and loop playback (R
 are the first middle buttons to go, then the buttons leave the exact centre, then the row splits (SPECS 5.1). **Not now:** shuttle / J-K-L and reverse play (needs reverse
 decode in the preview), an In / Out range to loop or export (a feature of its own), hardware-keyboard shortcuts (worth doing for tablets with keyboards; a separate change).
 **Tests:** `SeekBoundaryViewModelTest`, `TransportLayoutTest`, `TransportRowScreenshotTest`.
+
+## Transform on the preview is an explicit mode (2026-12-08)
+**Asked (owner):** "inside the preview the clip can be moved, why?" The drag, pinch and twist on the preview edited the selected clip whenever it was under the
+playhead, so a touch on the picture (to look, to tap for fullscreen, or by accident) moved it. **Chosen (owner's pick of four):** an explicit mode, off by default: a
+round button at the top right of the picture turns it on for the selected clip, a ring and cross mark the clip and the canvas edge is outlined, and it goes off when
+the selection changes, as with FCP's viewer transform and Resolve's on-screen controls. The inspector sliders work either way. A selected title layer keeps moving
+without the mode: choosing a layer is already deliberate. **Alternatives:** gestures only while the inspector is open (LumaFusion's Frame & Fit; reachable only from
+the inspector), no gestures at all (title layers would lose dragging), a long press to start (still on by default, hidden). **Tests:** `EditorViewModelTest`
+("transform on the preview …").

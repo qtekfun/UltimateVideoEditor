@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,8 +19,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -27,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qtekfun.ultimatevideoeditor.R
 import com.qtekfun.ultimatevideoeditor.engine.preview.OutputSpace
 import com.qtekfun.ultimatevideoeditor.ui.editor.proxy.LocalPreviewProxyNote
+import com.qtekfun.ultimatevideoeditor.ui.editor.title.ClipHandleOverlay
 import com.qtekfun.ultimatevideoeditor.ui.editor.title.LayerHandleOverlay
 import com.qtekfun.ultimatevideoeditor.ui.preview.DisplayHdr
 import com.qtekfun.ultimatevideoeditor.ui.preview.PreviewSurface
@@ -52,10 +57,11 @@ internal fun EditorPreviewArea(
 ) {
     // Where the fullscreen controls sit, so a tap on them is not taken for a tap on the picture.
     var controlsBounds by remember { mutableStateOf<Rect?>(null) }
+    var transformBounds by remember { mutableStateOf<Rect?>(null) }
     // No background here: the preview is a SurfaceView, and an opaque parent would hide it.
     Box(
         modifier = Modifier.fillMaxSize().previewTapGestures(
-            ignoreIn = { controlsBounds },
+            ignoreIn = { listOfNotNull(controlsBounds, transformBounds) },
             onTap = { onFullscreen(FullscreenAction.Tap) },
             onDoubleTap = { onFullscreen(FullscreenAction.DoubleTap) },
         ),
@@ -99,11 +105,11 @@ internal fun EditorPreviewArea(
                     .collectAsStateWithLifecycle(initialValue = 0L)
                 TrackPathOverlay(state.track.overlay, trackPlayhead, state.canvasWidth, state.canvasHeight, Modifier.fillMaxSize())
             }
-            // Drag, pinch and twist edit the selected clip while it is under the playhead; with a layer of a
-            // multilayer title selected they move that layer instead.
+            // Drag, pinch and twist edit the selected clip only in Transform mode (the button below), so a touch on the picture
+            // never moves a clip by accident; with a layer of a multilayer title selected they move that layer instead.
             val layerTarget = state.selectedTitleLayer != null
             PreviewGestureLayer(
-                enabled = selectedClipVisible && !state.track.picking,
+                enabled = state.previewGesturesEnabled(selectedClipVisible),
                 canvasWidth = state.canvasWidth,
                 canvasHeight = state.canvasHeight,
                 onStep = { panX, panY, zoom, rotation ->
@@ -115,8 +121,18 @@ internal fun EditorPreviewArea(
                 onEnd = { onIntent(EditorIntent.EndAppearanceEdit(commit = true)) },
                 modifier = Modifier.fillMaxSize(),
             )
-            // A ring and cross on the layer the gestures are moving (nothing unless a layer is selected).
+            // A ring and cross on the layer or the clip the gestures are moving (nothing unless one is).
             LayerHandleOverlay(state, Modifier.fillMaxSize())
+            ClipHandleOverlay(state, Modifier.fillMaxSize())
+            if (selectedClipVisible && !layerTarget && !state.track.picking && (!fullscreen.active || fullscreen.overlayVisible)) {
+                PreviewTransformButton(
+                    on = state.previewTransformOn,
+                    onClick = { onIntent(EditorIntent.TogglePreviewTransform) },
+                    // Two quick presses are two toggles, never a double tap that enters fullscreen.
+                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).onGloballyPositioned { transformBounds = it.boundsInParent() },
+                )
+                DisposableEffect(Unit) { onDispose { transformBounds = null } }
+            }
             if (state.track.picking) {
                 TrackTargetLayer(
                     canvasWidth = state.canvasWidth,
@@ -162,3 +178,25 @@ internal fun EditorPreviewArea(
 // The scopes overlay covers this share of the preview box, bottom left.
 private const val SCOPES_WIDTH = 0.6f
 private const val SCOPES_HEIGHT = 0.6f
+
+/**
+ * Transform on the preview, on or off: a round button over the top right corner of the picture, filled while on. It is shown only
+ * while a clip is selected and under the playhead.
+ */
+@Composable
+private fun PreviewTransformButton(on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier
+            .clip(CircleShape)
+            .background(if (on) colors.primary else Color(0x99000000)),
+    ) {
+        ToolButton(
+            icon = EditorIcons.Transform,
+            description = stringResource(if (on) R.string.ed_pt_transform_on else R.string.ed_pt_transform_off),
+            tint = if (on) colors.onPrimary else Color.White,
+            onClick = onClick,
+        )
+    }
+}
+

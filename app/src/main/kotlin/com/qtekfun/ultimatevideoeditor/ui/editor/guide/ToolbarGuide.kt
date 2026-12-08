@@ -106,6 +106,7 @@ internal object ToolbarGuide {
         GuideEntry("more", GuideSection.SELECTION, SelectionIcons.More, R.string.g_more_name, R.string.g_more_help, 0),
         GuideEntry("clear-selection", GuideSection.SELECTION, SelectionIcons.Close, R.string.g_clear_selection_name, R.string.g_clear_selection_help, R.string.g_clear_selection_when),
 
+        GuideEntry("transform-button", GuideSection.PANELS, EditorIcons.Transform, R.string.g_transform_name, R.string.g_transform_help, 0),
         GuideEntry("keyframe-add", GuideSection.PANELS, EditorIcons.KeyframeOff, R.string.g_keyframe_add_name, R.string.g_keyframe_add_help, R.string.g_keyframe_add_when),
         GuideEntry("keyframe-remove", GuideSection.PANELS, EditorIcons.KeyframeOn, R.string.g_keyframe_remove_name, R.string.g_keyframe_remove_help, R.string.g_keyframe_remove_when),
         GuideEntry("fullscreen-exit", GuideSection.PANELS, EditorIcons.FullscreenExit, R.string.g_fullscreen_exit_name, R.string.g_fullscreen_exit_help, R.string.g_fullscreen_exit_when),

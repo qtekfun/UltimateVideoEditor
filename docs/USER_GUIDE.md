@@ -133,8 +133,8 @@ On wide windows (tablet, foldable open, or a phone sideways) the tray and the in
 hidden; playback carries on exactly where it was, and the picture keeps its shape (black bars if the project's shape differs
 from the screen's). **Tap once** to show a small strip with **play/pause** and **leave fullscreen**; it fades after about 2.5
 seconds. To leave, **double tap** again, use the strip's exit icon or press **Back**. Swiping from a screen edge shows the
-system bars for a moment. Fullscreen survives rotating the device. Dragging, pinching and twisting on the picture still edit
-the selected clip, in fullscreen too (a tap or a double tap never moves anything). The
+system bars for a moment. Fullscreen survives rotating the device. With **Transform on the preview** turned on (below), dragging,
+pinching and twisting on the picture edit the selected clip, in fullscreen too (a tap or a double tap never moves anything). The
 four-arrows button in the transport row is something else: it fits the whole project into the timeline.
 
 ## Layout
@@ -424,7 +424,7 @@ An indicator shows the action while you drag:
 
 Select a clip and tap the sliders icon. Sections depend on the clip:
 
-- **Transform**: position, scale, rotation and opacity (you can also drag, pinch and twist on the preview). Under the Rotation slider, **-90°** and **+90°** turn the clip a quarter turn counter-clockwise or clockwise from where it is, one undo step each.
+- **Transform**: position, scale, rotation and opacity (or turn on **Transform on the preview**, the round four-arrows button at the top right of the picture, and drag, pinch and twist there; it is off by default so a touch on the picture never moves a clip by accident, and it turns off when you select something else). Under the Rotation slider, **-90°** and **+90°** turn the clip a quarter turn counter-clockwise or clockwise from where it is, one undo step each.
 - **Volume**: gain in dB for clips with audio.
 - **Sound tools** (clips with audio): pan, fades, equaliser, noise suppression and loudness, see [Sound](#sound).
 - **Speed**: presets and a slider (0.1x to 100x), reverse, ease-in / ease-out / bell ramps and **Freeze frame at
