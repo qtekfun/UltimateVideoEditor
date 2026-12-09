@@ -134,7 +134,7 @@ internal fun TimelineSyncEffects(
     StateEffect(holder, { listOf(it.visibleTimeline, it.selectedClipId, it.selectedClipIds, it.missingMedia, it.fps, it.isLoading) }) { s ->
         if (s.isLoading) return@StateEffect
         try {
-            engine.setSnapshot(viewModel.snapshotOf(s) { it.resolve(context) })
+            engine.setSnapshot(viewModel.snapshotOf(s) { it.resolve(context) }, s.visibleTimeline.tracks.map { it.id })
         } catch (e: EngineException) {
             viewModel.onIntent(EditorIntent.ReportText(reasonOf(e, UiText.res(R.string.ed_2a_timeline_not_drawn))))
         }

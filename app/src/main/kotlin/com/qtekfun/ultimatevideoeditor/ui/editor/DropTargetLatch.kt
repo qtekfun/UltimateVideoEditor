@@ -23,7 +23,7 @@ internal data class ResolvedTarget(val target: DropTarget?, val latch: NewLaneLa
  *
  * With [steady] the provisional lane is on screen for the whole drag (a drag from the media tray), so nothing shifts when the
  * finger reaches it and no latch is needed: the provisional lane (or the room above the lanes) is 'add a lane', every other lane
- * is itself.
+ * is itself. [laneId], when the canvas named the lane it was hit on, is that lane, whatever [trackIndex] means in [shownIds].
  */
 internal fun resolveDropTarget(
     zone: DragZone,
@@ -34,8 +34,9 @@ internal fun resolveDropTarget(
     latch: NewLaneLatch,
     canOpen: Boolean,
     steady: Boolean = false,
+    laneId: String? = null,
 ): ResolvedTarget = when {
-    steady -> ResolvedTarget(steadyTarget(zone, shownIds.getOrNull(trackIndex), committedIds, previous), NewLaneLatch())
+    steady -> ResolvedTarget(steadyTarget(zone, laneId ?: shownIds.getOrNull(trackIndex), committedIds, previous), NewLaneLatch())
     else -> latchedTarget(zone, trackIndex, shownIds, committedIds, previous, latch, canOpen)
 }
 

@@ -56,7 +56,7 @@ internal class TrayDragHandler(
     private var trayDrag: TrayDragSession? = null
 
     fun trayDragStart(assetId: String, assetIds: List<String> = emptyList()) {
-        if (timelineDrag.isDragging || trayDrag != null) return
+        endStaleDrags(tray = true)
         if (assetIds.size > 1) {
             groupDragStart(assetId, assetIds)
             return
@@ -101,9 +101,21 @@ internal class TrayDragHandler(
         begin(TrayDragSession(grabbed, standIn, type, row))
     }
 
+    /**
+     * A tile is picked up with the one finger, off the canvas, so a drag still open there (or, with [tray], an earlier tile's) is
+     * one whose lift was lost: the view rebuilt under it, the screen folded. Left open it blocked the new drag, which then showed
+     * no indicator and no new-lane row. Ends them without committing.
+     */
+    private fun endStaleDrags(tray: Boolean) {
+        if (timelineDrag.isDragging) timelineDrag.dragEnd(commit = false)
+        if (tray && trayDrag != null) trayDragEnd(commit = false)
+    }
+
     /** Hovering files are only known by kind: a stand-in clip of a plausible length lets the indicator show where they would land. */
-    fun externalDragStart(kinds: List<AssetKind>) {
-        if (timelineDrag.isDragging || trayDrag != null) return
+    fun externalDragStart(kinds: List<AssetKind>, pickedUp: Boolean = false) {
+        // Files from another app enter again after leaving the canvas in the same drag: that session goes on.
+        if (!pickedUp && trayDrag != null) return
+        endStaleDrags(tray = pickedUp)
         val kind = kinds.firstOrNull() ?: return
         val type = if (kind == AssetKind.AUDIO) TrackType.AUDIO else TrackType.VIDEO
         val length = if (kind == AssetKind.PHOTO) stillLengthFrames() else state.value.fps.microsToFrames(HOVER_MICROS).coerceAtLeast(1)
@@ -133,20 +145,22 @@ internal class TrayDragHandler(
     }
 
     /** The lane under the finger; across a gap between lanes the last one stays, and with none yet the drop cancels. */
-    private fun trayTarget(session: TrayDragSession, committed: Timeline, trackIndex: Int, zone: DragZone): DropTarget {
+    private fun trayTarget(session: TrayDragSession, committed: Timeline, trackIndex: Int, zone: DragZone, laneId: String?): DropTarget {
         val shown = state.value.dragPreview ?: committed
+        // The canvas draws the 'new lane' row a few frames after the drag starts: until then the index counts its old lanes,
+        // so the lane it names comes first.
         val resolved = resolveDropTarget(
             zone, trackIndex, shown.tracks.map { it.id }, committed.tracks.mapTo(HashSet()) { it.id }, session.target, session.latch,
-            session.type == TrackType.VIDEO, steady = true,
+            session.type == TrackType.VIDEO, steady = true, laneId = laneId,
         )
         session.latch = resolved.latch
         return resolved.target ?: DropTarget.Outside
     }
 
-    fun trayDragMove(frame: Long, trackIndex: Int, zone: DragZone) {
+    fun trayDragMove(frame: Long, trackIndex: Int, zone: DragZone, laneId: String? = null) {
         val session = trayDrag ?: return
         val base = history.timeline
-        val target = trayTarget(session, base, trackIndex, zone)
+        val target = trayTarget(session, base, trackIndex, zone, laneId)
         session.target = target
         val decision = DropPlan.decideNew(
             base, session.clip, session.type, FrameIndex(frame), target, timelineDrag.snapWith(base, state.value.playhead),
@@ -215,14 +229,14 @@ internal class TrayDragHandler(
     }
 
     /** Files dropped from another app: imported first (their length is unknown until probed), then placed where they landed. */
-    fun externalDrop(uris: List<String>, frame: Long, trackIndex: Int, zone: DragZone) {
+    fun externalDrop(uris: List<String>, frame: Long, trackIndex: Int, zone: DragZone, laneId: String? = null) {
         val session = trayDrag
         // Resolved before the preview is cleared: the lane index was hit on the timeline as it was shown.
-        val resolved = session?.let { trayTarget(it, history.timeline, trackIndex, zone) }
+        val resolved = session?.let { trayTarget(it, history.timeline, trackIndex, zone, laneId) }
         trayDrag = null
         reduce { copy(dragPreview = null, dropHint = null, dragOverlay = null, trayDrop = null) }
         if (uris.isEmpty()) return
-        val target = resolved ?: trayTarget(TrayDragSession(null, Clip("clip-hover", null, FrameIndex.ZERO, FrameIndex.ZERO, FrameIndex(1)), TrackType.VIDEO), history.timeline, trackIndex, zone)
+        val target = resolved ?: trayTarget(TrayDragSession(null, Clip("clip-hover", null, FrameIndex.ZERO, FrameIndex.ZERO, FrameIndex(1)), TrackType.VIDEO), history.timeline, trackIndex, zone, laneId)
         scope.launch {
             reduce { copy(isImporting = true) }
             var cursor: FrameIndex? = null
