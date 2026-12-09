@@ -533,6 +533,34 @@ class TrayViewModelTest {
     }
 
     @Test
+    fun `before the canvas draws the new-lane row, a hit means the lane the canvas had, not the row`() = runTest(dispatcher) {
+        // The state adds the row at once, the canvas a few frames later: until then its lane 0 is still v1.
+        val h = harness(tracks = baseOnly)
+        h.vm.onIntent(EditorIntent.TrayDragStart("vid"))
+        assertEquals(listOf(DROP_LANE_ID, "v1", "a1"), h.state.dragPreview?.tracks?.map { it.id })
+
+        h.vm.onIntent(EditorIntent.TrayDragMove(40, 0, laneId = "v1"))
+        assertEquals("v1", h.state.dropHint?.trackId)
+        assertEquals(DropKind.OVERWRITE, h.state.dropHint?.kind)
+
+        // Drawn: lane 0 is the row.
+        h.vm.onIntent(EditorIntent.TrayDragMove(40, 0, laneId = DROP_LANE_ID))
+        assertEquals(DropKind.NEW_LANE, h.state.dropHint?.kind)
+        h.vm.onIntent(EditorIntent.TrayDragMove(40, 1, laneId = "v1"))
+        assertEquals("v1", h.state.dropHint?.trackId)
+    }
+
+    @Test
+    fun `a folder file let go before the canvas drew the row lands on the lane the canvas showed`() = runTest(dispatcher) {
+        val h = harness(known("content://ext/new" to newVideo), tracks = baseOnly)
+        h.vm.onIntent(EditorIntent.ExternalDragStart(listOf(AssetKind.VIDEO), pickedUp = true))
+        h.vm.onIntent(EditorIntent.ExternalDrop(listOf("content://ext/new"), 230, 0, laneId = "v1"))
+        advanceUntilIdle()
+        assertEquals(2, h.state.timeline.tracks.size)
+        assertEquals(3, h.clips("v1").size)
+    }
+
+    @Test
     fun `a tile drag whose end never arrived is replaced by the next tile picked up`() = runTest(dispatcher) {
         val inFolder = "content://m/tree/root/document/shot"
         val h = harness(known(inFolder to newVideo), tracks = baseOnly)

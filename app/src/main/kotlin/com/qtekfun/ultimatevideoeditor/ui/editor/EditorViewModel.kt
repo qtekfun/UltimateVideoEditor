@@ -378,10 +378,10 @@ class EditorViewModel(
             is EditorIntent.AddAssets -> placement.addAssetsById(intent.assetIds)
             is EditorIntent.TrayDragStart -> trayDragging.trayDragStart(intent.assetId, intent.assetIds)
             is EditorIntent.ExternalDragStart -> trayDragging.externalDragStart(intent.kinds, intent.pickedUp)
-            is EditorIntent.TrayDragMove -> trayDragging.trayDragMove(intent.frame, intent.trackIndex, intent.zone)
+            is EditorIntent.TrayDragMove -> trayDragging.trayDragMove(intent.frame, intent.trackIndex, intent.zone, intent.laneId)
             EditorIntent.TrayDragLeave -> trayDragging.trayDragLeave()
             is EditorIntent.TrayDragEnd -> trayDragging.trayDragEnd(intent.commit)
-            is EditorIntent.ExternalDrop -> trayDragging.externalDrop(intent.uris, intent.frame, intent.trackIndex, intent.zone)
+            is EditorIntent.ExternalDrop -> trayDragging.externalDrop(intent.uris, intent.frame, intent.trackIndex, intent.zone, intent.laneId)
             is EditorIntent.ImportToTray -> mediaImport.importToTray(intent.uris)
             is EditorIntent.ReorderAsset -> mediaImport.reorderAsset(intent.assetId, intent.toIndex)
             EditorIntent.ShowRelink -> reduce { copy(relinkOpen = true) }

@@ -32,10 +32,10 @@ internal fun rememberTimelineDropTarget(viewModel: EditorViewModel): TimelineDro
     remember(viewModel) {
         object : TimelineDropTarget {
             override fun onExternalEnter(kinds: List<AssetKind>) = viewModel.onIntent(EditorIntent.ExternalDragStart(kinds))
-            override fun onHover(hit: TimelineHit) = viewModel.onIntent(EditorIntent.TrayDragMove(hit.frame, hit.trackIndex, dragZoneOf(hit)))
+            override fun onHover(hit: TimelineHit) = viewModel.onIntent(EditorIntent.TrayDragMove(hit.frame, hit.trackIndex, dragZoneOf(hit), hit.laneId))
             override fun onLeave() = viewModel.onIntent(EditorIntent.TrayDragLeave)
             override fun onExternalDrop(uris: List<String>, hit: TimelineHit) =
-                viewModel.onIntent(EditorIntent.ExternalDrop(uris, hit.frame, hit.trackIndex, dragZoneOf(hit)))
+                viewModel.onIntent(EditorIntent.ExternalDrop(uris, hit.frame, hit.trackIndex, dragZoneOf(hit), hit.laneId))
             override fun onEnd() = viewModel.onIntent(EditorIntent.TrayDragEnd(commit = false))
         }
     }

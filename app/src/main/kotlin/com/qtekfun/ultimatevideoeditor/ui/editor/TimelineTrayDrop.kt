@@ -71,7 +71,7 @@ internal class TimelineTrayDrop(
         fileUri = null
         if (file != null) {
             // Released over the timeline the file is added where it was dropped; anywhere else nothing happens.
-            if (placed && hit != null) onIntent(EditorIntent.ExternalDrop(listOf(file), hit.frame, hit.trackIndex, dragZoneOf(hit)))
+            if (placed && hit != null) onIntent(EditorIntent.ExternalDrop(listOf(file), hit.frame, hit.trackIndex, dragZoneOf(hit), hit.laneId))
             else onIntent(EditorIntent.TrayDragEnd(commit = false))
             return placed && hit != null
         }
@@ -113,6 +113,6 @@ internal class TimelineTrayDrop(
         }
         over = true
         lastHit = sample.hit
-        onIntent(EditorIntent.TrayDragMove(sample.hit.frame, sample.hit.trackIndex, dragZoneOf(sample.hit)))
+        onIntent(EditorIntent.TrayDragMove(sample.hit.frame, sample.hit.trackIndex, dragZoneOf(sample.hit), sample.hit.laneId))
     }
 }
