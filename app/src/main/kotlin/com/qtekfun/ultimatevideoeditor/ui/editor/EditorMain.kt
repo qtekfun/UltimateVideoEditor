@@ -74,6 +74,7 @@ internal fun EditorMain(
         object : TimelineSelecting {
             override val selectMode: Boolean get() = holder.value.selectMode
             override fun onLongPress(hit: TimelineHit) = viewModel.onIntent(SelectionIntent.LongPress(hit))
+            override fun onPickUpAlone(hit: TimelineHit) = viewModel.onIntent(SelectionIntent.PickUpAlone(hit))
             override fun onMarquee(clipKeys: List<Long>) = viewModel.onIntent(SelectionIntent.Marquee(clipKeys))
         }
     }

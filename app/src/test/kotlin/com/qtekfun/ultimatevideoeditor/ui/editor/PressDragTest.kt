@@ -19,6 +19,21 @@ class PressDragTest {
     }
 
     @Test
+    fun aDragFromAHoldOnAnUnselectedClipPicksItUpAlone() {
+        val gate = PressDrag(slop)
+        gate.onLongPress(100f, 100f, alreadySelected = false)
+        assertFalse("not before the drag starts", gate.pickUpAlone)
+        gate.onMove(120f, 100f)
+        assertTrue(gate.pickUpAlone)
+        gate.onEnd(cancelled = false)
+        assertFalse(gate.pickUpAlone)
+
+        gate.onLongPress(100f, 100f, alreadySelected = true)
+        gate.onMove(120f, 100f)
+        assertFalse("a selected clip carries its selection", gate.pickUpAlone)
+    }
+
+    @Test
     fun holdThenMoveOnASelectedClipDragsItAndKeepsItSelected() {
         val gate = PressDrag(slop)
         gate.onLongPress(100f, 100f, alreadySelected = true)

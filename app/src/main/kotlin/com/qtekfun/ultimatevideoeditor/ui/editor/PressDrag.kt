@@ -22,6 +22,8 @@ enum class PressDragStep {
  * alive instead: if the finger then moves past [slopPx] the clip is dragged (so the hold has also selected it); if it lifts
  * first, the long press keeps its old meaning, toggling the clip in the selection. A clip that was not selected is toggled on
  * by the long press itself, a clip that already was is only toggled (off) on release, so a drag never loses its selection.
+ * A drag that starts on a clip the long press toggled on picks up that clip alone ([pickUpAlone]): toggling it on added it to
+ * whatever was selected before (the clip dropped last, say), and the drag would have carried those along.
  * Pure arithmetic, no Android types.
  */
 class PressDrag(private val slopPx: Float) {
@@ -30,6 +32,10 @@ class PressDrag(private val slopPx: Float) {
     private var downY = 0f
     private var toggleOnRelease = false
     private var moved = false
+    private var wasSelected = false
+
+    /** The drag that started was on a clip that was not selected before the long press: it moves on its own. */
+    val pickUpAlone: Boolean get() = armed && moved && !wasSelected
 
     /** True from the long press until the finger lifts, whether or not it moved. */
     val isArmed: Boolean get() = armed
@@ -40,6 +46,7 @@ class PressDrag(private val slopPx: Float) {
         downX = x
         downY = y
         toggleOnRelease = alreadySelected
+        wasSelected = alreadySelected
     }
 
     /** A move while armed; the first one past the slop starts the drag, later ones return [PressDragStep.NONE]. */
@@ -57,6 +64,7 @@ class PressDrag(private val slopPx: Float) {
         armed = false
         moved = false
         toggleOnRelease = false
+        wasSelected = false
         return step
     }
 }

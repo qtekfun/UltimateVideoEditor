@@ -5,6 +5,8 @@ and fields added later are optional in the project JSON). The detail behind each
 
 ## Unreleased
 
+- **Holding a clip and dragging it moves that clip only.** If another clip was selected (the one you added last, for example), holding a
+  different clip and dragging it moved both. Hold and lift still adds a clip to the selection, and in select mode the group moves together.
 - **Remove one file from the project.** In the media library each file has **Remove**, and the preview of a tray tile has
   **Remove from project**: after asking, the file leaves the project together with its clips on the timeline, in one undo step.
   **Remove unused** no longer refuses files that Undo could still bring back: they are removed too, and Undo restores them.

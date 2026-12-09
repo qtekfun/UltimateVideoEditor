@@ -386,6 +386,7 @@ class TimelineSurfaceView(
         if (pressDrag.isArmed) {
             when (event.actionMasked) {
                 MotionEvent.ACTION_MOVE -> if (!dragging && pressDrag.onMove(event.x, event.y) == PressDragStep.START_DRAG) {
+                    if (pressDrag.pickUpAlone) downHit?.let { selecting()?.onPickUpAlone(it) }
                     tryStartDrag()
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
