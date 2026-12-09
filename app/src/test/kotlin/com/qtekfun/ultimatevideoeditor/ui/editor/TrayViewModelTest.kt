@@ -74,13 +74,20 @@ class TrayViewModelTest {
 
     // Lane indexes: 0 = v2 (overlay), 1 = v1 (base), 2 = a1. While a video or photo is carried the canvas also shows the
     // 'new lane' row on top, so for those drags the shown indexes are 0 = new lane, 1 = v2, 2 = v1, 3 = a1.
-    private fun project() = ProjectDto(
-        id = "p1", name = "T", settings = settings, mediaLibrary = listOf(video, sound),
-        tracks = listOf(
-            TrackDto("v2", "video", 0, listOf(ClipDto("o1", "vid", 300, 0, 60))),
-            TrackDto("v1", "video", 1, listOf(ClipDto("c1", "vid", 0, 0, 100), ClipDto("c2", "vid", 100, 0, 100))),
-            TrackDto("a1", "audio", 2),
-        ),
+    private val withOverlay = listOf(
+        TrackDto("v2", "video", 0, listOf(ClipDto("o1", "vid", 300, 0, 60))),
+        TrackDto("v1", "video", 1, listOf(ClipDto("c1", "vid", 0, 0, 100), ClipDto("c2", "vid", 100, 0, 100))),
+        TrackDto("a1", "audio", 2),
+    )
+
+    // Only the base and an audio lane: shown while a video is carried as 0 = new lane, 1 = v1, 2 = a1.
+    private val baseOnly = listOf(
+        TrackDto("v1", "video", 0, listOf(ClipDto("c1", "vid", 0, 0, 100), ClipDto("c2", "vid", 100, 0, 100))),
+        TrackDto("a1", "audio", 1),
+    )
+
+    private fun project(tracks: List<TrackDto> = withOverlay) = ProjectDto(
+        id = "p1", name = "T", settings = settings, mediaLibrary = listOf(video, sound), tracks = tracks,
     )
 
     private class Harness(val vm: EditorViewModel, val store: FakeStore, val effects: MutableList<EditorEffect>) {
@@ -106,9 +113,9 @@ class TrayViewModelTest {
         ) + extra,
     )
 
-    private fun TestScope.harness(importer: MediaImporter = known()): Harness {
+    private fun TestScope.harness(importer: MediaImporter = known(), tracks: List<TrackDto> = withOverlay): Harness {
         var counter = 0
-        val store = FakeStore(project())
+        val store = FakeStore(project(tracks))
         val vm = EditorViewModel("p1", store, importer, idGenerator = { "n${counter++}" })
         val effects = mutableListOf<EditorEffect>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.effects.collect { effects += it } }
@@ -482,6 +489,108 @@ class TrayViewModelTest {
         assertTrue(h.clips("v1").any { it.assetId == asset.id })
         assertEquals(emptyList<String>(), h.state.timeline.invariantViolations())
         assertNull(h.state.dropHint)
+    }
+
+    @Test
+    fun `a file of a linked folder released on the new-lane row of a project with only the base makes a lane and leaves the base`() = runTest(dispatcher) {
+        val inFolder = "content://m/tree/root/document/shot"
+        val h = harness(known(inFolder to newVideo), tracks = baseOnly)
+        val base = h.layout("v1")
+        val c = h.carryFileTo(inFolder, { x, _ -> TimelineHit(HitKind.EMPTY_TRACK, 0, 0L, x.toLong()) }, timelineBounds, listOf(50f to 300f, 130f to 300f))
+        advanceUntilIdle()
+
+        assertNull(c.carry)
+        val asset = h.state.assets.single { it.uri == inFolder }
+        assertEquals(3, h.state.timeline.tracks.size)
+        val top = h.state.timeline.tracks.first()
+        assertEquals(listOf(asset.id), top.clips.map { it.assetId })
+        assertEquals(base, h.layout("v1"))
+        assertEquals(emptyList<String>(), h.state.timeline.invariantViolations())
+    }
+
+    @Test
+    fun `a canvas drag whose lift never arrived does not stop a tray drag from showing where it lands`() = runTest(dispatcher) {
+        // The canvas can lose the lift of a scrub (the view rebuilt under the finger, the screen folded): the drag stays open.
+        val inFolder = "content://m/tree/root/document/shot"
+        val h = harness(known(inFolder to newVideo), tracks = baseOnly)
+        h.vm.onIntent(EditorIntent.DragStart(TimelineHit(HitKind.PLAYHEAD, -1, 0L, 0)))
+        val base = h.layout("v1")
+        val drop = TimelineTrayDrop({ x, _ -> TimelineHit(HitKind.EMPTY_TRACK, 0, 0L, x.toLong()) }, { _, _ -> }, h.vm::onIntent, density = 1f)
+        drop.bounds = timelineBounds
+        val controller = TrayDragController()
+        controller.sink = drop
+        controller.logger = { _, e -> throw e }
+        controller.pickUp(TrayCarry(inFolder, "clip", "0:10", AssetKind.VIDEO, null, Offset(50f, 300f), Offset.Zero, fileUri = inFolder), 7L)
+        controller.onPointerEvent(listOf(TrayPointer(7L, 130f, 300f, pressed = true, newDown = false)))
+
+        assertEquals(DROP_LANE_ID, h.state.dragPreview?.tracks?.first()?.id)
+        assertEquals(DropKind.NEW_LANE, h.state.dropHint?.kind)
+
+        controller.onPointerEvent(listOf(TrayPointer(7L, 130f, 300f, pressed = false, newDown = false)))
+        advanceUntilIdle()
+        assertEquals(3, h.state.timeline.tracks.size)
+        assertEquals(base, h.layout("v1"))
+    }
+
+    @Test
+    fun `before the canvas draws the new-lane row, a hit means the lane the canvas had, not the row`() = runTest(dispatcher) {
+        // The state adds the row at once, the canvas a few frames later: until then its lane 0 is still v1.
+        val h = harness(tracks = baseOnly)
+        h.vm.onIntent(EditorIntent.TrayDragStart("vid"))
+        assertEquals(listOf(DROP_LANE_ID, "v1", "a1"), h.state.dragPreview?.tracks?.map { it.id })
+
+        h.vm.onIntent(EditorIntent.TrayDragMove(40, 0, laneId = "v1"))
+        assertEquals("v1", h.state.dropHint?.trackId)
+        assertEquals(DropKind.OVERWRITE, h.state.dropHint?.kind)
+
+        // Drawn: lane 0 is the row.
+        h.vm.onIntent(EditorIntent.TrayDragMove(40, 0, laneId = DROP_LANE_ID))
+        assertEquals(DropKind.NEW_LANE, h.state.dropHint?.kind)
+        h.vm.onIntent(EditorIntent.TrayDragMove(40, 1, laneId = "v1"))
+        assertEquals("v1", h.state.dropHint?.trackId)
+    }
+
+    @Test
+    fun `a folder file let go before the canvas drew the row lands on the lane the canvas showed`() = runTest(dispatcher) {
+        val h = harness(known("content://ext/new" to newVideo), tracks = baseOnly)
+        h.vm.onIntent(EditorIntent.ExternalDragStart(listOf(AssetKind.VIDEO), pickedUp = true))
+        h.vm.onIntent(EditorIntent.ExternalDrop(listOf("content://ext/new"), 230, 0, laneId = "v1"))
+        advanceUntilIdle()
+        assertEquals(2, h.state.timeline.tracks.size)
+        assertEquals(3, h.clips("v1").size)
+    }
+
+    @Test
+    fun `a tile drag whose end never arrived is replaced by the next tile picked up`() = runTest(dispatcher) {
+        val inFolder = "content://m/tree/root/document/shot"
+        val h = harness(known(inFolder to newVideo), tracks = baseOnly)
+        h.vm.onIntent(EditorIntent.TrayDragStart("snd"))
+        h.move(10, lane = 1)
+        // The next pickup is a folder file: its own drag, with the new-lane row a sound drag does not offer.
+        h.vm.onIntent(EditorIntent.ExternalDragStart(listOf(AssetKind.VIDEO), pickedUp = true))
+        assertEquals(DROP_LANE_ID, h.state.dragPreview?.tracks?.first()?.id)
+        h.move(130, lane = 0)
+        assertEquals(DropKind.NEW_LANE, h.state.dropHint?.kind)
+        h.vm.onIntent(EditorIntent.ExternalDrop(listOf(inFolder), 130, 0))
+        advanceUntilIdle()
+        assertEquals(3, h.state.timeline.tracks.size)
+        assertEquals(listOf(h.state.assets.single { it.uri == inFolder }.id), h.state.timeline.tracks.first().clips.map { it.assetId })
+
+        // A library tile the same way.
+        h.vm.onIntent(EditorIntent.TrayDragStart("snd"))
+        h.vm.onIntent(EditorIntent.TrayDragStart("vid"))
+        assertEquals(DROP_LANE_ID, h.state.dragPreview?.tracks?.first()?.id)
+    }
+
+    @Test
+    fun `files from another app entering the canvas again keep their drag`() = runTest(dispatcher) {
+        val h = harness(known("content://ext/new" to newVideo), tracks = baseOnly)
+        h.vm.onIntent(EditorIntent.ExternalDragStart(listOf(AssetKind.VIDEO)))
+        h.move(130, lane = 0)
+        h.vm.onIntent(EditorIntent.TrayDragLeave)
+        h.vm.onIntent(EditorIntent.ExternalDragStart(listOf(AssetKind.AUDIO)))
+        h.move(130, lane = 0)
+        assertEquals(DropKind.NEW_LANE, h.state.dropHint?.kind)
     }
 
     @Test

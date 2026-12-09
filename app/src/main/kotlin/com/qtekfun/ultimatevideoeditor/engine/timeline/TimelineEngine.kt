@@ -42,7 +42,8 @@ enum class DropIndicator(val code: Int) { NONE(0), INSERT(1), OVERWRITE(2), NEW_
 /**
  * What is under a touch. [index] is the position of the point for [HitKind.VOLUME_POINT]. [dbTenths] is the gain under the
  * finger in tenths of a dB on the volume curve's scale, or null outside the lanes: it lets a drag read the value without
- * knowing the lane's geometry (see `audio_shaping.h`).
+ * knowing the lane's geometry (see `audio_shaping.h`). [laneId] is the id of lane [trackIndex] in the snapshot the canvas had when
+ * it was hit (see [TimelineEngine.setSnapshot]), so a caller whose own timeline has moved on still knows which lane was touched.
  */
 private const val NO_DB = Long.MIN_VALUE
 
@@ -53,6 +54,7 @@ data class TimelineHit(
     val frame: Long,
     val index: Int = -1,
     val dbTenths: Long? = null,
+    val laneId: String? = null,
 )
 
 /**
@@ -129,9 +131,18 @@ class TimelineEngine(
         if (handle != 0L) NativeTimeline.nativeSurfaceDestroyed(handle)
     }
 
-    fun setSnapshot(snapshot: TimelineSnapshot) {
+    /** The lane ids of the snapshot the canvas holds, in its lane order; a hit names the lane it touched with them. */
+    private var laneIds: List<String> = emptyList()
+
+    /**
+     * Replaces what the canvas draws. [laneIds] are its lanes' ids in order: the native side swaps the snapshot at once, so
+     * hits from now on refer to these lanes, even before the caller's state has caught up (a row added for a drag is drawn a
+     * few frames after the state that adds it).
+     */
+    fun setSnapshot(snapshot: TimelineSnapshot, laneIds: List<String> = emptyList()) {
         val buffer = snapshot.encode()
         throwIfFailed(NativeTimeline.nativeSetSnapshot(live(), buffer, buffer.remaining()), "setSnapshot")
+        this.laneIds = laneIds
         labelPump.request(snapshot.labelNeeds())
     }
 
@@ -216,7 +227,11 @@ class TimelineEngine(
     fun hitTest(x: Float, y: Float): TimelineHit {
         val r = NativeTimeline.nativeHitTest(live(), x, y) ?: throw EngineException("hitTest failed")
         val kind = HitKind.entries.getOrElse(r[0].toInt()) { HitKind.NONE }
-        return TimelineHit(kind, r[1].toInt(), r[2], r[3], index = r.getOrElse(4) { -1L }.toInt(), dbTenths = r.getOrNull(5)?.takeIf { it != NO_DB })
+        val track = r[1].toInt()
+        return TimelineHit(
+            kind, track, r[2], r[3], index = r.getOrElse(4) { -1L }.toInt(), dbTenths = r.getOrNull(5)?.takeIf { it != NO_DB },
+            laneId = laneIds.getOrNull(track),
+        )
     }
 
     /**
