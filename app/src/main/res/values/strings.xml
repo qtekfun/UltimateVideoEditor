@@ -767,6 +767,11 @@
     <string name="ed_2a_drop_mode_overwrite">Drop mode: overwrite. Tap to switch.</string>
     <string name="ed_2a_insert">Insert</string>
     <string name="ed_2a_overwrite">Overwrite</string>
+    <string name="ed_tray_drop_new_lane">New lane</string>
+    <string name="ed_tray_drop_insert">%1$s · Insert</string>
+    <string name="ed_tray_drop_overwrite">%1$s · Overwrite</string>
+    <string name="ed_tray_drop_place">%1$s · Place</string>
+    <string name="ed_tray_drop_cancel">Let go to cancel</string>
 
     <!-- Editor (stage 2a), library button -->
     <string name="ed_2a_library_button">Media library: tags, notes, where files are used, remove unused, export</string>

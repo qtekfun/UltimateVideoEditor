@@ -2155,6 +2155,20 @@ chain is premultiplied so it averages correctly, and at scale 1 (export, a previ
 guaranteed); a native high-resolution photo path (still the answer for zooming a photo well past 100 %, see the 2026-10-04 entry).
 **Not changed:** photo texture stays at most the contain fit, so zooming a photo in is soft; colour handling (sRGB decode, titles as 709 graphics) is untouched.
 
+## 2026-12-09 · A drag from the tray always shows a 'new lane' row; a label at the finger says what letting go does
+Owner: putting photos on a second video lane was impossible unless the lane was made first, and it was never clear which lane media would land on.
+A new lane was only offered in the room between the ruler and the top lane; the lane stack is anchored at the bottom, so that room is a few pixels
+once the lanes fill the view, and it scrolls away. The finger comes up from the tray across every lane and rarely finds it. Owner's rule: it is done by
+gesture and nothing happens until the finger lets go. Now, from the moment a video or photo is lifted from the tray (or a file from another app enters),
+the timeline shows a provisional lane above the top video lane (`DROP_LANE_ID` in the drag preview): a faint target with "+" in its header (native
+`setDropLane`), bright green once letting go would make the lane. It is an ordinary lane-sized target, reachable by auto-scroll, and it goes when the drag
+ends; if unused, no lane is left behind. Because the row is on screen for the whole drag nothing shifts under the finger, so the tray drag resolves its target
+without the new-lane latch (`resolveDropTarget(steady = true)`): the row is 'new lane', every other lane is itself. A label above the carried tile names the
+lane and the action ("V2 · Overwrite", "V1 · Insert", "V2 · Place", "New lane", "Let go to cancel"), from the same `DropPlan` decision as the release.
+There is no toast after the drop (owner: it should be seen, not read); the placed clip is selected. Not changed: moving a clip already on the timeline keeps
+the latch, because there the row would appear under a finger already on a lane. Guards: `TrayViewModelTest`, `DropTargetLatchTest`, `uv_host_tests`
+(`laneHeaderText`). The tap-to-add buttons are the next step (always the base at the playhead, no hidden lane choice).
+
 ## 2026-12-08 · Proxies are made in pieces and pause for playback; thumbnails yield to playback
 On a Pixel 9 Pro Fold a 14-minute 4K60 HEVC clip never got its proxy (stuck at 9 %) and playback stalled right after a cut. Measured on the device: the
 engine makes a 720p proxy of 4K60 at about 110 frames/s, so that clip needs about 8 minutes without interruption, and every postponement (low memory, an

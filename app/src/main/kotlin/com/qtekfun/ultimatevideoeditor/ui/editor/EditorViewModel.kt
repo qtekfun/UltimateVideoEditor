@@ -379,7 +379,7 @@ class EditorViewModel(
             is EditorIntent.TrayDragStart -> trayDragging.trayDragStart(intent.assetId)
             is EditorIntent.ExternalDragStart -> trayDragging.externalDragStart(intent.kinds)
             is EditorIntent.TrayDragMove -> trayDragging.trayDragMove(intent.frame, intent.trackIndex, intent.zone)
-            EditorIntent.TrayDragLeave -> reduce { copy(dragPreview = null, dropHint = null, dragOverlay = null) }
+            EditorIntent.TrayDragLeave -> trayDragging.trayDragLeave()
             is EditorIntent.TrayDragEnd -> trayDragging.trayDragEnd(intent.commit)
             is EditorIntent.ExternalDrop -> trayDragging.externalDrop(intent.uris, intent.frame, intent.trackIndex, intent.zone)
             is EditorIntent.ImportToTray -> mediaImport.importToTray(intent.uris)

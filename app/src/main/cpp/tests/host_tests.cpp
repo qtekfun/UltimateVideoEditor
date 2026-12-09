@@ -297,6 +297,12 @@ static void testLaneHeaders() {
     CHECK(timeline::laneLabel(s, 3) == "A1" && timeline::laneLabel(s, 4) == "A2" && timeline::laneLabel(s, 5) == "T1");
     CHECK(timeline::laneLabel(s, -1).empty() && timeline::laneLabel(s, 6).empty());
     CHECK(timeline::baseLaneIndex(laneSnapshot({TrackType::Audio})) == -1);
+    // The provisional 'new lane' row of a tray drag reads "+", the lanes under it keep their names; no row, no change.
+    auto withRow = laneSnapshot({TrackType::Video, TrackType::Video, TrackType::Video, TrackType::Audio});
+    CHECK(timeline::laneHeaderText(withRow, 0, 0) == "+");
+    CHECK(timeline::laneHeaderText(withRow, 1, 0) == "V2" && timeline::laneHeaderText(withRow, 2, 0) == "V1");
+    CHECK(timeline::laneHeaderText(withRow, 0, -1) == "V3" && timeline::laneHeaderText(withRow, 3, -1) == "A1");
+    CHECK(timeline::laneHeaderText(withRow, 7, 7).empty());
 
     // The bar sits on the top edge of the target lane when moving up and the bottom edge when moving down.
     bool atTop = false;

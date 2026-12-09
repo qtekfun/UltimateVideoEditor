@@ -157,6 +157,14 @@ internal fun TimelineSyncEffects(
             viewModel.onIntent(EditorIntent.ReportText(reasonOf(e, UiText.res(R.string.ed_2a_timeline_not_drawn))))
         }
     }
+    // The provisional 'new lane' row of a drag from the tray, drawn as a target. After the snapshot effect, like the drop hint.
+    StateEffect(holder, { s -> s.visibleTimeline.tracks.indexOfFirst { it.id == DROP_LANE_ID } }) { s ->
+        try {
+            engine.setDropLane(s.visibleTimeline.tracks.indexOfFirst { it.id == DROP_LANE_ID })
+        } catch (e: EngineException) {
+            viewModel.onIntent(EditorIntent.ReportText(reasonOf(e, UiText.res(R.string.ed_2a_timeline_not_drawn))))
+        }
+    }
     // The clips being dragged or trimmed (lifted with a shadow) and the snap line. After the snapshot effect so the keys
     // name clips the engine already has.
     StateEffect(holder, { listOf(it.dragOverlay, it.visibleTimeline) }) { s ->

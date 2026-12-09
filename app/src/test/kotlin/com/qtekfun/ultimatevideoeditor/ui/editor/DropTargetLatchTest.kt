@@ -57,4 +57,17 @@ class DropTargetLatchTest {
         val r = step(DragZone.LANES, 9, before, DropTarget.Lane("v1"), NewLaneLatch())
         assertEquals(DropTarget.Lane("v1"), r.target)
     }
+
+    @Test
+    fun `a steady new-lane row is the only 'add a lane' target, and every lane is itself`() {
+        fun steady(zone: DragZone, index: Int, prev: DropTarget? = null) =
+            resolveDropTarget(zone, index, after, committed, prev, NewLaneLatch(), canOpen = true, steady = true).target
+        assertEquals(DropTarget.AboveLanes, steady(DragZone.LANES, 0))
+        assertEquals(DropTarget.AboveLanes, steady(DragZone.ABOVE_LANES, -1))
+        // Straight after the row (or the room above it) the lane under the finger is that lane, never held on 'add a lane'.
+        assertEquals(DropTarget.Lane("v2"), steady(DragZone.LANES, 1, DropTarget.AboveLanes))
+        assertEquals(DropTarget.Lane("v1"), steady(DragZone.LANES, 2, DropTarget.AboveLanes))
+        assertEquals(DropTarget.Outside, steady(DragZone.OUTSIDE, -1, DropTarget.AboveLanes))
+        assertEquals(DropTarget.Lane("v1"), steady(DragZone.LANES, 9, DropTarget.Lane("v1")))
+    }
 }

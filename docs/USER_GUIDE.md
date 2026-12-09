@@ -272,11 +272,13 @@ panel on the left.
   fades so the timeline above it is easy to reach. Keep the finger down and move it over the timeline. While you
   drag, the timeline shows what releasing will do, exactly like moving a clip: near a cut on the base track a vertical bar means **Insert**; over a
   base clip a tinted range means **Overwrite**; on an overlay, audio or title lane a tinted range shows where
-  the clip lands (and replaces what it covers); above the top lane a green placeholder means a **new lane**;
+  the clip lands (and replaces what it covers); an empty lane marked **+** above the top video lane is a **new lane**: let go on it
+  and the video or photo gets a lane of its own (it is there for the whole drag, scroll up to it if needed, and goes away if unused);
   a red tint (wrong kind of lane, for instance audio on a video lane, or far outside) means **cancel**. The
   timeline scrolls when you hold near its sides (sideways) or its top and bottom (through the lanes), after a
   short pause so that crossing an edge on the way in does not make it jump; a thin line shows when the clip's
-  start or end snaps to the playhead, a marker or another clip. Release to drop; undo removes it in one step.
+  start or end snaps to the playhead, a marker or another clip. A label above the carried tile says where and how it will
+  land ("V2 · Overwrite", "V1 · Insert", "V2 · Place", "New lane", "Let go to cancel"). Release to drop; undo removes it in one step.
   To change your mind, release outside the timeline (the copy flies back to its tile), put a second finger
   down, or press Back. Moving the finger before the hold is over scrolls the tray as usual.
 - **Reorder**: hold a tile and drop it on another tile of the tray to change the order of the library.

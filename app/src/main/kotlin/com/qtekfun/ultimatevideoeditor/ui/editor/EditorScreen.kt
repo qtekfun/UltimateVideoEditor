@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import com.qtekfun.ultimatevideoeditor.ui.editor.tray.TrayDragRoot
+import com.qtekfun.ultimatevideoeditor.ui.editor.tray.trayDropText
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -120,7 +121,7 @@ fun EditorScreen(
         LocalPreviewProxyNote provides previewProxyNote,
         LocalProxyIntent provides proxyVm::onIntent,
     ) {
-    TrayDragRoot(tray.trayDrag, Modifier.fillMaxSize()) {
+    TrayDragRoot(tray.trayDrag, Modifier.fillMaxSize(), dropLabel = trayDropText(state.trayDrop)) {
     Scaffold(
         snackbarHost = {
             FrameSnackbarHost(

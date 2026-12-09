@@ -70,6 +70,9 @@ public:
     void setDragOverlay(int64_t snapGuideFrame, const int64_t* clipKeys, size_t count);
     // The lane header drag: lane `from` is being moved and would land on lane `to`; -1 for both clears the indicator.
     void setLaneDrag(int from, int to);
+    // The provisional 'new lane' row shown while media is carried from the tray: lane `index` of the snapshot is drawn as an
+    // empty drop target with a "+" header; -1 clears it.
+    void setDropLane(int index);
     // Keys of the clips intersecting a view-pixel rectangle (see clipsInRect).
     std::vector<int64_t> clipsInRect(float x0, float y0, float x1, float y1) const;
     // Lane height as a multiple of the default, and the audio lanes' height as a multiple of that (see Layout::forDensity); redraws and keeps the scroll valid.

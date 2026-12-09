@@ -159,7 +159,8 @@ class VideoAudioPlacementViewModelTest {
     fun `a clip dragged from the tray is detached too`() = runTest(dispatcher) {
         val (vm, _) = harness(on = true)
         vm.onIntent(EditorIntent.TrayDragStart("vid"))
-        vm.onIntent(EditorIntent.TrayDragMove(0, 0))
+        // Lane 1: the canvas shows the 'new lane' row above v1 while a video is carried.
+        vm.onIntent(EditorIntent.TrayDragMove(0, 1))
         vm.onIntent(EditorIntent.TrayDragEnd(commit = true))
         assertTrue(vm.clips("v1").single().audioDetached)
         assertEquals(1, vm.clips("a1").size)
