@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.graphicsLayer
@@ -306,6 +307,9 @@ internal fun AssetBody(
             }
         }
         val pickNumber = { item: TrayItem -> if (state.picking) state.pickNumber(item.asset.id) else null }
+        // Holding a picked tile carries every picked one, in the order picked; letting go of them over the timeline ends the picking.
+        val group = state.picked.takeIf { state.picking && it.size > 1 }
+        SideEffect { drag.onGroupPlaced = { onState(state.afterAdding()) } }
         when {
             items.isEmpty() && (state.query.isNotBlank() || state.filter != AssetFilter.ALL) -> Text(
                 stringResource(R.string.ed_fl_nothing_matches),
@@ -325,7 +329,7 @@ internal fun AssetBody(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     items(items, key = { it.asset.id }) { item ->
-                        AssetTile(item, onAdd, drag, grid = true, pickNumber = pickNumber(item), onPreview = onPreview, tileSize = state.tileSize) {
+                        AssetTile(item, onAdd, drag, grid = true, pickNumber = pickNumber(item), onPreview = onPreview, tileSize = state.tileSize, group = group) {
                             onState(state.togglePicked(item.asset.id))
                         }
                     }
@@ -333,7 +337,7 @@ internal fun AssetBody(
             }
             else -> LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(items, key = { it.asset.id }) { item ->
-                    AssetTile(item, onAdd, drag, grid = false, pickNumber = pickNumber(item), onPreview = onPreview) { onState(state.togglePicked(item.asset.id)) }
+                    AssetTile(item, onAdd, drag, grid = false, pickNumber = pickNumber(item), onPreview = onPreview, group = group) { onState(state.togglePicked(item.asset.id)) }
                 }
             }
         }
@@ -366,6 +370,8 @@ internal fun AssetTile(
     onPreview: ((TrayItem) -> Unit)? = null,
     /** The grid's tile size: a small tile leaves the name out and has smaller buttons. */
     tileSize: TileSize = TileSize.MEDIUM,
+    /** The picked assets, in order, while several are picked: holding a picked tile carries all of them. */
+    group: List<String>? = null,
     onTogglePick: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -412,14 +418,16 @@ internal fun AssetTile(
         }
         // After clickable, so it is the inner one and sees the finger first: once a tile is picked up it consumes the lift,
         // which keeps the click from also adding the clip. Before the hold ends it consumes nothing.
-        .pointerInput(asset.id, item.missing) {
+        .pointerInput(asset.id, item.missing, pickNumber, group) {
             detectTrayDrag(
                 controller = drag,
-                enabled = !item.missing && pickNumber == null,
+                // While choosing, only a chosen tile lifts (and carries the whole choice); a tap still toggles.
+                enabled = !item.missing && (pickNumber == null || pickNumber > 0),
                 carryAt = { root ->
                     val tile = coordinates?.takeIf { it.isAttached }
                     val home = tile?.boundsInRoot()?.center ?: root
-                    TrayCarry(asset.id, item.name, durationLabel(asset), item.kind, thumbnail, root, home)
+                    val carried = group?.takeIf { asset.id in it } ?: listOf(asset.id)
+                    TrayCarry(asset.id, item.name, durationLabel(asset), item.kind, thumbnail, root, home, group = carried)
                 },
                 rootOf = { local -> coordinates?.takeIf { it.isAttached }?.localToRoot(local) ?: local },
                 onPickedUp = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },

@@ -196,7 +196,7 @@ Every icon also has a text description: long press it to see its name, or use a 
 | ⏮ / ▶ / ⏭ | Previous boundary, Play / Pause, Next boundary | Boundaries are clip starts and ends. Pressing a boundary button while playing stops playback and puts the playhead exactly on the boundary; press Play to continue. Play follows the audio clock. |
 | 🖼 (picture) | Save frame as image | Saves the picture under the playhead as a JPEG in Pictures/ultimateVE with one tap, see [Saving a frame as an image](#saving-a-frame-as-an-image). |
 | ⤢ | Fit the whole project | Zooms the time axis so the whole project fits. It keeps following the panel (rotation) and the project length until you pinch. The lane heights are not changed: they are fixed by the Layout sheet's Small / Medium / Large chips, and lanes that do not fit the panel scroll vertically. |
-| + | Import media | Adds videos, photos or audio at the playhead (needs a track selected for overlays). |
+| + | Import media | Adds videos, photos or audio at the playhead: pictures go into the main track, sound onto the first audio lane. To put them on another lane, drag them from the tray. |
 | ▦ | Layout | Opens the layout sheet: presets, track height, where the panels sit, customise and reset. |
 | ✂ | Split at playhead | With nothing selected, cuts every clip on every lane (video, audio, titles) that the playhead is over, as one undo step; a video clip and its linked audio are cut together, and the selection stays empty. Otherwise cuts the selected clip in two (with several selected, every one the playhead is over, as one undo step). Playback pauses and the playhead stays exactly on the cut, the first frame of the right-hand part, which becomes the selection so you can move the playhead and cut again. Undo and redo leave the playhead where it is. |
 | ⛶ (dotted square) | Select several clips | Turns select mode on or off; see [Selecting several clips](#selecting-several-clips). |
@@ -266,7 +266,11 @@ panel on the left.
   When the take is on the timeline the panel offers **Undo** (removes the take and its lane in one step) and **Record again**. The recording stays on your phone, in the project,
   and is not sent anywhere. The screen stays on while you record.
 - **Add at the playhead**: tap the **+** on a tile (or tap the tile if previewing is off) (screen readers: the tile's "Add to timeline"
-  action). Stickers and templates are also added with a tap.
+  action). Videos and photos always go into the main track (V1) and sound onto the first audio lane, whatever is selected; to put
+  something on another lane or a new one, drag it. Stickers and templates are also added with a tap.
+- **Several at once**: with **Select several** on, number the files with taps; **Add N** puts them into the main track at the playhead,
+  in that order. Or hold one of the numbered tiles and drag: they all come along (the tile shows how many) and land in a row, in the
+  order you numbered them, wherever you let go: a cut of the main track, an overlay lane, or the new lane marked **+**. One undo step.
 - **Drag onto the timeline**: press and hold a tile for a third of a second (you feel a tick) and it lifts: a
   small copy of it (picture, name, length) follows your finger anywhere on the screen, and on a phone the tray
   fades so the timeline above it is easy to reach. Keep the finger down and move it over the timeline. While you

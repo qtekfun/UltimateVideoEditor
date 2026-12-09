@@ -87,6 +87,15 @@ class TrayViewModelTest {
         val state get() = vm.state.value
         fun clips(trackId: String): List<Clip> = state.timeline.track(trackId)?.clips.orEmpty()
         fun layout(trackId: String) = clips(trackId).map { Triple(it.id, it.timelineStart.value, it.timelineEnd.value) }
+
+        /** Selects [clipId] by a tap on it, which also makes its lane the selected one. */
+        fun select(clipId: String) {
+            val ordered = state.visibleTimeline.tracks.flatMap { it.clips }.map { it.id }
+            val key = vm.snapshotOf(state).clips[ordered.indexOf(clipId)].clipKey
+            val lane = state.timeline.tracks.indexOfFirst { t -> t.clips.any { it.id == clipId } }
+            vm.onIntent(EditorIntent.TapTimeline(TimelineHit(HitKind.CLIP, lane, key, 0)))
+            check(state.selectedClipId == clipId)
+        }
     }
 
     /** The project's own files are readable (an unknown file would be flagged missing at load). */
@@ -278,6 +287,74 @@ class TrayViewModelTest {
         assertEquals(TrayDropLabel(null, DropKind.CANCEL), h.state.trayDrop)
         h.vm.onIntent(EditorIntent.TrayDragEnd(commit = false))
         assertNull(h.state.trayDrop)
+    }
+
+    private val picture = ProbedMedia(0, 30, 1, "Rec709-SDR", hasVideo = false, hasAudio = false, isImage = true)
+
+    /** Three photos in the tray (not on the timeline), in the order given; returns their asset ids. */
+    private fun TestScope.photos(h: Harness, vararg uris: String): List<String> {
+        h.vm.onIntent(EditorIntent.ImportToTray(uris.toList()))
+        advanceUntilIdle()
+        return uris.map { uri -> h.state.assets.single { it.uri == uri }.id }
+    }
+
+    private val pics = arrayOf("content://ph/1", "content://ph/2", "content://ph/3")
+
+    @Test
+    fun `picked photos carried together land in a row on a new lane, in the order picked, in one undo step`() = runTest(dispatcher) {
+        val h = harness(known(*pics.map { it to picture }.toTypedArray()))
+        val ids = photos(h, *pics)
+        val picked = listOf(ids[2], ids[0], ids[1])
+        h.vm.onIntent(EditorIntent.TrayDragStart(ids[0], picked))
+        h.move(30, lane = 0)
+        assertEquals(DropKind.NEW_LANE, h.state.dropHint?.kind)
+        // The indicator covers the whole row: three photos of 5 s (150 frames) each.
+        assertEquals(30L + 450L, h.state.dropHint?.endFrame)
+
+        h.vm.onIntent(EditorIntent.TrayDragEnd(commit = true))
+        val top = h.state.timeline.tracks.first()
+        assertEquals(4, h.state.timeline.tracks.size)
+        assertEquals(picked, top.clips.map { it.assetId })
+        assertEquals(listOf(30L, 180L, 330L), top.clips.map { it.timelineStart.value })
+        assertEquals(top.clips.last().id, h.state.selectedClipId)
+        assertEquals(emptyList<String>(), h.state.timeline.invariantViolations())
+
+        h.vm.onIntent(EditorIntent.Undo)
+        assertEquals(3, h.state.timeline.tracks.size)
+    }
+
+    @Test
+    fun `picked photos carried into a cut of the base go in together and the rest of the base moves after them`() = runTest(dispatcher) {
+        val h = harness(known(*pics.map { it to picture }.toTypedArray()))
+        val ids = photos(h, *pics)
+        h.vm.onIntent(EditorIntent.TrayDragStart(ids[1], ids))
+        h.move(104, lane = 2)
+        assertEquals(TrayDropLabel("V1", DropKind.INSERT), h.state.trayDrop)
+        h.vm.onIntent(EditorIntent.TrayDragEnd(commit = true))
+
+        assertEquals(listOf("c1") + ids.indices.map { "p$it" } + "c2", h.clips("v1").map { c -> ids.indexOf(c.assetId).let { if (it >= 0) "p$it" else c.id } })
+        assertEquals(550L, h.clips("v1").last().timelineStart.value)
+        // The playhead waits after the row, ready for what comes next.
+        assertEquals(550L, h.state.playhead.value)
+        h.vm.onIntent(EditorIntent.Undo)
+        assertEquals(listOf("c1", "c2"), h.clips("v1").map { it.id })
+    }
+
+    @Test
+    fun `sound picked with photos stays behind, and a cancelled group places nothing`() = runTest(dispatcher) {
+        val h = harness(known(*pics.map { it to picture }.toTypedArray()))
+        val ids = photos(h, pics[0], pics[1])
+        val before = h.state.timeline
+        h.vm.onIntent(EditorIntent.TrayDragStart(ids[0], listOf(ids[0], "snd", ids[1])))
+        h.move(10, lane = -1, zone = DragZone.OUTSIDE)
+        h.vm.onIntent(EditorIntent.TrayDragEnd(commit = true))
+        assertEquals(before, h.state.timeline)
+
+        h.vm.onIntent(EditorIntent.TrayDragStart(ids[0], listOf(ids[0], "snd", ids[1])))
+        h.move(0, lane = 0)
+        h.vm.onIntent(EditorIntent.TrayDragEnd(commit = true))
+        assertEquals(listOf(ids[0], ids[1]), h.state.timeline.tracks.first().clips.map { it.assetId })
+        assertTrue(h.clips("a1").isEmpty())
     }
 
     @Test
@@ -586,16 +663,17 @@ class TrayViewModelTest {
     }
 
     @Test
-    fun `adding to the end puts the files after everything already on the timeline`() = runTest(dispatcher) {
+    fun `adding to the end appends to the base track, whatever lane is selected`() = runTest(dispatcher) {
         val inFolder = "content://m/tree/root/document/tail"
         val h = harness(known(inFolder to newVideo))
-        val end = h.state.timeline.tracks.maxOf { it.end }.value
+        h.select("o1")
         h.vm.onIntent(EditorIntent.ImportMedia(listOf(inFolder), atEnd = true))
         advanceUntilIdle()
 
         val asset = h.state.assets.single { it.uri == inFolder }
-        val placed = h.state.timeline.tracks.flatMap { it.clips }.single { it.assetId == asset.id }
-        assertEquals(end, placed.timelineStart.value)
+        val placed = h.clips("v1").single { it.assetId == asset.id }
+        assertEquals(200L, placed.timelineStart.value)
+        assertEquals(listOf("o1"), h.clips("v2").map { it.id })
         assertEquals(emptyList<String>(), h.state.timeline.invariantViolations())
     }
 
@@ -660,15 +738,19 @@ class TrayViewModelTest {
     }
 
     @Test
-    fun `adding at the playhead is unchanged`() = runTest(dispatcher) {
+    fun `adding at the playhead inserts into the base, never on the selected overlay`() = runTest(dispatcher) {
         val inFolder = "content://m/tree/root/document/here"
         val h = harness(known(inFolder to newVideo))
-        h.vm.onIntent(EditorIntent.SetPlayhead(40))
+        h.select("o1")
+        h.vm.onIntent(EditorIntent.SetPlayhead(140))
         h.vm.onIntent(EditorIntent.ImportMedia(listOf(inFolder)))
         advanceUntilIdle()
         val asset = h.state.assets.single { it.uri == inFolder }
-        val placed = h.state.timeline.tracks.flatMap { it.clips }.single { it.assetId == asset.id }
-        assertEquals(40L, placed.timelineStart.value)
+        // The base has no gaps: the clip goes in at a cut of the base (here the one at 100), and later base clips move right.
+        val base = h.clips("v1")
+        assertEquals(listOf("c1", asset.id, "c2"), base.map { if (it.assetId == asset.id) asset.id else it.id })
+        assertEquals(listOf("o1"), h.clips("v2").map { it.id })
+        assertEquals(emptyList<String>(), h.state.timeline.invariantViolations())
     }
 
     @Test

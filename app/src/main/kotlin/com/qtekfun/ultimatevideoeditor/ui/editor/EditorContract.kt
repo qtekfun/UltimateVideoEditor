@@ -47,7 +47,8 @@ sealed interface EditorIntent : UiIntent {
     data class DragEnd(val commit: Boolean) : EditorIntent
 
     /** A drag of an asset from the media tray started; a clip for it is prepared and nothing is placed yet. */
-    data class TrayDragStart(val assetId: String) : EditorIntent
+    /** An asset of the tray was picked up; [assetIds] are several picked ones carried together (they land in a row), else empty. */
+    data class TrayDragStart(val assetId: String, val assetIds: List<String> = emptyList()) : EditorIntent
     /** Files dragged in from another app are hovering; [kinds] come from their MIME types (the media is not probed yet). */
     data class ExternalDragStart(val kinds: List<AssetKind>) : EditorIntent
     /** The dragged asset is over the timeline; [trackIndex] and [zone] are as in [DragMove]. */

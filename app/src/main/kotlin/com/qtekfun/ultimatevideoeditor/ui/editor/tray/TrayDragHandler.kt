@@ -6,9 +6,11 @@ import com.qtekfun.ultimatevideoeditor.data.MissingMedia
 import com.qtekfun.ultimatevideoeditor.data.model.MediaAssetDto
 import com.qtekfun.ultimatevideoeditor.domain.Clip
 import com.qtekfun.ultimatevideoeditor.domain.DropAim
+import com.qtekfun.ultimatevideoeditor.domain.DropDecision
 import com.qtekfun.ultimatevideoeditor.domain.DropHint
 import com.qtekfun.ultimatevideoeditor.domain.DropKind
 import com.qtekfun.ultimatevideoeditor.domain.DropPlan
+import com.qtekfun.ultimatevideoeditor.domain.DropSequence
 import com.qtekfun.ultimatevideoeditor.domain.DropTarget
 import com.qtekfun.ultimatevideoeditor.domain.EditCommand
 import com.qtekfun.ultimatevideoeditor.domain.EditResult
@@ -40,18 +42,25 @@ internal class TrayDragHandler(
 
     /**
      * A drag of media that is not on the timeline yet: [clip] is the clip a release would create ([type] is
-     * the kind of lane it needs). [assetId] is null while files from another app are only hovering.
+     * the kind of lane it needs). [assetId] is null while files from another app are only hovering. With several picked assets
+     * carried together, [row] holds their clips in order and [clip] is a stand-in as long as all of them, which is what the drop is
+     * decided for; the release places the row ([DropSequence]).
      */
-    private class TrayDragSession(val assetId: String?, val clip: Clip, val type: TrackType) {
+    private class TrayDragSession(val assetId: String?, val clip: Clip, val type: TrackType, val row: List<Clip> = emptyList()) {
         var target: DropTarget? = null
         var latch = NewLaneLatch()
         var command: EditCommand? = null
+        var decision: DropDecision? = null
     }
 
     private var trayDrag: TrayDragSession? = null
 
-    fun trayDragStart(assetId: String) {
+    fun trayDragStart(assetId: String, assetIds: List<String> = emptyList()) {
         if (timelineDrag.isDragging || trayDrag != null) return
+        if (assetIds.size > 1) {
+            groupDragStart(assetId, assetIds)
+            return
+        }
         val asset = state.value.assets.firstOrNull { it.id == assetId }
         if (asset == null) {
             emit(EditorEffect.ShowMessage(UiText.res(R.string.ed_vm_that_media_is_no_longer)))
@@ -63,6 +72,33 @@ internal class TrayDragHandler(
         }
         val (clip, type) = placement.newClipFor(asset) ?: return
         begin(TrayDragSession(asset.id, clip, type))
+    }
+
+    /**
+     * Several picked assets carried together. Those of the grabbed one's kind (video and photos, or sound) go, in the order they were
+     * picked; missing or unknown ones are left out with a message.
+     */
+    private fun groupDragStart(grabbed: String, assetIds: List<String>) {
+        val usable = assetIds.mapNotNull { id ->
+            val asset = state.value.assets.firstOrNull { it.id == id }
+            when {
+                asset == null -> null
+                asset.id in state.value.missingMedia -> {
+                    emit(EditorEffect.ShowMessage(UiText.res(R.string.ed_vm_is_missing_relink_it_first, MissingMedia.nameOf(asset))))
+                    null
+                }
+                else -> placement.newClipFor(asset)
+            }
+        }
+        val type = usable.firstOrNull { it.first.assetId == grabbed }?.second ?: usable.firstOrNull()?.second ?: return
+        val row = usable.filter { it.second == type }.map { it.first }
+        if (row.size == 1) {
+            begin(TrayDragSession(row.single().assetId, row.single(), type))
+            return
+        }
+        val total = row.sumOf { it.durationFrames }
+        val standIn = Clip("clip-group", null, FrameIndex.ZERO, FrameIndex.ZERO, FrameIndex(total))
+        begin(TrayDragSession(grabbed, standIn, type, row))
     }
 
     /** Hovering files are only known by kind: a stand-in clip of a plausible length lets the indicator show where they would land. */
@@ -117,6 +153,7 @@ internal class TrayDragHandler(
             DropAim(choice = timelineDrag.effectiveDropChoice(), finger = FrameIndex(frame.coerceAtLeast(0))),
         )
         session.command = decision.command
+        session.decision = decision
         val shown = withDropLane(base, session)
         val hint = when (decision.kind) {
             // The new-lane indicator goes on the provisional row the canvas already shows.
@@ -154,11 +191,27 @@ internal class TrayDragHandler(
         trayDrag = null
         reduce { copy(dragPreview = null, dropHint = null, dragOverlay = null, trayDrop = null) }
         if (!commit || session == null || session.assetId == null) return
+        if (session.row.isNotEmpty()) {
+            placeRow(session, inserting)
+            return
+        }
         val command = session.command ?: return
         if (execute(placement.placing(command, session.clip, session.type))) {
             placement.selectPlaced(session.clip.id)
             if (inserting) timelineDrag.parkPlayheadAfter(listOf(session.clip.id))
         }
+    }
+
+    /** Places the clips of a group drag in a row where the drop was decided, as one undo step; selects the last one. */
+    private fun placeRow(session: TrayDragSession, inserting: Boolean) {
+        val decision = session.decision ?: return
+        val base = history.timeline
+        val commands = DropSequence.commands(base, decision, session.row) { command, clip, timeline ->
+            placement.placing(command, clip, session.type, timeline)
+        } ?: return
+        if (!execute(EditCommand.Batch(commands))) return
+        placement.selectPlaced(session.row.last().id)
+        if (inserting) timelineDrag.parkPlayheadAfter(session.row.map { it.id })
     }
 
     /** Files dropped from another app: imported first (their length is unknown until probed), then placed where they landed. */

@@ -13,6 +13,7 @@ class TrayDragControllerTest {
     private class FakeSink(var dropResult: Boolean = true, var failOn: String? = null) : TrayDragSink {
         val calls = mutableListOf<String>()
         override fun begin(assetId: String) { calls += "begin"; check(failOn != "begin") }
+        override fun beginGroup(assetIds: List<String>) { calls += "group:" + assetIds.joinToString(",") }
         override fun move(x: Float, y: Float) { calls += "move"; check(failOn != "move") { "boom" } }
         override fun drop(x: Float, y: Float): Boolean { calls += "drop"; check(failOn != "drop"); return dropResult }
         override fun cancel() { calls += "cancel" }
@@ -121,5 +122,35 @@ class TrayDragControllerTest {
         Thread.sleep(450)
         c.finishStaleReturn()
         assertNull(c.carry)
+    }
+
+    @Test
+    fun `a carried group starts as a group, keeps it while moving, and ends the picking once placed`() {
+        val sink = FakeSink(dropResult = true)
+        val c = TrayDragController()
+        c.sink = sink
+        c.logger = { _, _ -> }
+        var ended = 0
+        c.onGroupPlaced = { ended++ }
+        c.pickUp(TrayCarry("b", "b", "", AssetKind.PHOTO, null, Offset(1f, 1f), Offset(5f, 5f), group = listOf("a", "b", "c")), 3L)
+        assertEquals(listOf("group:a,b,c"), sink.calls)
+        c.onPointerEvent(pointer(true))
+        assertEquals(listOf("a", "b", "c"), c.carry?.group)
+        c.onPointerEvent(pointer(false))
+        assertEquals(1, ended)
+    }
+
+    @Test
+    fun `a group let go away from the timeline keeps the picking`() {
+        val sink = FakeSink(dropResult = false)
+        val c = TrayDragController()
+        c.sink = sink
+        c.logger = { _, _ -> }
+        var ended = 0
+        c.onGroupPlaced = { ended++ }
+        c.pickUp(TrayCarry("b", "b", "", AssetKind.PHOTO, null, Offset(1f, 1f), Offset(5f, 5f), group = listOf("a", "b")), 3L)
+        c.onPointerEvent(pointer(false))
+        assertEquals(0, ended)
+        assertEquals(listOf("a", "b"), c.carry?.group)
     }
 }

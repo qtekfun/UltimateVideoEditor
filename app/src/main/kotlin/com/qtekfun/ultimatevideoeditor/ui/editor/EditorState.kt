@@ -76,7 +76,7 @@ data class EditorState(
     val assets: List<MediaAssetDto> = emptyList(),
     val playhead: FrameIndex = FrameIndex.ZERO,
     val selectedClipId: String? = null,
-    /** Where imports land and what Remove track acts on. Kept in step with clip selection. */
+    /** The lane Remove track and the lane moves act on. Kept in step with clip selection; adding media does not read it. */
     val selectedTrackId: String? = null,
     val canUndo: Boolean = false,
     val canRedo: Boolean = false,
