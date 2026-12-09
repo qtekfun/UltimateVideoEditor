@@ -234,6 +234,7 @@ struct TimelineRenderer::State {
     std::vector<int64_t> draggedKeys;       // keys of the clips being dragged or trimmed, sorted
     std::vector<uint64_t> evictedLabels;    // text bitmaps the atlas dropped, waiting for Kotlin to take them
     int laneDragFrom = -1, laneDragTo = -1;  // lane header drag: the lane being moved and where it would land
+    int dropLane = -1;                       // the provisional 'new lane' row of a drag from the tray
     bool marqueeActive = false;
     float marqueeX0 = 0.0f, marqueeY0 = 0.0f, marqueeX1 = 0.0f, marqueeY1 = 0.0f;
     float flingVelocity = 0.0f;  // px/s
@@ -981,6 +982,15 @@ size_t TimelineRenderer::takeEvictedLabels(uint64_t* out, size_t capacity) {
     return n;
 }
 
+void TimelineRenderer::setDropLane(int index) {
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        state_->dropLane = index;
+        state_->dirty = true;
+    }
+    wake();
+}
+
 void TimelineRenderer::setLaneDrag(int from, int to) {
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -1260,6 +1270,7 @@ void TimelineRenderer::frame(int64_t frameTimeNanos) {
     DropHint dropHint;
     int64_t snapGuide = kNoSnapGuide;
     int laneDragFrom = -1, laneDragTo = -1;
+    int dropLane = -1;
     bool marqueeActive = false;
     float marquee[4] = {0, 0, 0, 0};
     bool keepAnimating = false;
@@ -1295,6 +1306,7 @@ void TimelineRenderer::frame(int64_t frameTimeNanos) {
         snapGuide = s.snapGuideFrame;
         ctx.dragKeys.assign(s.draggedKeys.begin(), s.draggedKeys.end());
         laneDragFrom = s.laneDragFrom;
+        dropLane = s.dropLane;
         laneDragTo = s.laneDragTo;
         marqueeActive = s.marqueeActive;
         marquee[0] = s.marqueeX0;
@@ -1862,7 +1874,7 @@ void TimelineRenderer::frame(int64_t frameTimeNanos) {
             g.rect(0, top, layout.headerWidth, bottom, withAlpha(tab, 0.95f));
             g.rect(0, top, accentW, bottom, clipColor(th, track.type));
             g.rect(layout.headerWidth - hair, top, layout.headerWidth, bottom, th.ruler);
-            const std::string label = laneLabel(*snap, t);
+            const std::string label = laneHeaderText(*snap, t, dropLane);
             const float gs = std::max(1.0f, std::floor(1.6f * density));
             const float textW = glyphWidth(label.c_str(), label.size(), kTextClassBold, gs);
             const float labelTop = top + 5.0f * density;
@@ -1897,6 +1909,25 @@ void TimelineRenderer::frame(int64_t frameTimeNanos) {
     // The clip names and lane names go on now, over the blocks and headers and under the indicators drawn next.
     g.setClip(0, layout.rulerHeight, W, H);
     g.flushText();
+
+    // The provisional 'new lane' row of a drag from the tray: a faint target with a "+" while the finger is elsewhere, so it can
+    // be seen and aimed at; the indicator below draws it bright once the drop would make the lane.
+    if (dropLane >= 0 && dropLane < static_cast<int>(snap->tracks.size()) &&
+        !(dropHint.kind == DropHintKind::NewLane && dropHint.trackIndex == dropLane)) {
+        g.setClip(0, layout.rulerHeight, W, H);
+        const float bar = std::max(2.0f, 3.0f * density);
+        const HintRect hr = dropHintRect({DropHintKind::NewLane, dropLane, 0, 0}, vp, layout, W, H, static_cast<int>(snap->tracks.size()), bar);
+        if (hr.valid) {
+            const float edge = std::max(1.0f, 1.0f * density);
+            const float x0 = std::max(hr.x0, layout.headerWidth);
+            g.rect(x0, hr.y0, hr.x1, hr.y1, withAlpha(kDropNewLane, 0.12f));
+            g.rect(x0, hr.y0, hr.x1, hr.y0 + edge, withAlpha(kDropNewLaneEdge, 0.45f));
+            g.rect(x0, hr.y1 - edge, hr.x1, hr.y1, withAlpha(kDropNewLaneEdge, 0.45f));
+            const float cx = (x0 + hr.x1) * 0.5f, cy = (hr.y0 + hr.y1) * 0.5f, arm = 8.0f * density, w = std::max(1.0f, 2.0f * density);
+            g.rect(cx - arm, cy - w * 0.5f, cx + arm, cy + w * 0.5f, withAlpha(kDropNewLaneEdge, 0.6f));
+            g.rect(cx - w * 0.5f, cy - arm, cx + w * 0.5f, cy + arm, withAlpha(kDropNewLaneEdge, 0.6f));
+        }
+    }
 
     // Drop indicator: what releasing the dragged clip would do.
     if (dropHint.kind != DropHintKind::None) {

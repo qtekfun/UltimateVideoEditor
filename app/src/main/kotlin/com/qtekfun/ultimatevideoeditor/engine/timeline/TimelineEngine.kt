@@ -206,6 +206,9 @@ class TimelineEngine(
     /** Tints lane [from] and draws a bar where it would land on lane [to] during a lane header drag; -1, -1 clears it. */
     fun setLaneDrag(from: Int, to: Int) = NativeTimeline.nativeSetLaneDrag(live(), from, to)
 
+    /** Draws lane [lane] as the provisional 'new lane' row of a drag from the tray (a faint target with a "+"); -1 clears it. */
+    fun setDropLane(lane: Int) = NativeTimeline.nativeSetDropLane(live(), lane)
+
     /** Keys of the clips whose block intersects the view-pixel rectangle, for the marquee selection. */
     fun clipsInRect(x0: Float, y0: Float, x1: Float, y1: Float): List<Long> =
         NativeTimeline.nativeClipsInRect(live(), x0, y0, x1, y1)?.toList().orEmpty()

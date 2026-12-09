@@ -3,6 +3,14 @@
 Format: newest first. `1.0.x` releases only fix bugs; `1.x.0` releases add features and never break saved projects (older files load,
 and fields added later are optional in the project JSON). The detail behind each decision is in `DECISIONS.md`.
 
+## Unreleased
+
+- **Photos and clips onto a new lane by dragging.** While you carry media from the tray, the timeline shows an empty lane marked **+** above the top
+  video lane: let go on it and the media gets its own new lane, in one undo step. It is there for the whole drag (scroll up to it if needed) and goes away
+  if you do not use it, so you no longer need to make a lane first.
+- **See where it lands before letting go.** A label above the carried tile says the lane and what letting go does: "V2 · Overwrite", "V1 · Insert",
+  "V2 · Place", "New lane" or "Let go to cancel". Nothing changes until you lift your finger.
+
 ## 1.8.1
 
 - **Smoother 4K playback while editing.** Timeline thumbnails are no longer decoded while the preview plays (those already made still show; the rest

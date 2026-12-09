@@ -20,8 +20,36 @@ internal data class ResolvedTarget(val target: DropTarget?, val latch: NewLaneLa
  * the panel or moves to another lane. [shownIds] is the lane order of the timeline being shown (provisional lane included),
  * [committedIds] those of the committed one. [canOpen] is false for a drag that cannot make a lane (nothing is shown, nothing shifts).
  * A gap between lanes keeps [previous].
+ *
+ * With [steady] the provisional lane is on screen for the whole drag (a drag from the media tray), so nothing shifts when the
+ * finger reaches it and no latch is needed: the provisional lane (or the room above the lanes) is 'add a lane', every other lane
+ * is itself.
  */
 internal fun resolveDropTarget(
+    zone: DragZone,
+    trackIndex: Int,
+    shownIds: List<String>,
+    committedIds: Set<String>,
+    previous: DropTarget?,
+    latch: NewLaneLatch,
+    canOpen: Boolean,
+    steady: Boolean = false,
+): ResolvedTarget = when {
+    steady -> ResolvedTarget(steadyTarget(zone, shownIds.getOrNull(trackIndex), committedIds, previous), NewLaneLatch())
+    else -> latchedTarget(zone, trackIndex, shownIds, committedIds, previous, latch, canOpen)
+}
+
+private fun steadyTarget(zone: DragZone, id: String?, committedIds: Set<String>, previous: DropTarget?): DropTarget? = when (zone) {
+    DragZone.OUTSIDE -> DropTarget.Outside
+    DragZone.ABOVE_LANES -> DropTarget.AboveLanes
+    DragZone.LANES -> when {
+        id == null -> previous
+        id !in committedIds -> DropTarget.AboveLanes
+        else -> DropTarget.Lane(id)
+    }
+}
+
+private fun latchedTarget(
     zone: DragZone,
     trackIndex: Int,
     shownIds: List<String>,

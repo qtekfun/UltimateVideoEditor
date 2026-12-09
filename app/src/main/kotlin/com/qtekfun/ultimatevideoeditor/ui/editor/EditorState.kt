@@ -9,6 +9,7 @@ import com.qtekfun.ultimatevideoeditor.domain.ClipDeletion
 import com.qtekfun.ultimatevideoeditor.domain.ClipTransform
 import com.qtekfun.ultimatevideoeditor.domain.DropChoice
 import com.qtekfun.ultimatevideoeditor.domain.DropHint
+import com.qtekfun.ultimatevideoeditor.domain.DropKind
 import com.qtekfun.ultimatevideoeditor.domain.FrameIndex
 import com.qtekfun.ultimatevideoeditor.domain.FrameRate
 import com.qtekfun.ultimatevideoeditor.domain.HdrLevels
@@ -70,6 +71,8 @@ data class EditorState(
     val dropChoiceOffered: Boolean = false,
     /** The clips being dragged or trimmed and the frame an edge snapped to, drawn by the timeline while the drag lasts. */
     val dragOverlay: DragOverlay? = null,
+    /** Where media carried from the tray would land and how, shown next to the finger; null while it is not over the timeline. */
+    val trayDrop: TrayDropLabel? = null,
     val assets: List<MediaAssetDto> = emptyList(),
     val playhead: FrameIndex = FrameIndex.ZERO,
     val selectedClipId: String? = null,
@@ -335,6 +338,12 @@ enum class SpeedRampShape { NONE, EASE_IN, EASE_OUT, BELL, EASE_IN_SMOOTH, EASE_
 
 /** Where the finger is relative to the lanes during a drag. */
 enum class DragZone { LANES, ABOVE_LANES, OUTSIDE }
+
+/**
+ * What releasing carried media would do, for the label at the finger: [kind] on the lane named [lane] ("V2", as the lane header
+ * shows it; null for a cancel). [DropKind.MOVE] is free space on a lane (the clip is just placed there).
+ */
+data class TrayDropLabel(val lane: String?, val kind: DropKind)
 
 /** Turns the preview's Transform mode off once the clip it was on for is no longer the selected clip (deselected or another one). */
 internal fun EditorState.settlePreviewTransform(): EditorState =

@@ -1,6 +1,8 @@
 package com.qtekfun.ultimatevideoeditor.ui.editor.tray
 
 import com.qtekfun.ultimatevideoeditor.R
+import com.qtekfun.ultimatevideoeditor.domain.DropKind
+import com.qtekfun.ultimatevideoeditor.ui.editor.TrayDropLabel
 import androidx.compose.ui.res.stringResource
 import android.os.SystemClock
 import androidx.compose.animation.core.animateFloatAsState
@@ -13,10 +15,12 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -309,13 +313,14 @@ internal suspend fun PointerInputScope.detectTrayDrag(
 private const val RETURN_WATCHDOG_MS = 400L
 private val GhostSize = 96.dp
 private val GhostLift = 56.dp
+private val DropLabelHeight = 24.dp
 
 /**
  * The tile in hand, drawn above the whole editor at the finger: its picture with name and duration, a little larger than the tile,
  * with a soft shadow. It takes no touches. After a cancel it flies back to its tile and fades.
  */
 @Composable
-fun TrayDragGhost(controller: TrayDragController, modifier: Modifier = Modifier) {
+fun TrayDragGhost(controller: TrayDragController, modifier: Modifier = Modifier, dropLabel: String? = null) {
     var origin by remember { mutableStateOf(Offset.Zero) }
     Box(modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
         val carry = controller.carry ?: return@Box
@@ -336,6 +341,35 @@ fun TrayDragGhost(controller: TrayDragController, modifier: Modifier = Modifier)
         LaunchedEffect(carry.assetId, carry.returning) {
             if (!carry.returning) {
                 while (true) withFrameMillis { controller.sink?.frame(SystemClock.uptimeMillis()) }
+            }
+        }
+        // What letting go here does ("V2 · Overwrite", "New lane"), just above the tile so the finger does not cover it.
+        if (dropLabel != null && !carry.returning) {
+            val labelHeightPx = with(density) { DropLabelHeight.toPx() }
+            Box(
+                Modifier
+                    .offset {
+                        IntOffset(
+                            (centre.x - origin.x - sizePx).roundToInt(),
+                            (centre.y - origin.y - sizePx * scale / 2 - labelHeightPx - with(density) { 6.dp.toPx() }).roundToInt(),
+                        )
+                    }
+                    .width(GhostSize * 2)
+                    .height(DropLabelHeight)
+                    .clearAndSetSemantics { },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    dropLabel,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    fontSize = 12.sp,
+                    color = Color.White,
+                    modifier = Modifier
+                        .shadow(6.dp, RoundedCornerShape(12.dp))
+                        .background(Color(0xE61B1F2A), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 10.dp, vertical = 3.dp),
+                )
             }
         }
         Box(
@@ -384,7 +418,7 @@ fun TrayDragGhost(controller: TrayDragController, modifier: Modifier = Modifier)
  * click fires. Also owns the ghost, and ends any drag when the editor leaves composition.
  */
 @Composable
-fun TrayDragRoot(controller: TrayDragController, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun TrayDragRoot(controller: TrayDragController, modifier: Modifier = Modifier, dropLabel: String? = null, content: @Composable () -> Unit) {
     var origin by remember { mutableStateOf(Offset.Zero) }
     androidx.compose.runtime.DisposableEffect(controller) { onDispose { controller.reset() } }
     Box(
@@ -405,6 +439,20 @@ fun TrayDragRoot(controller: TrayDragController, modifier: Modifier = Modifier, 
             },
     ) {
         content()
-        TrayDragGhost(controller, Modifier.fillMaxSize())
+        TrayDragGhost(controller, Modifier.fillMaxSize(), dropLabel)
+    }
+}
+
+/** The text of the label at the finger for [label], or null when the carried media is not over the timeline. */
+@Composable
+fun trayDropText(label: TrayDropLabel?): String? {
+    label ?: return null
+    val lane = label.lane
+    return when {
+        label.kind == DropKind.NEW_LANE -> stringResource(R.string.ed_tray_drop_new_lane)
+        label.kind == DropKind.CANCEL || lane == null -> stringResource(R.string.ed_tray_drop_cancel)
+        label.kind == DropKind.INSERT -> stringResource(R.string.ed_tray_drop_insert, lane)
+        label.kind == DropKind.OVERWRITE -> stringResource(R.string.ed_tray_drop_overwrite, lane)
+        else -> stringResource(R.string.ed_tray_drop_place, lane)
     }
 }

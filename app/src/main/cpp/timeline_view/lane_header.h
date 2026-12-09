@@ -37,6 +37,13 @@ inline std::string laneLabel(const TimelineSnapshot& snap, int index) {
     return {};
 }
 
+// The text of lane `index`'s header: "+" on `dropLane`, the provisional row a drag from the media tray offers as a new lane
+// (it is not a lane yet, so it has no number), else the lane's name.
+inline std::string laneHeaderText(const TimelineSnapshot& snap, int index, int dropLane) {
+    if (index >= 0 && index == dropLane && index < static_cast<int>(snap.tracks.size())) return "+";
+    return laneLabel(snap, index);
+}
+
 // The y span the lane-drag indicator bar sits at: the top edge of lane `to` when the dragged lane `from` moves up
 // (to < from), the bottom edge when it moves down. Returns false when there is nothing to show.
 inline bool laneDragBarEdge(int from, int to, int trackCount, bool* atTopEdge) {

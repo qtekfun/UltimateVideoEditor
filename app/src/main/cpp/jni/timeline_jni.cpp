@@ -231,6 +231,10 @@ JNIEXPORT void JNICALL JNI_FN(nativeSetLaneDrag)(JNIEnv*, jobject, jlong handle,
     if (TimelineHandle* h = from(handle)) h->renderer->setLaneDrag(fromLane, toLane);
 }
 
+JNIEXPORT void JNICALL JNI_FN(nativeSetDropLane)(JNIEnv*, jobject, jlong handle, jint lane) {
+    if (TimelineHandle* h = from(handle)) h->renderer->setDropLane(lane);
+}
+
 // Keys of the clips inside a view-pixel rectangle.
 JNIEXPORT jlongArray JNICALL JNI_FN(nativeClipsInRect)(JNIEnv* env, jobject, jlong handle, jfloat x0, jfloat y0, jfloat x1, jfloat y1) {
     TimelineHandle* h = from(handle);

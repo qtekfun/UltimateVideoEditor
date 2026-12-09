@@ -62,7 +62,7 @@ internal class TrayDragHandler(
             return
         }
         val (clip, type) = placement.newClipFor(asset) ?: return
-        trayDrag = TrayDragSession(asset.id, clip, type)
+        begin(TrayDragSession(asset.id, clip, type))
     }
 
     /** Hovering files are only known by kind: a stand-in clip of a plausible length lets the indicator show where they would land. */
@@ -71,7 +71,29 @@ internal class TrayDragHandler(
         val kind = kinds.firstOrNull() ?: return
         val type = if (kind == AssetKind.AUDIO) TrackType.AUDIO else TrackType.VIDEO
         val length = if (kind == AssetKind.PHOTO) stillLengthFrames() else state.value.fps.microsToFrames(HOVER_MICROS).coerceAtLeast(1)
-        trayDrag = TrayDragSession(null, Clip("clip-hover", null, FrameIndex.ZERO, FrameIndex.ZERO, FrameIndex(length)), type)
+        begin(TrayDragSession(null, Clip("clip-hover", null, FrameIndex.ZERO, FrameIndex.ZERO, FrameIndex(length)), type))
+    }
+
+    /**
+     * A carried video or photo shows the 'new lane' row above the top video lane from the start of the drag to its end, so the
+     * finger coming up from the tray can always reach it (the room above the lanes is often a few pixels, or scrolled away).
+     */
+    private fun begin(session: TrayDragSession) {
+        trayDrag = session
+        reduce { copy(dragPreview = withDropLane(history.timeline, session), dropHint = null, dragOverlay = null, trayDrop = null) }
+    }
+
+    /** [base] with the provisional 'new lane' row a drag of [session] offers, or null for media that cannot make a lane (audio). */
+    private fun withDropLane(base: Timeline, session: TrayDragSession): Timeline? {
+        if (session.type != TrackType.VIDEO) return null
+        val top = base.tracks.indexOfFirst { it.type == TrackType.VIDEO }.coerceAtLeast(0)
+        return (TimelineOps.addTrack(base, Track(DROP_LANE_ID, TrackType.VIDEO), top) as? EditResult.Success)?.value
+    }
+
+    /** The finger left the timeline: no indicator, but the 'new lane' row stays, ready for when it comes back. */
+    fun trayDragLeave() {
+        val session = trayDrag
+        reduce { copy(dragPreview = session?.let { withDropLane(history.timeline, it) }, dropHint = null, dragOverlay = null, trayDrop = null) }
     }
 
     /** The lane under the finger; across a gap between lanes the last one stays, and with none yet the drop cancels. */
@@ -79,7 +101,7 @@ internal class TrayDragHandler(
         val shown = state.value.dragPreview ?: committed
         val resolved = resolveDropTarget(
             zone, trackIndex, shown.tracks.map { it.id }, committed.tracks.mapTo(HashSet()) { it.id }, session.target, session.latch,
-            session.type == TrackType.VIDEO,
+            session.type == TrackType.VIDEO, steady = true,
         )
         session.latch = resolved.latch
         return resolved.target ?: DropTarget.Outside
@@ -95,16 +117,16 @@ internal class TrayDragHandler(
             DropAim(choice = timelineDrag.effectiveDropChoice(), finger = FrameIndex(frame.coerceAtLeast(0))),
         )
         session.command = decision.command
-        if (decision.kind == DropKind.NEW_LANE) {
-            // The canvas draws the new-lane placeholder on a lane of the timeline it shows, so show one (empty).
-            val top = base.tracks.indexOfFirst { it.type == TrackType.VIDEO }.coerceAtLeast(0)
-            val preview = (TimelineOps.addTrack(base, Track(DROP_LANE_ID, TrackType.VIDEO), top) as? EditResult.Success)?.value
-            reduce { copy(dragPreview = preview, dropHint = decision.hint.copy(trackId = DROP_LANE_ID), dragOverlay = trayGuide(base, session, frame, decision.hint)) }
-            return
+        val shown = withDropLane(base, session)
+        val hint = when (decision.kind) {
+            // The new-lane indicator goes on the provisional row the canvas already shows.
+            DropKind.NEW_LANE -> decision.hint.copy(trackId = DROP_LANE_ID)
+            // Free space is shown like an overwrite: the tinted range is where the clip will land.
+            DropKind.MOVE -> decision.hint.copy(kind = DropKind.OVERWRITE)
+            else -> decision.hint
         }
-        // Free space is shown like an overwrite: the tinted range is where the clip will land.
-        val hint = if (decision.kind == DropKind.MOVE) decision.hint.copy(kind = DropKind.OVERWRITE) else decision.hint
-        reduce { copy(dragPreview = null, dropHint = hint, dragOverlay = trayGuide(base, session, frame, decision.hint)) }
+        val label = TrayDropLabel(hint.trackId?.let { id -> (shown ?: base).let { t -> t.track(id)?.let { mixerTrackLabel(t, it) } } }, decision.kind)
+        reduce { copy(dragPreview = shown, dropHint = hint, dragOverlay = trayGuide(base, session, frame, decision.hint), trayDrop = label) }
     }
 
     /**
@@ -130,7 +152,7 @@ internal class TrayDragHandler(
         val session = trayDrag
         val inserting = state.value.dropHint?.kind == DropKind.INSERT
         trayDrag = null
-        reduce { copy(dragPreview = null, dropHint = null, dragOverlay = null) }
+        reduce { copy(dragPreview = null, dropHint = null, dragOverlay = null, trayDrop = null) }
         if (!commit || session == null || session.assetId == null) return
         val command = session.command ?: return
         if (execute(placement.placing(command, session.clip, session.type))) {
@@ -145,7 +167,7 @@ internal class TrayDragHandler(
         // Resolved before the preview is cleared: the lane index was hit on the timeline as it was shown.
         val resolved = session?.let { trayTarget(it, history.timeline, trackIndex, zone) }
         trayDrag = null
-        reduce { copy(dragPreview = null, dropHint = null, dragOverlay = null) }
+        reduce { copy(dragPreview = null, dropHint = null, dragOverlay = null, trayDrop = null) }
         if (uris.isEmpty()) return
         val target = resolved ?: trayTarget(TrayDragSession(null, Clip("clip-hover", null, FrameIndex.ZERO, FrameIndex.ZERO, FrameIndex(1)), TrackType.VIDEO), history.timeline, trackIndex, zone)
         scope.launch {

@@ -72,7 +72,8 @@ class TrayViewModelTest {
     private val newVideo = ProbedMedia(10_000_000, 30, 1, "Rec709-SDR", hasVideo = true, hasAudio = false)
     private val newAudio = ProbedMedia(4_000_000, 0, 0, "Rec709-SDR", hasVideo = false, hasAudio = true)
 
-    // Lane indexes: 0 = v2 (overlay), 1 = v1 (base), 2 = a1.
+    // Lane indexes: 0 = v2 (overlay), 1 = v1 (base), 2 = a1. While a video or photo is carried the canvas also shows the
+    // 'new lane' row on top, so for those drags the shown indexes are 0 = new lane, 1 = v2, 2 = v1, 3 = a1.
     private fun project() = ProjectDto(
         id = "p1", name = "T", settings = settings, mediaLibrary = listOf(video, sound),
         tracks = listOf(
@@ -115,7 +116,7 @@ class TrayViewModelTest {
     fun `near a cut on the base the indicator shows an insert and a release inserts and selects the clip`() = runTest(dispatcher) {
         val h = harness()
         h.vm.onIntent(EditorIntent.TrayDragStart("vid"))
-        h.move(104, lane = 1)
+        h.move(104, lane = 2)
 
         assertEquals(DropKind.INSERT, h.state.dropHint?.kind)
         assertEquals("v1", h.state.dropHint?.trackId)
@@ -140,7 +141,7 @@ class TrayViewModelTest {
     fun `over the body of a base clip the indicator shows an overwrite`() = runTest(dispatcher) {
         val h = harness()
         h.vm.onIntent(EditorIntent.TrayDragStart("vid"))
-        h.move(150, lane = 1)
+        h.move(150, lane = 2)
 
         assertEquals(DropKind.OVERWRITE, h.state.dropHint?.kind)
         h.vm.onIntent(EditorIntent.TrayDragEnd(commit = true))
@@ -153,7 +154,7 @@ class TrayViewModelTest {
     fun `free space on an overlay lane is shown as the range the clip will cover and places the clip`() = runTest(dispatcher) {
         val h = harness()
         h.vm.onIntent(EditorIntent.TrayDragStart("vid"))
-        h.move(20, lane = 0)
+        h.move(20, lane = 1)
 
         assertEquals(DropKind.OVERWRITE, h.state.dropHint?.kind)
         assertEquals("v2", h.state.dropHint?.trackId)
@@ -187,25 +188,96 @@ class TrayViewModelTest {
     }
 
     @Test
-    fun `the new lane stays open when the row it adds shifts the finger onto an existing lane`() = runTest(dispatcher) {
+    fun `a carried video shows the new-lane row from the start, and letting go on it makes the lane in one undo step`() = runTest(dispatcher) {
         val h = harness()
         h.vm.onIntent(EditorIntent.TrayDragStart("vid"))
-        h.move(40, lane = -1, zone = DragZone.ABOVE_LANES)
-        assertEquals(DropKind.NEW_LANE, h.state.dropHint?.kind)
+        // Before the finger reaches the timeline the row is already there, above the top video lane, for it to aim at.
+        assertEquals(listOf(DROP_LANE_ID, "v2", "v1", "a1"), h.state.dragPreview?.tracks?.map { it.id })
+        assertEquals(3, h.state.timeline.tracks.size)
 
-        // The shown timeline now has the provisional lane first, so the same spot hits v2 at index 1, then jitters.
-        repeat(3) {
-            h.move(40, lane = 1)
-            assertEquals(DropKind.NEW_LANE, h.state.dropHint?.kind)
-            h.move(42, lane = 0)
-            assertEquals(DropKind.NEW_LANE, h.state.dropHint?.kind)
-            h.move(40, lane = -1, zone = DragZone.ABOVE_LANES)
-            assertEquals(DropKind.NEW_LANE, h.state.dropHint?.kind)
-        }
+        h.move(40, lane = 0)
+        assertEquals(DropKind.NEW_LANE, h.state.dropHint?.kind)
+        assertEquals(DROP_LANE_ID, h.state.dropHint?.trackId)
+        assertEquals(DropKind.NEW_LANE, h.state.trayDrop?.kind)
 
         h.vm.onIntent(EditorIntent.TrayDragEnd(commit = true))
         assertEquals(4, h.state.timeline.tracks.size)
-        assertEquals(listOf("vid"), h.state.timeline.tracks.first().clips.map { it.assetId })
+        val top = h.state.timeline.tracks.first()
+        assertEquals(listOf("vid"), top.clips.map { it.assetId })
+        assertEquals(40L, top.clips.single().timelineStart.value)
+        assertNull(h.state.dragPreview)
+        assertNull(h.state.trayDrop)
+        assertEquals(emptyList<String>(), h.state.timeline.invariantViolations())
+
+        h.vm.onIntent(EditorIntent.Undo)
+        assertEquals(3, h.state.timeline.tracks.size)
+    }
+
+    @Test
+    fun `the lane under the new-lane row is itself, also straight after the row`() = runTest(dispatcher) {
+        // The row is on screen all along, so nothing shifts under the finger and nothing may hold 'new lane' once it leaves the row.
+        val h = harness()
+        h.vm.onIntent(EditorIntent.TrayDragStart("vid"))
+        repeat(2) {
+            h.move(20, lane = 0)
+            assertEquals(DropKind.NEW_LANE, h.state.dropHint?.kind)
+            h.move(20, lane = 1)
+            assertEquals("v2", h.state.dropHint?.trackId)
+            assertEquals(DropKind.OVERWRITE, h.state.dropHint?.kind)
+            h.move(20, lane = -1, zone = DragZone.ABOVE_LANES)
+            assertEquals(DropKind.NEW_LANE, h.state.dropHint?.kind)
+            h.move(20, lane = 1)
+            assertEquals("v2", h.state.dropHint?.trackId)
+        }
+        h.vm.onIntent(EditorIntent.TrayDragEnd(commit = true))
+        assertEquals(3, h.state.timeline.tracks.size)
+        assertTrue(h.clips("v2").any { it.assetId == "vid" && it.timelineStart.value == 20L })
+    }
+
+    @Test
+    fun `leaving the timeline keeps the new-lane row, and a cancel removes it and changes nothing`() = runTest(dispatcher) {
+        val h = harness()
+        val before = h.state.timeline
+        h.vm.onIntent(EditorIntent.TrayDragStart("vid"))
+        h.move(40, lane = 0)
+        h.vm.onIntent(EditorIntent.TrayDragLeave)
+        assertNull(h.state.dropHint)
+        assertNull(h.state.trayDrop)
+        assertEquals(DROP_LANE_ID, h.state.dragPreview?.tracks?.first()?.id)
+
+        h.vm.onIntent(EditorIntent.TrayDragEnd(commit = false))
+        assertNull(h.state.dragPreview)
+        assertEquals(before, h.state.timeline)
+    }
+
+    @Test
+    fun `carried sound offers no new-lane row`() = runTest(dispatcher) {
+        val h = harness()
+        h.vm.onIntent(EditorIntent.TrayDragStart("snd"))
+        assertNull(h.state.dragPreview)
+        h.move(50, lane = 2)
+        assertNull(h.state.dragPreview)
+        assertEquals("a1", h.state.dropHint?.trackId)
+    }
+
+    @Test
+    fun `the label at the finger names the lane and what letting go does`() = runTest(dispatcher) {
+        val h = harness()
+        h.vm.onIntent(EditorIntent.TrayDragStart("vid"))
+        h.move(104, lane = 2)
+        assertEquals(TrayDropLabel("V1", DropKind.INSERT), h.state.trayDrop)
+        h.move(150, lane = 2)
+        assertEquals(TrayDropLabel("V1", DropKind.OVERWRITE), h.state.trayDrop)
+        // Free space on the overlay lane (the 300-frame clip ends where o1 starts) is a plain placement, though the canvas tints
+        // the range like an overwrite.
+        h.move(0, lane = 1)
+        assertEquals(TrayDropLabel("V2", DropKind.MOVE), h.state.trayDrop)
+        h.move(310, lane = 1)
+        assertEquals(TrayDropLabel("V2", DropKind.OVERWRITE), h.state.trayDrop)
+        h.move(10, lane = -1, zone = DragZone.OUTSIDE)
+        assertEquals(TrayDropLabel(null, DropKind.CANCEL), h.state.trayDrop)
+        h.vm.onIntent(EditorIntent.TrayDragEnd(commit = false))
+        assertNull(h.state.trayDrop)
     }
 
     @Test
@@ -230,12 +302,12 @@ class TrayViewModelTest {
         val h = harness()
         val before = h.state.timeline
         h.vm.onIntent(EditorIntent.TrayDragStart("vid"))
-        h.move(104, lane = 1)
+        h.move(104, lane = 2)
         assertNotNull(h.state.dropHint)
 
         h.vm.onIntent(EditorIntent.TrayDragLeave)
         assertNull(h.state.dropHint)
-        h.move(104, lane = 1)
+        h.move(104, lane = 2)
         assertEquals(DropKind.INSERT, h.state.dropHint?.kind)
 
         h.vm.onIntent(EditorIntent.TrayDragEnd(commit = false))
@@ -287,7 +359,7 @@ class TrayViewModelTest {
     fun `an insert on the base has no snap line`() = runTest(dispatcher) {
         val h = harness()
         h.vm.onIntent(EditorIntent.TrayDragStart("vid"))
-        h.move(104, lane = 1)
+        h.move(104, lane = 2)
         assertEquals(DropKind.INSERT, h.state.dropHint?.kind)
         assertNull(h.state.dragOverlay)
     }
@@ -324,7 +396,7 @@ class TrayViewModelTest {
     fun `a file of a linked folder released over the timeline joins the project and lands where it was dropped`() = runTest(dispatcher) {
         val inFolder = "content://m/tree/root/document/shot"
         val h = harness(known(inFolder to newVideo))
-        val c = h.carryFileTo(inFolder, { x, _ -> TimelineHit(HitKind.CLIP, 1, 0L, x.toLong()) }, timelineBounds, listOf(50f to 400f, 104f to 400f))
+        val c = h.carryFileTo(inFolder, { x, _ -> TimelineHit(HitKind.CLIP, 2, 0L, x.toLong()) }, timelineBounds, listOf(50f to 400f, 104f to 400f))
         advanceUntilIdle()
 
         assertNull(c.carry)
@@ -370,7 +442,7 @@ class TrayViewModelTest {
     @Test
     fun `lifting the finger over the base cut inserts the carried asset and clears the ghost`() = runTest(dispatcher) {
         val h = harness()
-                val c = h.carryTo({ x, _ -> TimelineHit(HitKind.CLIP, 1, 0L, x.toLong()) }, timelineBounds, listOf(50f to 400f, 104f to 400f))
+                val c = h.carryTo({ x, _ -> TimelineHit(HitKind.CLIP, 2, 0L, x.toLong()) }, timelineBounds, listOf(50f to 400f, 104f to 400f))
         assertNull(c.carry)
         assertEquals(3, h.clips("v1").size)
         assertEquals(100L, h.clips("v1")[1].timelineStart.value)
@@ -380,7 +452,7 @@ class TrayViewModelTest {
     @Test
     fun `lifting over free overlay space overwrites there`() = runTest(dispatcher) {
         val h = harness()
-        val c = h.carryTo({ x, _ -> TimelineHit(HitKind.EMPTY_TRACK, 0, 0L, x.toLong()) }, timelineBounds, listOf(150f to 300f))
+        val c = h.carryTo({ x, _ -> TimelineHit(HitKind.EMPTY_TRACK, 1, 0L, x.toLong()) }, timelineBounds, listOf(150f to 300f))
         assertNull(c.carry)
         assertEquals(listOf(150L), h.clips("v2").map { it.timelineStart.value }.filter { it == 150L })
         assertEquals(emptyList<String>(), h.state.timeline.invariantViolations())
@@ -425,10 +497,10 @@ class TrayViewModelTest {
     fun `files dropped from another app are imported and placed where they landed`() = runTest(dispatcher) {
         val h = harness(known("content://ext/new" to newVideo))
         h.vm.onIntent(EditorIntent.ExternalDragStart(listOf(AssetKind.VIDEO)))
-        h.move(104, lane = 1)
+        h.move(104, lane = 2)
         assertEquals(DropKind.INSERT, h.state.dropHint?.kind)
 
-        h.vm.onIntent(EditorIntent.ExternalDrop(listOf("content://ext/new"), 104, 1))
+        h.vm.onIntent(EditorIntent.ExternalDrop(listOf("content://ext/new"), 104, 2))
         advanceUntilIdle()
 
         assertNull(h.state.dropHint)

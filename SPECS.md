@@ -2564,6 +2564,13 @@ file `linked_folders`) and the tab opens there if that folder is still linked; g
   (`DropPlan.decideNew(asset, requestedStart, target)`): on the base near a junction -> **Insert**, over a
   clip -> **Overwrite**; on overlays -> overwrite or free placement; above the top lane -> new lane; outside
   -> cancel. The native indicator draws the hint; the tray shows the dragged asset's ghost near the finger.
+- **New-lane row.** From the start of a drag of video or a photo to its end, the drag preview holds a provisional lane (`DROP_LANE_ID`) above
+  the top video lane; the native timeline draws it as a faint target with a "+" header (`setDropLane`), and as the green new-lane indicator once
+  the drop would make the lane. The finger over it (or the room above the lanes) is `DropTarget.AboveLanes`; every other lane is itself
+  (`resolveDropTarget(steady = true)`, no latch: the row never appears under the finger). Leaving the timeline keeps the row; the end of the
+  drag removes it. Audio drags have no row.
+- **Label at the finger.** `EditorState.trayDrop` (`TrayDropLabel`: lane name as the header shows it, and the decision's kind) is drawn above
+  the ghost by `TrayDragGhost`: "V2 · Overwrite", "V1 · Insert", "V2 · Place" (free space), "New lane", "Let go to cancel".
 - Auto-scroll of the timeline near its edges while dragging (`TrayAutoScroll`: sideways within 56 dp of the left and right sides at up to
   14 dp per frame, through the lanes within 36 dp of the top and bottom at up to 10 dp per frame; each axis waits 250 ms in its zone, so
   crossing the left edge from a tray docked beside the timeline does not scroll), the snap line (`DragOverlay` without clips, from
