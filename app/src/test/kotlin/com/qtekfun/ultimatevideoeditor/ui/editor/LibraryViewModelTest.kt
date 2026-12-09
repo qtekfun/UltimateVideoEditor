@@ -215,17 +215,71 @@ class LibraryViewModelTest {
     }
 
     @Test
-    fun `a file that undo could bring back is not removed`() = runTest(dispatcher) {
+    fun `a file that undo could bring back is removed, and comes back with the undo`() = runTest(dispatcher) {
         val h = harness()
         h.select("c3")
         h.vm.onIntent(EditorIntent.RippleDeleteSelected)
-        // a2 (broll.mp4) is now unused on the timeline, but undoing the delete would need it again.
+        // a2 (broll.mp4) is now unused on the timeline; undoing the delete needs it again, so it is only hidden.
         h.vm.onIntent(LibraryIntent.AskDeleteUnused)
-        assertEquals(1, h.state.library.confirmDeleteUnused) // only the spare one
+        assertEquals(2, h.state.library.confirmDeleteUnused)
         h.vm.onIntent(LibraryIntent.ConfirmDeleteUnused)
+        assertEquals(listOf("a1"), h.state.shownAssets.map { it.id })
         assertEquals(listOf("a1", "a2"), h.state.assets.map { it.id })
+        advanceUntilIdle()
+        assertEquals(listOf("a1"), h.store.project!!.mediaLibrary.map { it.id })
+
         h.vm.onIntent(EditorIntent.Undo)
         assertTrue(h.state.timeline.tracks.flatMap { it.clips }.any { it.id == "c3" })
+        assertEquals(listOf("a1", "a2"), h.state.shownAssets.map { it.id })
+        advanceUntilIdle()
+        assertEquals(listOf("a1", "a2"), h.store.project!!.mediaLibrary.map { it.id })
+    }
+
+    @Test
+    fun `one file is removed with its clips in one undo step, after a confirmation`() = runTest(dispatcher) {
+        val h = harness()
+        h.vm.onIntent(LibraryIntent.AskRemoveAsset("a1"))
+        assertEquals(AssetRemoval("a1", "main.mp4", 2), h.state.library.confirmRemove)
+        h.vm.onIntent(LibraryIntent.DismissRemoveAsset)
+        assertNull(h.state.library.confirmRemove)
+        assertEquals(3, h.state.shownAssets.size)
+
+        h.vm.onIntent(LibraryIntent.AskRemoveAsset("a1"))
+        h.vm.onIntent(LibraryIntent.ConfirmRemoveAsset)
+        assertNull(h.state.library.confirmRemove)
+        assertEquals(listOf("c3"), h.state.timeline.tracks.flatMap { it.clips }.map { it.id })
+        assertEquals(listOf("a2", "a3"), h.state.shownAssets.map { it.id })
+        assertEquals("Removed main.mp4 and its 2 clips from the project", h.messages().last())
+        advanceUntilIdle()
+        assertEquals(listOf("a2", "a3"), h.store.project!!.mediaLibrary.map { it.id })
+        assertEquals(listOf("c3"), h.store.project!!.tracks.flatMap { it.clips }.map { it.id })
+
+        h.vm.onIntent(EditorIntent.Undo)
+        assertEquals(listOf("c1", "c2", "c3"), h.state.timeline.tracks.flatMap { it.clips }.map { it.id })
+        assertEquals(listOf("a1", "a2", "a3"), h.state.shownAssets.map { it.id })
+    }
+
+    @Test
+    fun `a file nothing uses leaves the library at once`() = runTest(dispatcher) {
+        val h = harness()
+        h.vm.onIntent(LibraryIntent.AskRemoveAsset("a3"))
+        assertEquals(0, h.state.library.confirmRemove?.clips)
+        h.vm.onIntent(LibraryIntent.ConfirmRemoveAsset)
+        assertEquals(listOf("a1", "a2"), h.state.assets.map { it.id })
+        assertEquals(emptySet<String>(), h.state.removedAssetIds)
+        assertEquals("Removed spare.mp4 from the project", h.messages().last())
+    }
+
+    @Test
+    fun `adding a removed file again brings it back to the library`() = runTest(dispatcher) {
+        val h = harness()
+        h.vm.onIntent(LibraryIntent.AskRemoveAsset("a2"))
+        h.vm.onIntent(LibraryIntent.ConfirmRemoveAsset)
+        assertEquals(listOf("a1", "a3"), h.state.shownAssets.map { it.id })
+        h.vm.onIntent(EditorIntent.ImportToTray(listOf("content://m/a2")))
+        advanceUntilIdle()
+        assertEquals(listOf("a1", "a2", "a3"), h.state.shownAssets.map { it.id })
+        assertEquals(listOf("a1", "a2", "a3"), h.store.project!!.mediaLibrary.map { it.id })
     }
 
     @Test

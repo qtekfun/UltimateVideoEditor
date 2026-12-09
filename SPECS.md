@@ -1221,9 +1221,11 @@ keyframes, speed ramps, stickers, transitions, audio tools; `FcpxmlExport.notes`
 filter, tag), counts tags, normalises tags (trim, no commas, 32 characters, 16 per file, duplicates ignoring
 case) and notes (280), lists where a file is used (`uses`, `nextUse` for stepping through them, `assetOfClip` for
 find in library) and finds unused files. Tags and notes are optional `MediaAssetDto` fields (`tags`, `note`);
-editing them, like reordering the tray, is saved with the project and is not an undo step. "Remove unused"
-considers a file used if it appears in the timeline, in any state undo or redo can reach (`EditHistory.reachableTimelines`)
-or on the clipboard, so an undo can never meet a file that is no longer in the library.
+editing them, like reordering the tray, is saved with the project and is not an undo step. "Remove" (one file: its clips go
+in one `DeleteClip` / `GroupDelete` step) and "Remove unused" take files out of the library. A file still in a state undo or
+redo can reach (`EditHistory.reachableTimelines`) or on the clipboard is only hidden (`EditorState.removedAssetIds`): it stays in
+`assets`, so an undo can never meet a file that is gone, while the tray, the library and the saved project use `shownAssets`,
+which leaves it out unless the timeline uses it again. Importing it again unhides it. The others leave `assets` with their caches.
 
 **Markers.** `MarkerDto` and `Marker` gain optional `note` (200 characters) and `color` (red, orange, yellow,
 green, blue, purple); `AnnotateMarker` is one undo step. The native ruler does not draw colours (it would need

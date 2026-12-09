@@ -18,11 +18,16 @@ data class LibraryUiState(
     val editing: AssetEditDraft? = null,
     /** The "remove the files nothing uses" confirmation, with how many it would remove. */
     val confirmDeleteUnused: Int? = null,
+    /** The "remove this file from the project" confirmation, or null when closed. */
+    val confirmRemove: AssetRemoval? = null,
     /** An export in progress ("Writing the bundle…"), or null when idle. */
     val busy: UiText? = null,
     /** The dialog that asks what a project bundle should hold (media files, LUTs, fonts), or null when closed. */
     val bundleDraft: BundleExportDraft? = null,
 )
+
+/** One file about to be removed from the project, with how many clips on the timeline go with it. */
+data class AssetRemoval(val assetId: String, val name: String, val clips: Int)
 
 /** The tags (comma separated) and the note being typed for one library file. */
 data class AssetEditDraft(val assetId: String, val name: String, val tags: String, val note: String)
@@ -61,6 +66,11 @@ sealed interface LibraryIntent : EditorIntent {
     data class NoteChanged(val text: String) : LibraryIntent
     data object ConfirmAssetEdit : LibraryIntent
     data object DismissAssetEdit : LibraryIntent
+
+    /** Removes one file from the project, with its clips (one undo step), after a confirmation. */
+    data class AskRemoveAsset(val assetId: String) : LibraryIntent
+    data object ConfirmRemoveAsset : LibraryIntent
+    data object DismissRemoveAsset : LibraryIntent
 
     data object AskDeleteUnused : LibraryIntent
     data object ConfirmDeleteUnused : LibraryIntent

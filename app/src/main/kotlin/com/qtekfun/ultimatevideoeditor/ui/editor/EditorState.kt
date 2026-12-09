@@ -74,6 +74,11 @@ data class EditorState(
     /** Where media carried from the tray would land and how, shown next to the finger; null while it is not over the timeline. */
     val trayDrop: TrayDropLabel? = null,
     val assets: List<MediaAssetDto> = emptyList(),
+    /**
+     * Files the person removed from the project that an undo, a redo or the clipboard may still need: they stay in [assets] for that,
+     * are shown nowhere and are not saved ([shownAssets]). Not part of the project file: after a reload no undo can reach them.
+     */
+    val removedAssetIds: Set<String> = emptySet(),
     val playhead: FrameIndex = FrameIndex.ZERO,
     val selectedClipId: String? = null,
     /** The lane Remove track and the lane moves act on. Kept in step with clip selection; adding media does not read it. */
@@ -168,6 +173,19 @@ data class EditorState(
 
     /** The unreadable files themselves: what the preview draws "Media missing" cards for. */
     val unreadableAssets: List<MediaAssetDto> get() = if (missingMedia.isEmpty()) emptyList() else assets.filter { it.id in missingMedia }
+
+    /**
+     * The project's files as the tray and the library list them and as the project saves them: [assets] less the removed ones that
+     * nothing on the timeline uses. An undo that brings back a clip of a removed file brings the file back with it.
+     */
+    val shownAssets: List<MediaAssetDto> by lazy {
+        if (removedAssetIds.isEmpty()) {
+            assets
+        } else {
+            val used = timeline.tracks.flatMapTo(HashSet()) { track -> track.clips.mapNotNull { it.assetId } }
+            assets.filter { it.id !in removedAssetIds || it.id in used }
+        }
+    }
 
     /** The library without the unreadable files: what the preview, the mixer and the thumbnails may open. */
     val playableAssets: List<MediaAssetDto> get() = when {

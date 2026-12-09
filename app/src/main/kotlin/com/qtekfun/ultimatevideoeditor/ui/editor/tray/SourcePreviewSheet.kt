@@ -69,6 +69,8 @@ internal fun SourcePreviewSheet(
     controller: SourcePreviewController,
     onAddAtPlayhead: (SourceItem) -> Unit,
     onAddAtEnd: (SourceItem) -> Unit,
+    assetIdOf: (SourceItem) -> String? = { null },
+    onRemove: (assetId: String) -> Unit = {},
 ) {
     val item = controller.item ?: return
     ModalBottomSheet(
@@ -108,6 +110,9 @@ internal fun SourcePreviewSheet(
                 OutlinedButton(onClick = { onAddAtEnd(item); controller.close() }, modifier = Modifier.weight(1f).widthIn(min = 160.dp)) {
                     Text(stringResource(R.string.ed_sp_add_end))
                 }
+            }
+            assetIdOf(item)?.let { assetId ->
+                TextButton(onClick = { controller.close(); onRemove(assetId) }) { Text(stringResource(R.string.ed_s3_remove_from_project)) }
             }
         }
     }

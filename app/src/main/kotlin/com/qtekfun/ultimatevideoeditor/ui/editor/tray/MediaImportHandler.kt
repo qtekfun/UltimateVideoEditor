@@ -69,7 +69,14 @@ internal class MediaImportHandler(
     suspend fun assetFor(uri: String): MediaAssetDto {
         // The same file reached another way (the picker, or a linked folder) is the same asset: compare what the provider calls it.
         val key = DocumentKey.of(uri)
-        state.value.assets.firstOrNull { it.uri == uri || (key != null && DocumentKey.of(it.uri) == key) }?.let { return it }
+        state.value.assets.firstOrNull { it.uri == uri || (key != null && DocumentKey.of(it.uri) == key) }?.let { known ->
+            // A file removed earlier in this session is still held for undo: adding it again brings it back to the library.
+            if (known.id in state.value.removedAssetIds) {
+                reduce { copy(removedAssetIds = removedAssetIds - known.id) }
+                scheduleSave()
+            }
+            return known
+        }
         val probed = importer.import(uri)
         val project = state.value.fps
         if (probed.isImage) {

@@ -833,9 +833,12 @@ With a clip selected it opens on that clip's file, so it also works as **find in
 - **Tags & note** opens a small form: tags separated by commas (up to 16, 32 characters each; duplicates ignoring
   case are dropped) and a note of up to 280 characters. Tags and notes belong to the library, like its order:
   they are saved with the project and are not part of Undo.
-- **Remove unused** takes out of the library the files that no clip uses, after asking. It only edits the
-  project's list: the files on your device are not touched. A file that **Undo could still bring back** to the
-  timeline (or that is on the clipboard) is kept.
+- **Remove** on a file takes it out of the project, after asking. Its clips on the timeline are deleted with it, in one
+  undo step: **Undo** brings back the clips and the file. The same button is in the preview of a tray tile (**Remove
+  from project**).
+- **Remove unused** takes out of the library the files that no clip uses, after asking.
+- Both only edit the project's list: the files on your device are not touched. A removed file that Undo could still bring
+  back is kept out of sight until it is no longer needed; adding it again brings it back.
 - **Export to another tool…** writes the project as a bundle, an EDL or an FCPXML file (see below).
 
 ## Sharing a project with other devices and tools

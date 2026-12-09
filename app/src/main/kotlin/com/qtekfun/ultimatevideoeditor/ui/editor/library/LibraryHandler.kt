@@ -3,6 +3,8 @@ package com.qtekfun.ultimatevideoeditor.ui.editor.library
 import com.qtekfun.ultimatevideoeditor.R
 import com.qtekfun.ultimatevideoeditor.data.MediaCaches
 import com.qtekfun.ultimatevideoeditor.data.MissingMedia
+import com.qtekfun.ultimatevideoeditor.domain.EditCommand
+import com.qtekfun.ultimatevideoeditor.domain.GroupDelete
 import com.qtekfun.ultimatevideoeditor.ui.editor.*
 import com.qtekfun.ultimatevideoeditor.ui.editor.interchange.InterchangeHandler
 import com.qtekfun.ultimatevideoeditor.ui.editor.playback.PlaybackController
@@ -46,6 +48,9 @@ internal class LibraryHandler(
             is LibraryIntent.NoteChanged -> reduce { copy(library = library.copy(editing = library.editing?.copy(note = intent.text.take(Library.MAX_NOTE_LENGTH)))) }
             LibraryIntent.ConfirmAssetEdit -> confirmAssetEdit()
             LibraryIntent.DismissAssetEdit -> reduce { copy(library = library.copy(editing = null)) }
+            is LibraryIntent.AskRemoveAsset -> askRemove(intent.assetId)
+            LibraryIntent.ConfirmRemoveAsset -> confirmRemove()
+            LibraryIntent.DismissRemoveAsset -> reduce { copy(library = library.copy(confirmRemove = null)) }
             LibraryIntent.AskDeleteUnused -> askDeleteUnused()
             LibraryIntent.ConfirmDeleteUnused -> confirmDeleteUnused()
             LibraryIntent.DismissDeleteUnused -> reduce { copy(library = library.copy(confirmDeleteUnused = null)) }
@@ -82,22 +87,63 @@ internal class LibraryHandler(
     }
 
     private fun askDeleteUnused() {
-        val removable = Library.unused(state.value.assets, protectedUsage())
+        val removable = Library.unused(state.value.shownAssets, usageCounts(history.timeline))
         if (removable.isEmpty()) {
-            emit(EditorEffect.ShowMessage(if (Library.unused(state.value.assets, usageCounts(history.timeline)).isEmpty()) UiText.res(R.string.ed_vm_every_file_in_the_library) else UiText.res(R.string.ed_vm_nothing_can_be_removed_while)))
+            emit(EditorEffect.ShowMessage(UiText.res(R.string.ed_vm_every_file_in_the_library)))
             return
         }
         reduce { copy(library = library.copy(confirmDeleteUnused = removable.size)) }
     }
 
     private fun confirmDeleteUnused() {
-        val usage = protectedUsage()
-        val removable = Library.unused(state.value.assets, usage).map { it.id }.toSet()
-        reduce { copy(assets = Library.withoutUnused(assets, usage), library = library.copy(confirmDeleteUnused = null)) }
+        val removable = Library.unused(state.value.shownAssets, usageCounts(history.timeline)).map { it.id }.toSet()
+        reduce { copy(library = library.copy(confirmDeleteUnused = null)) }
         if (removable.isEmpty()) return
-        removable.forEach { mediaCaches.invalidate(it) }
-        scheduleSave()
+        forget(removable)
         emit(EditorEffect.ShowMessage(UiText.plural(R.plurals.ed_vm_removed_unused, removable.size)))
+    }
+
+    private fun clipsOf(assetId: String): List<String> =
+        history.timeline.tracks.flatMap { track -> track.clips.filter { it.assetId == assetId }.map { it.id } }
+
+    private fun askRemove(assetId: String) {
+        val asset = state.value.shownAssets.firstOrNull { it.id == assetId } ?: return
+        reduce { copy(library = library.copy(confirmRemove = AssetRemoval(asset.id, MissingMedia.nameOf(asset), clipsOf(asset.id).size))) }
+    }
+
+    /** Deletes the file's clips as one undo step, then takes the file out of the project. */
+    private fun confirmRemove() {
+        val removal = state.value.library.confirmRemove ?: return
+        reduce { copy(library = library.copy(confirmRemove = null)) }
+        val clips = clipsOf(removal.assetId)
+        when {
+            clips.size > 1 -> if (!execute(GroupDelete(clips))) return
+            clips.size == 1 -> if (!execute(EditCommand.DeleteClip(clips.single()))) return
+        }
+        forget(setOf(removal.assetId))
+        emit(
+            EditorEffect.ShowMessage(
+                if (clips.isEmpty()) UiText.res(R.string.ed_vm_removed_file, removal.name)
+                else UiText.plural(R.plurals.ed_vm_removed_file_and_clips, clips.size, removal.name, clips.size),
+            ),
+        )
+    }
+
+    /**
+     * Takes [ids] out of the project. A file an undo, a redo or the clipboard could still need is only hidden ([EditorState.removedAssetIds]):
+     * it is not saved and comes back if an undo puts one of its clips back. The others leave the library at once, with their caches.
+     */
+    private fun forget(ids: Set<String>) {
+        val needed = protectedUsage().keys
+        val gone = ids - needed
+        reduce {
+            copy(
+                assets = assets.filter { it.id !in gone },
+                removedAssetIds = (removedAssetIds + ids) - gone,
+            )
+        }
+        gone.forEach { mediaCaches.invalidate(it) }
+        scheduleSave()
     }
 
     private fun findInTimeline(assetId: String) {
