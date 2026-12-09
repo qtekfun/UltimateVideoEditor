@@ -750,6 +750,8 @@ choices were made autonomously to implement that rule strictly; confirm or chang
 - Dividers read the layout while measuring (custom `Layout` containers), so a drag re-measures instead of recomposing the editor; drags are coalesced to one update per 40 ms and flushed at the end, and preferences are written once per gesture. Alternative: `weight` modifiers (recompose per step).
 - The lane height is a scale (0.75, 1, 1.4) applied by the native timeline (`setLaneScale`), so waveforms, thumbnails and diamonds follow without Kotlin knowing about them. Alternative: scale in Compose (not possible, the lanes are drawn natively).
 - Side docks need a window of at least 600 dp; below that docks fall back to bottom / over the timeline. The editor keeps at least 30 % of the width.
+  In the workbench band a side panel sits beside the preview only (the timeline is below), so there it may take all but
+  `MIN_SIDE_PREVIEW_DP` of the width: the owner wanted to widen the tray on an unfolded phone and the 45 % cap stopped the divider.
 - The bottom tray's collapsed state is a thin bar of the layout (the tray's own snap heights stay inside it).
 - Lane height has +/- and chips; a vertical pinch was added later and removed again (see "No vertical zoom" below).
 - Added `-Puveditor.appIdSuffix=<name>` for debug builds so several people or agents can install side by side with separate data (it solved agents overwriting each other on the shared Pixel).

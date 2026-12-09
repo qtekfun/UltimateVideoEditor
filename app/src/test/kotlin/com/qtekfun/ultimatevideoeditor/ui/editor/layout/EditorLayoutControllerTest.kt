@@ -78,11 +78,12 @@ class EditorLayoutControllerTest {
     fun `a size change inside the same class only clamps`() {
         val store = MemoryStore()
         val controller = EditorLayoutController(store, tablet)
-        controller.dispatch(LayoutAction.SetSideWidth(Side.LEFT, 500f))
+        controller.dispatch(LayoutAction.SetSideWidth(Side.LEFT, 1100f))
         val writesBefore = store.writes
-        // Split screen narrows the window but it is still wide and landscape.
+        // Split screen narrows the window but it is still wide and landscape (and still the workbench: the tray is in its band).
         controller.onWindow(WindowMetrics(900f, 800f))
-        assertEquals(WindowMetrics(900f, 800f).maxSideWidthDp, controller.state.leftWidthDp, 0.0001f)
+        assertEquals(Workspace.WORKBENCH, controller.state.workspace)
+        assertEquals(WindowMetrics(900f, 800f).maxBandSideWidthDp, controller.state.leftWidthDp, 0.0001f)
         assertEquals(writesBefore, store.writes)
     }
 

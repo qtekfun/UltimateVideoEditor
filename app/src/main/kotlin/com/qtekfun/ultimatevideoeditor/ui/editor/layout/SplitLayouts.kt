@@ -172,6 +172,8 @@ internal fun PreviewTimelineLayout(
                     rightOpen = right.present && !right.collapsed,
                     handlePx = handlePx,
                     fullscreen = fullscreen,
+                    // Beside the preview the columns may take everything but a usable preview; the timeline is below.
+                    minMainPx = MIN_SIDE_PREVIEW_DP.dp.roundToPx(),
                 )
                 val bandHeight = shownHeight
                 fun column(id: String, px: Int) = byId.getValue(id).measure(Constraints.fixed(px, if (px > 0) bandHeight else 0))

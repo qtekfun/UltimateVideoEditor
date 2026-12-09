@@ -8,7 +8,8 @@ internal data class ColumnsPx(val left: Int, val right: Int, val leftHandle: Int
 /**
  * Shares [width] between two side columns and the content between them. A column asks for [leftWanted] / [rightWanted] px
  * (0 when it is absent; a collapsed one asks for its strip) and has a divider only while it is present and open. Whatever the
- * saved widths say, the content keeps at least 30 % of the window; open columns shrink together to make that so.
+ * saved widths say, the content keeps at least 30 % of the window, or [minMainPx] when given (the workbench band, where the
+ * content is only the preview); open columns shrink together to make that so.
  * With [fullscreen] the columns keep their place in the tree but get no room.
  */
 internal fun resolveColumns(
@@ -19,12 +20,14 @@ internal fun resolveColumns(
     rightOpen: Boolean,
     handlePx: Int,
     fullscreen: Boolean,
+    minMainPx: Int? = null,
 ): ColumnsPx {
     var left = if (fullscreen) 0 else leftWanted
     var right = if (fullscreen) 0 else rightWanted
     val leftHandle = if (!fullscreen && leftOpen) handlePx else 0
     val rightHandle = if (!fullscreen && rightOpen) handlePx else 0
-    val room = ((width * 0.7f).roundToInt() - leftHandle - rightHandle).coerceAtLeast(0)
+    val keep = minMainPx?.coerceIn(0, width) ?: (width - (width * 0.7f).roundToInt())
+    val room = (width - keep - leftHandle - rightHandle).coerceAtLeast(0)
     if (left + right > room && left + right > 0) {
         val scale = room.toFloat() / (left + right)
         if (leftOpen) left = (left * scale).roundToInt()

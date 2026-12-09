@@ -207,6 +207,15 @@ class ColumnsTest {
     }
 
     @Test
+    fun `in the band the columns may take everything but the preview's minimum`() {
+        val cols = resolveColumns(1000, 950, 0, leftOpen = true, rightOpen = false, handlePx = 20, fullscreen = false, minMainPx = 100)
+        assertEquals(ColumnsPx(880, 0, 20, 0, 100), cols)
+        // Wanting less than that, a column gets what it asked for, beyond the 70 % of the full-height columns.
+        assertEquals(800, resolveColumns(1000, 800, 0, true, false, 20, fullscreen = false, minMainPx = 100).left)
+        assertEquals(680, resolveColumns(1000, 800, 0, true, false, 20, fullscreen = false).left)
+    }
+
+    @Test
     fun `fullscreen takes every column away`() {
         assertEquals(ColumnsPx(0, 0, 0, 0, 1000), resolveColumns(1000, 300, 300, true, true, 20, fullscreen = true))
     }
