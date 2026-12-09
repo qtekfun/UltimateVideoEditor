@@ -84,6 +84,9 @@ data class WindowMetrics(val widthDp: Float, val heightDp: Float, val posture: F
     /** The widest a side panel may be, so the editor itself always keeps most of the window. */
     val maxSideWidthDp: Float get() = minOf(MAX_SIDE_WIDTH_DP, widthDp * MAX_SIDE_SHARE).coerceAtLeast(MIN_SIDE_WIDTH_DP)
 
+    /** In the workbench band a side panel sits beside the preview, not the timeline: it may take all but a usable preview. */
+    val maxBandSideWidthDp: Float get() = (widthDp - MIN_SIDE_PREVIEW_DP).coerceAtLeast(MIN_SIDE_WIDTH_DP)
+
     companion object {
         const val SIDE_DOCK_MIN_WIDTH_DP = 600f
         const val WORKBENCH_MIN_WIDTH_DP = 720f
@@ -210,8 +213,8 @@ data class LayoutState(
     fun clamped(window: WindowMetrics): LayoutState {
         val sideOk = window.sideDocksAllowed
         fun PanelState.fit(panel: Panel) = if (dock.isSide && !sideOk) copy(dock = panel.fallbackDock()) else this
-        val maxSide = window.maxSideWidthDp
         val fits = window.allows(workspace)
+        val maxSide = if (fits && workspace == Workspace.WORKBENCH) window.maxBandSideWidthDp else window.maxSideWidthDp
         return copy(
             // A workspace the window has no room for goes back to the stacked layout, with that layout's own divider.
             workspace = if (fits) workspace else Workspace.STACKED,

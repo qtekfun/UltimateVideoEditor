@@ -3,6 +3,11 @@
 Format: newest first. `1.0.x` releases only fix bugs; `1.x.0` releases add features and never break saved projects (older files load,
 and fields added later are optional in the project JSON). The detail behind each decision is in `DECISIONS.md`.
 
+## Unreleased
+
+- **The tray beside the preview can be made as wide as you like.** In the layout with the tray next to the preview, its divider no longer
+  stops at less than half the screen: it goes on until the preview is a small strip.
+
 ## 1.8.2
 
 - **Photos and clips onto a new lane by dragging.** While you carry media from the tray, the timeline shows an empty lane marked **+** above the top

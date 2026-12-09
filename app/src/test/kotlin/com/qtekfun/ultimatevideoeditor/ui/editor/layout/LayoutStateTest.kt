@@ -107,9 +107,27 @@ class LayoutStateTest {
     fun `side widths are clamped to the window and reset to the default`() {
         val start = LayoutState.defaultFor(tablet)
         assertEquals(WindowMetrics.MIN_SIDE_WIDTH_DP, start.reduce(LayoutAction.SetSideWidth(Side.LEFT, 10f), tablet).leftWidthDp, 0.0001f)
-        assertEquals(tablet.maxSideWidthDp, start.reduce(LayoutAction.SetSideWidth(Side.RIGHT, 5000f), tablet).rightWidthDp, 0.0001f)
+        // The tablet starts in the workbench, where a side panel is in the band beside the preview.
+        assertEquals(Workspace.WORKBENCH, start.workspace)
+        assertEquals(tablet.maxBandSideWidthDp, start.reduce(LayoutAction.SetSideWidth(Side.RIGHT, 5000f), tablet).rightWidthDp, 0.0001f)
+        val stacked = start.reduce(LayoutAction.SetWorkspace(Workspace.STACKED), tablet)
+        assertEquals(tablet.maxSideWidthDp, stacked.reduce(LayoutAction.SetSideWidth(Side.RIGHT, 5000f), tablet).rightWidthDp, 0.0001f)
         val wide = start.reduce(LayoutAction.SetSideWidth(Side.LEFT, 450f), tablet)
         assertEquals(LayoutState.DEFAULT_SIDE_WIDTH_DP, wide.reduce(LayoutAction.ResetSideDivider(Side.LEFT), tablet).leftWidthDp, 0.0001f)
+    }
+
+    @Test
+    fun `beside the preview in the workbench a side panel may take all but a usable preview, elsewhere the caps stay`() {
+        // An unfolded foldable: the tray used to stop at 45 % of the width with the preview still wide.
+        val unfolded = WindowMetrics(790f, 820f)
+        val bench = LayoutState.defaultFor(unfolded).reduce(LayoutAction.SetWorkspace(Workspace.WORKBENCH), unfolded)
+        assertEquals(Workspace.WORKBENCH, bench.workspace)
+        val wide = bench.reduce(LayoutAction.SetSideWidth(Side.LEFT, 5000f), unfolded)
+        assertEquals(790f - MIN_SIDE_PREVIEW_DP, wide.leftWidthDp, 0.0001f)
+        assertTrue(wide.leftWidthDp > unfolded.maxSideWidthDp)
+
+        val stacked = wide.reduce(LayoutAction.SetWorkspace(Workspace.STACKED), unfolded)
+        assertEquals(unfolded.maxSideWidthDp, stacked.leftWidthDp, 0.0001f)
     }
 
     @Test
