@@ -3,7 +3,7 @@
 Format: newest first. `1.0.x` releases only fix bugs; `1.x.0` releases add features and never break saved projects (older files load,
 and fields added later are optional in the project JSON). The detail behind each decision is in `DECISIONS.md`.
 
-## Unreleased
+## 1.8.2
 
 - **Photos and clips onto a new lane by dragging.** While you carry media from the tray, the timeline shows an empty lane marked **+** above the top
   video lane: let go on it and the media gets its own new lane, in one undo step. It is there for the whole drag (scroll up to it if needed) and goes away
