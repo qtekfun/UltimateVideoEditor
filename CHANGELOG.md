@@ -5,6 +5,10 @@ and fields added later are optional in the project JSON). The detail behind each
 
 ## Unreleased
 
+- **Remove one file from the project.** In the media library each file has **Remove**, and the preview of a tray tile has
+  **Remove from project**: after asking, the file leaves the project together with its clips on the timeline, in one undo step.
+  **Remove unused** no longer refuses files that Undo could still bring back: they are removed too, and Undo restores them.
+  The files on your device are never touched.
 - **Dragging from the tray always shows where the media lands.** After some gestures on the timeline, the next drag from the tray showed no
   **+** lane and no indicator, and a file from a linked folder then landed on the main track instead of a new lane. The tray drag now always starts.
 - **The indicator is right from the first moment of a drag.** Just after picking up a video, the indicator could briefly mark the lane above or

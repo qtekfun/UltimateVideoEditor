@@ -1325,7 +1325,6 @@
     <string name="ed_vm_there_is_no_track_to">No hay ninguna pista de %1$s donde colocar el clip</string>
     <string name="ed_vm_a_title_or_sticker_has">Un título o una pegatina no tiene archivo en la biblioteca</string>
     <string name="ed_vm_every_file_in_the_library">Se usan todos los archivos de la biblioteca</string>
-    <string name="ed_vm_nothing_can_be_removed_while">No se puede quitar nada mientras deshacer aún pueda recuperar esos clips</string>
     <string name="ed_vm_that_file_is_not_used">Ese archivo no se usa en la línea de tiempo</string>
     <string name="ed_vm_use_of_choose_find_in">Uso %1$s de %2$s (%3$s). Elige Buscar en la línea de tiempo otra vez para ver el siguiente</string>
     <string name="ed_vm_there_are_no_video_or">No hay clips de vídeo ni de audio que poner en una EDL</string>
@@ -1685,7 +1684,22 @@
     <string name="ed_s3_missing_lc">falta</string>
     <string name="ed_s3_tile_description">%1$s. %2$s. Toca para añadir en el cabezal, o mantén pulsado y arrastra a la línea de tiempo.</string>
     <string name="ed_s3_file_missing">falta el archivo</string>
-    <string name="ed_s3_delete_unused_text">Solo se quitan de la biblioteca del proyecto; los archivos de tu dispositivo no se tocan. Los archivos que Deshacer aún podría devolver a la línea de tiempo se conservan.</string>
+    <string name="ed_s3_remove_file">Quitar</string>
+    <string name="ed_s3_remove_from_project">Quitar del proyecto</string>
+    <string name="ed_s3_remove_file_title">¿Quitar %1$s del proyecto?</string>
+    <plurals name="ed_s3_remove_file_clips">
+        <item quantity="one">También se borra %1$d clip suyo de la línea de tiempo.</item>
+        <item quantity="many">También se borran %1$d de clips suyos de la línea de tiempo.</item>
+        <item quantity="other">También se borran %1$d clips suyos de la línea de tiempo.</item>
+    </plurals>
+    <string name="ed_s3_remove_file_text">El archivo de tu dispositivo no se toca. Deshacer lo recupera.</string>
+    <string name="ed_vm_removed_file">Se quitó %1$s del proyecto</string>
+    <plurals name="ed_vm_removed_file_and_clips">
+        <item quantity="one">Se quitó %1$s y su clip del proyecto</item>
+        <item quantity="many">Se quitó %1$s y sus %2$d de clips del proyecto</item>
+        <item quantity="other">Se quitó %1$s y sus %2$d clips del proyecto</item>
+    </plurals>
+    <string name="ed_s3_delete_unused_text">Solo se quitan de la biblioteca del proyecto; los archivos de tu dispositivo no se tocan. Si Deshacer recupera un clip de uno, el archivo vuelve con él.</string>
     <string name="ed_s3_f_size">Tamaño</string>
     <string name="ed_s3_f_spacing">Espaciado</string>
     <string name="ed_s3_f_line_height">Interlineado</string>

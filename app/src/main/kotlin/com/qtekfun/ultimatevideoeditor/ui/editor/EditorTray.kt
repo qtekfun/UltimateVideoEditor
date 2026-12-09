@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.qtekfun.ultimatevideoeditor.data.folders.DocumentKey
+import com.qtekfun.ultimatevideoeditor.data.model.MediaAssetDto
 import com.qtekfun.ultimatevideoeditor.data.folders.PrefsBrowsePositionStore
 import com.qtekfun.ultimatevideoeditor.data.folders.PrefsLinkedFoldersStore
 import com.qtekfun.ultimatevideoeditor.data.folders.TreeFolderBrowser
@@ -64,8 +65,9 @@ internal fun rememberEditorTray(
     val trayViewPrefs = remember { TrayViewPrefs(context.getSharedPreferences(TrayViewPrefs.FILE, Context.MODE_PRIVATE)) }
     var tray by remember { mutableStateOf(trayViewPrefs.restore(TrayState())) }
     val trayUsage = remember(state.timeline) { usageCounts(state.timeline) }
-    val trayItems = remember(state.assets, trayUsage, state.missingMedia, tray.tab, tray.filter, tray.query) {
-        trayItems(state.assets, trayUsage, state.missingMedia.keys, tray.tab, tray.filter, tray.query)
+    val shownAssets = state.shownAssets
+    val trayItems = remember(shownAssets, trayUsage, state.missingMedia, tray.tab, tray.filter, tray.query) {
+        trayItems(shownAssets, trayUsage, state.missingMedia.keys, tray.tab, tray.filter, tray.query)
     }
     val trayImportPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         viewModel.onIntent(EditorIntent.ImportToTray(uris.map(Uri::toString)))
@@ -101,8 +103,11 @@ internal fun rememberEditorTray(
         controller = sourcePreview,
         onAddAtPlayhead = { viewModel.onIntent(EditorIntent.ImportMedia(listOf(it.uri))) },
         onAddAtEnd = { viewModel.onIntent(EditorIntent.ImportMedia(listOf(it.uri), atEnd = true)) },
+        // A file of the project (from the media tab, or a linked folder's file already added) can be taken out of it here.
+        assetIdOf = { item -> projectAssetOf(holder.value.shownAssets, item.uri)?.id },
+        onRemove = { assetId -> viewModel.onIntent(LibraryIntent.AskRemoveAsset(assetId)) },
     )
-    val inProject = remember(state.assets) { state.assets.mapNotNullTo(HashSet()) { DocumentKey.of(it.uri) } }
+    val inProject = remember(shownAssets) { shownAssets.mapNotNullTo(HashSet()) { DocumentKey.of(it.uri) } }
     // Dragging a tile onto the timeline: the tray tracks the finger, the sink turns it into timeline drops (see DECISIONS.md "Tray drag").
     val trayDropBounds = remember(viewModel, engine) { TimelineTrayDrop(engine::hitTest, engine::scrollBy, viewModel::onIntent, density) }
     val trayDrag = remember(trayDropBounds) {
@@ -119,7 +124,7 @@ internal fun rememberEditorTray(
                 if (it.layout != tray.layout || it.tileSize != tray.tileSize) trayViewPrefs.save(it)
                 tray = it
             },
-            assets = state.assets,
+            assets = shownAssets,
             items = trayItems,
             isImporting = state.isImporting,
             bottomPanel = bottom,
@@ -146,4 +151,10 @@ internal fun rememberEditorTray(
         )
     }
     return EditorTray(linkedTrees, trayDrag, trayDropBounds, { tray = tray.open(it) }, trayPanel)
+}
+
+/** The project file at [uri], however the provider names it (see `MediaImportHandler.assetFor`). */
+internal fun projectAssetOf(assets: List<MediaAssetDto>, uri: String): MediaAssetDto? {
+    val key = DocumentKey.of(uri)
+    return assets.firstOrNull { it.uri == uri || (key != null && DocumentKey.of(it.uri) == key) }
 }

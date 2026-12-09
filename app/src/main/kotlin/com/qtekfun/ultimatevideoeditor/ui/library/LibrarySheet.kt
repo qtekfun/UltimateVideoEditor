@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import com.qtekfun.ultimatevideoeditor.domain.FrameRate
 import com.qtekfun.ultimatevideoeditor.domain.MarkerColor
 import com.qtekfun.ultimatevideoeditor.ui.editor.AssetEditDraft
+import com.qtekfun.ultimatevideoeditor.ui.editor.AssetRemoval
 import com.qtekfun.ultimatevideoeditor.ui.editor.EditorIcons
 import com.qtekfun.ultimatevideoeditor.ui.editor.EditorIntent
 import com.qtekfun.ultimatevideoeditor.ui.editor.EditorState
@@ -90,6 +91,7 @@ internal fun LibraryOverlays(state: EditorState, onIntent: (EditorIntent) -> Uni
     if (state.library.open) LibrarySheet(state, onIntent)
     state.library.editing?.let { AssetEditDialog(it, onIntent) }
     state.library.confirmDeleteUnused?.let { count -> DeleteUnusedDialog(count, onIntent) }
+    state.library.confirmRemove?.let { RemoveAssetDialog(it, onIntent) }
     state.library.bundleDraft?.let { draft ->
         BundleExportDialog(
             draft = draft,
@@ -105,11 +107,12 @@ internal fun LibraryOverlays(state: EditorState, onIntent: (EditorIntent) -> Uni
 private fun LibrarySheet(state: EditorState, onIntent: (EditorIntent) -> Unit) {
     val library = state.library
     val usage = remember(state.timeline) { usageCounts(state.timeline) }
-    val items = remember(state.assets, usage, state.missingMedia, library.query) {
-        Library.items(state.assets, usage, state.missingMedia.keys, library.query)
+    val shown = state.shownAssets
+    val items = remember(shown, usage, state.missingMedia, library.query) {
+        Library.items(shown, usage, state.missingMedia.keys, library.query)
     }
-    val tags = remember(state.assets) { Library.allTags(state.assets) }
-    val unusedCount = remember(state.assets, usage) { Library.unused(state.assets, usage).size }
+    val tags = remember(shown) { Library.allTags(shown) }
+    val unusedCount = remember(shown, usage) { Library.unused(shown, usage).size }
     ModalBottomSheet(
         onDismissRequest = { onIntent(LibraryIntent.Close) },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -117,7 +120,7 @@ private fun LibrarySheet(state: EditorState, onIntent: (EditorIntent) -> Unit) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.ed_2a_tool_library), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                Text(pluralStringResource(R.plurals.ed_s3_files, state.assets.size, state.assets.size), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(pluralStringResource(R.plurals.ed_s3_files, shown.size, shown.size), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             OutlinedTextField(
                 value = library.query.text,
@@ -154,7 +157,7 @@ private fun LibrarySheet(state: EditorState, onIntent: (EditorIntent) -> Unit) {
             }
             if (items.isEmpty()) {
                 Text(
-                    if (state.assets.isEmpty()) stringResource(R.string.ed_s3_no_media_yet_use_in) else stringResource(R.string.ed_s3_nothing_matches),
+                    if (shown.isEmpty()) stringResource(R.string.ed_s3_no_media_yet_use_in) else stringResource(R.string.ed_s3_nothing_matches),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(vertical = 24.dp),
                 )
@@ -216,6 +219,7 @@ private fun LibraryRow(item: LibraryItem, highlighted: Boolean, onIntent: (Edito
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { onIntent(LibraryIntent.FindInTimeline(item.asset.id)) }, enabled = item.usage > 0) { Text(stringResource(R.string.ed_s3_find_in_timeline)) }
                 TextButton(onClick = { onIntent(LibraryIntent.EditAsset(item.asset.id)) }) { Text(stringResource(R.string.ed_s3_tags_note)) }
+                TextButton(onClick = { onIntent(LibraryIntent.AskRemoveAsset(item.asset.id)) }) { Text(stringResource(R.string.ed_s3_remove_file)) }
             }
         }
     }
@@ -279,6 +283,22 @@ private fun DeleteUnusedDialog(count: Int, onIntent: (EditorIntent) -> Unit) {
         },
         confirmButton = { TextButton(onClick = { onIntent(LibraryIntent.ConfirmDeleteUnused) }) { Text(stringResource(R.string.ed_2b_remove)) } },
         dismissButton = { TextButton(onClick = { onIntent(LibraryIntent.DismissDeleteUnused) }) { Text(stringResource(R.string.ed_s3_keep)) } },
+    )
+}
+
+@Composable
+private fun RemoveAssetDialog(removal: AssetRemoval, onIntent: (EditorIntent) -> Unit) {
+    AlertDialog(
+        onDismissRequest = { onIntent(LibraryIntent.DismissRemoveAsset) },
+        title = { Text(stringResource(R.string.ed_s3_remove_file_title, removal.name)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (removal.clips > 0) Text(pluralStringResource(R.plurals.ed_s3_remove_file_clips, removal.clips, removal.clips))
+                Text(stringResource(R.string.ed_s3_remove_file_text))
+            }
+        },
+        confirmButton = { TextButton(onClick = { onIntent(LibraryIntent.ConfirmRemoveAsset) }) { Text(stringResource(R.string.ed_2b_remove)) } },
+        dismissButton = { TextButton(onClick = { onIntent(LibraryIntent.DismissRemoveAsset) }) { Text(stringResource(R.string.ed_s3_keep)) } },
     )
 }
 
