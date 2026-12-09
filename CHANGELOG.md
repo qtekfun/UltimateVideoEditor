@@ -3,7 +3,7 @@
 Format: newest first. `1.0.x` releases only fix bugs; `1.x.0` releases add features and never break saved projects (older files load,
 and fields added later are optional in the project JSON). The detail behind each decision is in `DECISIONS.md`.
 
-## Unreleased
+## 1.8.3
 
 - **Holding a clip and dragging it moves that clip only.** If another clip was selected (the one you added last, for example), holding a
   different clip and dragging it moved both. Hold and lift still adds a clip to the selection, and in select mode the group moves together.
