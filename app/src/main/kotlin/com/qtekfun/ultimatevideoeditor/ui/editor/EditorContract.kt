@@ -50,7 +50,8 @@ sealed interface EditorIntent : UiIntent {
     /** An asset of the tray was picked up; [assetIds] are several picked ones carried together (they land in a row), else empty. */
     data class TrayDragStart(val assetId: String, val assetIds: List<String> = emptyList()) : EditorIntent
     /** Files dragged in from another app are hovering; [kinds] come from their MIME types (the media is not probed yet). */
-    data class ExternalDragStart(val kinds: List<AssetKind>) : EditorIntent
+    /** [pickedUp]: a file of a linked folder picked up in the tray, a new drag every time (other apps' files enter again and again). */
+    data class ExternalDragStart(val kinds: List<AssetKind>, val pickedUp: Boolean = false) : EditorIntent
     /** The dragged asset is over the timeline; [trackIndex] and [zone] are as in [DragMove]. */
     data class TrayDragMove(val frame: Long, val trackIndex: Int, val zone: DragZone = DragZone.LANES) : EditorIntent
     /** The dragged media left the timeline canvas; the drag goes on and the indicator is hidden until it returns. */

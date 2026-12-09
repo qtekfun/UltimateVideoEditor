@@ -56,7 +56,7 @@ internal class TrayDragHandler(
     private var trayDrag: TrayDragSession? = null
 
     fun trayDragStart(assetId: String, assetIds: List<String> = emptyList()) {
-        if (timelineDrag.isDragging || trayDrag != null) return
+        endStaleDrags(tray = true)
         if (assetIds.size > 1) {
             groupDragStart(assetId, assetIds)
             return
@@ -101,9 +101,21 @@ internal class TrayDragHandler(
         begin(TrayDragSession(grabbed, standIn, type, row))
     }
 
+    /**
+     * A tile is picked up with the one finger, off the canvas, so a drag still open there (or, with [tray], an earlier tile's) is
+     * one whose lift was lost: the view rebuilt under it, the screen folded. Left open it blocked the new drag, which then showed
+     * no indicator and no new-lane row. Ends them without committing.
+     */
+    private fun endStaleDrags(tray: Boolean) {
+        if (timelineDrag.isDragging) timelineDrag.dragEnd(commit = false)
+        if (tray && trayDrag != null) trayDragEnd(commit = false)
+    }
+
     /** Hovering files are only known by kind: a stand-in clip of a plausible length lets the indicator show where they would land. */
-    fun externalDragStart(kinds: List<AssetKind>) {
-        if (timelineDrag.isDragging || trayDrag != null) return
+    fun externalDragStart(kinds: List<AssetKind>, pickedUp: Boolean = false) {
+        // Files from another app enter again after leaving the canvas in the same drag: that session goes on.
+        if (!pickedUp && trayDrag != null) return
+        endStaleDrags(tray = pickedUp)
         val kind = kinds.firstOrNull() ?: return
         val type = if (kind == AssetKind.AUDIO) TrackType.AUDIO else TrackType.VIDEO
         val length = if (kind == AssetKind.PHOTO) stillLengthFrames() else state.value.fps.microsToFrames(HOVER_MICROS).coerceAtLeast(1)

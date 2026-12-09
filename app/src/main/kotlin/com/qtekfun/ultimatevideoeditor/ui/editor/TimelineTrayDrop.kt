@@ -51,7 +51,7 @@ internal class TimelineTrayDrop(
         over = false
         fileUri = uri
         // Only its kind is known until it is added, so the indicator uses a stand-in clip, as for a file dragged in from another app.
-        onIntent(EditorIntent.ExternalDragStart(listOf(kind)))
+        onIntent(EditorIntent.ExternalDragStart(listOf(kind), pickedUp = true))
     }
 
     override fun move(x: Float, y: Float) {

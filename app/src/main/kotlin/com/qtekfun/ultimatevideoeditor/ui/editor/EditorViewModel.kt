@@ -377,7 +377,7 @@ class EditorViewModel(
             is EditorIntent.AddAsset -> placement.addAssetById(intent.assetId)
             is EditorIntent.AddAssets -> placement.addAssetsById(intent.assetIds)
             is EditorIntent.TrayDragStart -> trayDragging.trayDragStart(intent.assetId, intent.assetIds)
-            is EditorIntent.ExternalDragStart -> trayDragging.externalDragStart(intent.kinds)
+            is EditorIntent.ExternalDragStart -> trayDragging.externalDragStart(intent.kinds, intent.pickedUp)
             is EditorIntent.TrayDragMove -> trayDragging.trayDragMove(intent.frame, intent.trackIndex, intent.zone)
             EditorIntent.TrayDragLeave -> trayDragging.trayDragLeave()
             is EditorIntent.TrayDragEnd -> trayDragging.trayDragEnd(intent.commit)

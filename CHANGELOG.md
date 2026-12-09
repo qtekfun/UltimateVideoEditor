@@ -3,6 +3,11 @@
 Format: newest first. `1.0.x` releases only fix bugs; `1.x.0` releases add features and never break saved projects (older files load,
 and fields added later are optional in the project JSON). The detail behind each decision is in `DECISIONS.md`.
 
+## Unreleased
+
+- **Dragging from the tray always shows where the media lands.** After some gestures on the timeline, the next drag from the tray showed no
+  **+** lane and no indicator, and a file from a linked folder then landed on the main track instead of a new lane. The tray drag now always starts.
+
 ## 1.8.2
 
 - **Photos and clips onto a new lane by dragging.** While you carry media from the tray, the timeline shows an empty lane marked **+** above the top
