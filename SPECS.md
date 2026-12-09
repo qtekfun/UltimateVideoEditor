@@ -2571,6 +2571,12 @@ file `linked_folders`) and the tab opens there if that folder is still linked; g
   drag removes it. Audio drags have no row.
 - **Label at the finger.** `EditorState.trayDrop` (`TrayDropLabel`: lane name as the header shows it, and the decision's kind) is drawn above
   the ghost by `TrayDragGhost`: "V2 · Overwrite", "V1 · Insert", "V2 · Place" (free space), "New lane", "Let go to cancel".
+- **Several at once.** In pick mode a numbered tile can be held: `TrayCarry.group` carries the pick in order, the sink gets `beginGroup`,
+  the ghost shows the count. The editor keeps the picks of the grabbed one's kind, decides the drop for a stand-in clip as long as the row
+  and places it with `DropSequence.commands` (one `Batch`, detached audio per clip as for one clip). Placed over the timeline, the tray
+  leaves pick mode (`onGroupPlaced`).
+- **Tap to add** (tile +, Add at the playhead / to the end, Add N, imports): video and photos into the base (insert at the playhead's cut),
+  sound onto the first audio lane; the selected lane is not consulted.
 - Auto-scroll of the timeline near its edges while dragging (`TrayAutoScroll`: sideways within 56 dp of the left and right sides at up to
   14 dp per frame, through the lanes within 36 dp of the top and bottom at up to 10 dp per frame; each axis waits 250 ms in its zone, so
   crossing the left edge from a tray docked beside the timeline does not scroll), the snap line (`DragOverlay` without clips, from

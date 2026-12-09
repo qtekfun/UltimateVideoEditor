@@ -1138,15 +1138,19 @@ class EditorViewModelTest {
     }
 
     @Test
-    fun `imports land on the selected track when its type fits`() = runTest(dispatcher) {
+    fun `imports land on the base track whatever lane is selected`() = runTest(dispatcher) {
+        // Where a tap or an import puts media must not depend on a selection the screen barely shows: the new, selected overlay
+        // lane stays empty and the clip goes into the base.
         val h = harness(importer = FakeImporter(mapOf("content://new" to video5s)))
         h.vm.onIntent(EditorIntent.AddTrack(TrackType.VIDEO))
+        assertEquals("track-v1", h.state.selectedTrackId)
 
         h.vm.onIntent(EditorIntent.ImportMedia(listOf("content://new")))
         advanceUntilIdle()
 
-        assertEquals(1, h.clips("track-v1").size)
-        assertEquals(2, h.clips("v1").size)
+        assertEquals(0, h.clips("track-v1").size)
+        assertEquals(3, h.clips("v1").size)
+        assertEquals("v1", h.state.selectedTrackId)
     }
 
     @Test

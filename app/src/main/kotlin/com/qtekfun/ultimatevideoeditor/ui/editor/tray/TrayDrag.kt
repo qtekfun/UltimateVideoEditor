@@ -3,6 +3,7 @@ package com.qtekfun.ultimatevideoeditor.ui.editor.tray
 import com.qtekfun.ultimatevideoeditor.R
 import com.qtekfun.ultimatevideoeditor.domain.DropKind
 import com.qtekfun.ultimatevideoeditor.ui.editor.TrayDropLabel
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import android.os.SystemClock
 import androidx.compose.animation.core.animateFloatAsState
@@ -63,6 +64,9 @@ interface TrayDragSink {
     /** A tile was picked up. */
     fun begin(assetId: String)
 
+    /** Several picked tiles were picked up together, [assetIds] in the order they were picked; they land in a row. */
+    fun beginGroup(assetIds: List<String>) = begin(assetIds.first())
+
     /**
      * A file of a linked folder was picked up: it is not in the project yet, so it is known by its [uri] and its [kind]. It is added
      * when it is released over the timeline, the way a file dragged in from another app is.
@@ -97,7 +101,13 @@ class TrayCarry(
     val returning: Boolean = false,
     /** Set when the tile is a file of a linked folder (then [assetId] is the same URI): it is not in the library, so it cannot be reordered. */
     val fileUri: String? = null,
-)
+    /** Every asset carried, in order, when several picked tiles are carried together; [assetId] (the grabbed one) is among them. */
+    val group: List<String> = listOf(assetId),
+) {
+    /** A copy that follows the finger to [to], or flies back home when [returning]. */
+    fun moved(to: Offset, returning: Boolean = false): TrayCarry =
+        TrayCarry(assetId, name, duration, kind, thumbnail, to, home, returning, fileUri, group)
+}
 
 /** One pointer of an event as the root observer sees it, in root coordinates. [newDown] is true on the event it landed. */
 data class TrayPointer(val id: Long, val x: Float, val y: Float, val pressed: Boolean, val newDown: Boolean)
@@ -126,6 +136,9 @@ class TrayDragController {
     /** Index of an asset in the library, for [onReorder]. */
     var indexOf: (assetId: String) -> Int = { -1 }
 
+    /** Several picked tiles were released over the timeline: the tray leaves its pick mode, as after Add. */
+    var onGroupPlaced: () -> Unit = {}
+
     private val tiles = HashMap<String, LayoutCoordinates>()
 
     /** Registers where a tile is (for drops on the tray) and returns the unregister function. */
@@ -148,14 +161,18 @@ class TrayDragController {
         this.carry = carry
         guarded("begin") {
             val file = carry.fileUri
-            if (file == null) sink?.begin(carry.assetId) else sink?.beginFile(file, carry.kind)
+            when {
+                file != null -> sink?.beginFile(file, carry.kind)
+                carry.group.size > 1 -> sink?.beginGroup(carry.group)
+                else -> sink?.begin(carry.assetId)
+            }
         }
     }
 
     internal fun move(x: Float, y: Float) {
         val current = carry ?: return
         if (current.returning) return
-        carry = TrayCarry(current.assetId, current.name, current.duration, current.kind, current.thumbnail, Offset(x, y), current.home, fileUri = current.fileUri)
+        carry = current.moved(Offset(x, y))
         guarded("move") { sink?.move(x, y) }
     }
 
@@ -168,6 +185,7 @@ class TrayDragController {
         if (carry == null) return
         if (placed) {
             carry = null
+            if (current.group.size > 1) guarded("group placed") { onGroupPlaced() }
             return
         }
         // A file of a linked folder is not in the library, so there is nowhere in the tray to move it to.
@@ -231,7 +249,7 @@ class TrayDragController {
 
     private fun flyBack(current: TrayCarry, notifySink: Boolean) {
         returningSince = System.nanoTime() / 1_000_000
-        carry = TrayCarry(current.assetId, current.name, current.duration, current.kind, current.thumbnail, current.position, current.home, returning = true, fileUri = current.fileUri)
+        carry = current.moved(current.position, returning = true)
         if (notifySink) guarded("cancel") { sink?.cancel() }
     }
 
@@ -400,6 +418,16 @@ fun TrayDragGhost(controller: TrayDragController, modifier: Modifier = Modifier,
                 color = Color.White,
                 modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Color(0x99000000)).padding(horizontal = 4.dp),
             )
+            if (carry.group.size > 1) {
+                // How many go with it: they land in a row, in the order they were picked.
+                Text(
+                    pluralStringResource(R.plurals.tray_carry_count, carry.group.size, carry.group.size),
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.align(Alignment.TopStart).padding(3.dp)
+                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(9.dp)).padding(horizontal = 6.dp),
+                )
+            }
             if (carry.duration.isNotEmpty()) {
                 Text(
                     carry.duration,

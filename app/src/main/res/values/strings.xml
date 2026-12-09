@@ -767,6 +767,10 @@
     <string name="ed_2a_drop_mode_overwrite">Drop mode: overwrite. Tap to switch.</string>
     <string name="ed_2a_insert">Insert</string>
     <string name="ed_2a_overwrite">Overwrite</string>
+    <plurals name="tray_carry_count">
+        <item quantity="one">%d</item>
+        <item quantity="other">×%d</item>
+    </plurals>
     <string name="ed_tray_drop_new_lane">New lane</string>
     <string name="ed_tray_drop_insert">%1$s · Insert</string>
     <string name="ed_tray_drop_overwrite">%1$s · Overwrite</string>
@@ -2210,7 +2214,7 @@
     <string name="g_tray_sort_name">Order</string>
     <string name="g_tray_sort_help">In Folders: by name, newest first or largest first.</string>
     <string name="g_tray_select_name">Select several</string>
-    <string name="g_tray_select_help">While on (coloured), a tap numbers a file instead of opening it; Add puts them all at the playhead in that order.</string>
+    <string name="g_tray_select_help">While on (coloured), a tap numbers a file instead of opening it; Add puts them all at the playhead in that order, or hold a numbered one and drag them all onto any lane.</string>
     <string name="g_tray_grid_name">View: tiles</string>
     <string name="g_tray_grid_help">Opens the view menu: small, medium or large tiles, or a list. Pinching the tiles with two fingers makes them smaller or larger too. The choice is kept for next time.</string>
     <string name="g_tray_list_name">View: list</string>
@@ -2218,7 +2222,7 @@
     <string name="g_tray_refresh_name">Refresh</string>
     <string name="g_tray_refresh_help">Reads the folder on show again, after you add or remove files in it from another app.</string>
     <string name="g_import_name">Import media</string>
-    <string name="g_import_help">Adds videos, photos or audio from your device at the playhead. Your files are not copied.</string>
+    <string name="g_import_help">Adds videos, photos or audio from your device at the playhead: pictures on the main track, sound on the first audio lane. Your files are not copied.</string>
     <string name="g_import_when">No import is running. (In the layout sheet the same plus makes tracks taller.)</string>
     <string name="g_split_name">Split at playhead</string>
     <string name="g_split_help">Cuts the selected clip in two at the playhead (every selected clip the playhead is over, if several). With nothing selected it cuts every clip on every lane that the playhead is over, as one undo step. Playback pauses and the playhead stays exactly on the cut; after cutting selected clips the right-hand part is selected, so you can cut again.</string>
@@ -2363,7 +2367,7 @@
     <string name="gg_tool_row_scroll_title">Swipe the tool row sideways</string>
     <string name="gg_tool_row_scroll_help">The tool row scrolls when the window is too narrow for every button.</string>
     <string name="gg_tray_select_title">Select in the media tray and add several</string>
-    <string name="gg_tray_select_help">Turn on Select several in the tray (the box with a tick), then tap the media: each one gets a number in the order you tapped. Add N puts them at the playhead in that order, back to back, as one undo step, and the playhead ends after the last one.</string>
+    <string name="gg_tray_select_help">Turn on Select several in the tray (the box with a tick), then tap the media: each one gets a number in the order you tapped. Add N puts them into the main track at the playhead in that order, back to back, as one undo step, and the playhead ends after the last one. To put them on another lane or a new one, hold a numbered file and drag: they all come along (the count shows on the tile) and land in a row where you let go.</string>
     <string name="g_screen_title">Toolbar guide</string>
     <string name="g_search">Search symbols and gestures</string>
     <string name="g_hint">Long press any icon in the editor to see its name. Tap the ? at the top to open this guide again.</string>

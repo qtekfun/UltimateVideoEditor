@@ -104,12 +104,14 @@ internal class PlacementHandler(
     /** What placing an asset would do: the command, the clip it creates and the kind of lane it needs. */
     private class Placement(val command: EditCommand, val clip: Clip, val type: TrackType, val track: Track)
 
-    /** Plans [asset] at [start] on [timeline] (the selected lane if it fits, else the first of the right kind); says why when it cannot. */
+    /**
+     * Plans [asset] at [start] on [timeline]; says why when it cannot. A tap (or an import) always lands in the same place: video and
+     * photos on the base track, sound on the first audio lane. The selected lane is not consulted, so where media goes never depends
+     * on something the screen does not show; other lanes, and new ones, are reached by dragging (DECISIONS 2026-12-09).
+     */
     private fun planPlacement(asset: MediaAssetDto, start: FrameIndex, timeline: Timeline): Placement? {
         val type = if (asset.hasVideo || asset.isImage) TrackType.VIDEO else TrackType.AUDIO
-        // The selected track if it fits the media, else the first track of the right type.
-        val selected = timeline.tracks.firstOrNull { it.id == state.value.selectedTrackId }
-        val track = selected?.takeIf { it.type == type } ?: timeline.tracks.firstOrNull { it.type == type }
+        val track = if (type == TrackType.VIDEO) ClipDeletion.baseTrack(timeline) else timeline.tracks.firstOrNull { it.type == type }
         if (track == null) {
             emit(EditorEffect.ShowMessage(UiText.res(R.string.ed_vm_there_is_no_track_to, UiText.res(type.nameRes()))))
             return null

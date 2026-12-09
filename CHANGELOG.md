@@ -10,6 +10,12 @@ and fields added later are optional in the project JSON). The detail behind each
   if you do not use it, so you no longer need to make a lane first.
 - **See where it lands before letting go.** A label above the carried tile says the lane and what letting go does: "V2 · Overwrite", "V1 · Insert",
   "V2 · Place", "New lane" or "Let go to cancel". Nothing changes until you lift your finger.
+- **Several photos onto a lane in one gesture.** With **Select several** on in the tray, hold one of the numbered files and drag: they all come
+  along (the tile shows how many) and land in a row, in the order you numbered them, where you let go: a cut of the main track, an overlay lane
+  or the new lane. One undo step.
+- **Adding with a tap is predictable.** The **+** on a tile, **Add at the playhead**, **Add to the end**, **Add N** and imports put videos and
+  photos into the main track and sound onto the first audio lane. Before, they went onto whichever lane had been touched last, which the screen
+  barely showed. Other lanes are reached by dragging.
 
 ## 1.8.1
 

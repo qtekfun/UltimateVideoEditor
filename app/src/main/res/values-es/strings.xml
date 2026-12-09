@@ -789,6 +789,11 @@
     <string name="ed_2a_drop_mode_overwrite">Modo de soltar: sobrescribir. Toca para cambiar.</string>
     <string name="ed_2a_insert">Insertar</string>
     <string name="ed_2a_overwrite">Sobrescribir</string>
+    <plurals name="tray_carry_count">
+        <item quantity="one">%d</item>
+        <item quantity="many">×%d</item>
+        <item quantity="other">×%d</item>
+    </plurals>
     <string name="ed_tray_drop_new_lane">Nueva pista</string>
     <string name="ed_tray_drop_insert">%1$s · Insertar</string>
     <string name="ed_tray_drop_overwrite">%1$s · Sobrescribir</string>
@@ -2263,7 +2268,7 @@
     <string name="g_tray_sort_name">Orden</string>
     <string name="g_tray_sort_help">En Carpetas: por nombre, los más nuevos primero o los más grandes primero.</string>
     <string name="g_tray_select_name">Seleccionar varios</string>
-    <string name="g_tray_select_help">Activado (coloreado), un toque numera un archivo en lugar de abrirlo; Añadir los pone todos en el cabezal en ese orden.</string>
+    <string name="g_tray_select_help">Activado (coloreado), un toque numera un archivo en lugar de abrirlo; Añadir los pone todos en el cabezal en ese orden, o mantén pulsado uno numerado y arrástralos todos a cualquier pista.</string>
     <string name="g_tray_grid_name">Vista: miniaturas</string>
     <string name="g_tray_grid_help">Abre el menú de vista: miniaturas pequeñas, medianas o grandes, o una lista. Pellizcar las miniaturas con dos dedos también las hace más pequeñas o más grandes. La elección se guarda para la próxima vez.</string>
     <string name="g_tray_list_name">Vista: lista</string>
@@ -2271,7 +2276,7 @@
     <string name="g_tray_refresh_name">Actualizar</string>
     <string name="g_tray_refresh_help">Vuelve a leer la carpeta que se muestra, después de añadir o quitar archivos desde otra app.</string>
     <string name="g_import_name">Importar medios</string>
-    <string name="g_import_help">Añade vídeos, fotos o audio de tu dispositivo en el cabezal. Tus archivos no se copian.</string>
+    <string name="g_import_help">Añade vídeos, fotos o audio de tu dispositivo en el cabezal: las imágenes en la pista principal, el sonido en la primera pista de audio. Tus archivos no se copian.</string>
     <string name="g_import_when">No hay ninguna importación en curso. (En la hoja de diseño, el mismo más hace las pistas más altas.)</string>
     <string name="g_split_name">Dividir en el cabezal</string>
     <string name="g_split_help">Corta en dos el clip seleccionado en el cabezal (todos los clips seleccionados sobre los que esté el cabezal, si hay varios). Sin nada seleccionado corta todos los clips de todas las pistas sobre los que esté el cabezal, en un solo paso de deshacer. La reproducción se pausa y el cabezal se queda exactamente en el corte; al cortar clips seleccionados se selecciona la parte derecha, para que puedas cortar otra vez.</string>
@@ -2416,7 +2421,7 @@
     <string name="gg_tool_row_scroll_title">Deslizar la fila de herramientas hacia los lados</string>
     <string name="gg_tool_row_scroll_help">La fila de herramientas se desplaza cuando la ventana es demasiado estrecha para todos los botones.</string>
     <string name="gg_tray_select_title">Seleccionar en la bandeja de medios y añadir varios</string>
-    <string name="gg_tray_select_help">Activa «Seleccionar varios» en la bandeja (la casilla con una marca) y luego toca los medios: cada uno lleva un número según el orden en que lo tocaste. «Añadir N» los pone en el cabezal en ese orden, pegados, en un solo paso de deshacer, y el cabezal queda al final del último.</string>
+    <string name="gg_tray_select_help">Activa «Seleccionar varios» en la bandeja (la casilla con una marca) y luego toca los medios: cada uno lleva un número según el orden en que lo tocaste. «Añadir N» los pone en la pista principal, en el cabezal, en ese orden, pegados, en un solo paso de deshacer, y el cabezal queda al final del último. Para ponerlos en otra pista o en una nueva, mantén pulsado uno numerado y arrastra: van todos (el número aparece en la miniatura) y quedan en fila donde sueltes.</string>
     <string name="g_screen_title">Guía de la barra de herramientas</string>
     <string name="g_search">Buscar símbolos y gestos</string>
     <string name="g_hint">Mantén pulsado cualquier icono del editor para ver su nombre. Toca el ? de arriba para abrir esta guía otra vez.</string>

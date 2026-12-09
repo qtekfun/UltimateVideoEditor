@@ -39,6 +39,13 @@ internal class TimelineTrayDrop(
         onIntent(EditorIntent.TrayDragStart(assetId))
     }
 
+    override fun beginGroup(assetIds: List<String>) {
+        autoScroll.reset()
+        over = false
+        fileUri = null
+        onIntent(EditorIntent.TrayDragStart(assetIds.first(), assetIds))
+    }
+
     override fun beginFile(uri: String, kind: AssetKind) {
         autoScroll.reset()
         over = false

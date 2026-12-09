@@ -2167,7 +2167,16 @@ without the new-lane latch (`resolveDropTarget(steady = true)`): the row is 'new
 lane and the action ("V2 · Overwrite", "V1 · Insert", "V2 · Place", "New lane", "Let go to cancel"), from the same `DropPlan` decision as the release.
 There is no toast after the drop (owner: it should be seen, not read); the placed clip is selected. Not changed: moving a clip already on the timeline keeps
 the latch, because there the row would appear under a finger already on a lane. Guards: `TrayViewModelTest`, `DropTargetLatchTest`, `uv_host_tests`
-(`laneHeaderText`). The tap-to-add buttons are the next step (always the base at the playhead, no hidden lane choice).
+(`laneHeaderText`).
+**Second step, same day.** Tap-to-add (the tile's +, Add at the playhead / to the end, Add N, imports) no longer reads the selected lane, which
+only showed as a slightly tinted header: video and photos go into the base, sound onto the first audio lane (`PlacementHandler.planPlacement`).
+The owner chose this over a "destination lane" chip, because choosing a lane is the drag's job. Picked tiles of the tray can be dragged together:
+holding a numbered tile carries the whole pick (`TrayCarry.group`, a count on the ghost); the drop is decided for one stand-in clip as long as
+the row, so the indicator, the label and the release agree, and the release lays the row out in pick order (`DropSequence`: insert at the cut
+and each next one at the end of the previous, overwrite or free placement end to end, a new lane for the first and the rest after it). Sound
+picked together with pictures stays behind. Letting the group go over the timeline ends the pick mode, as Add does; elsewhere it stays. Known
+gap: letting go over the timeline where the drop cancels (a lane of the wrong kind) also ends the pick mode. Guards: `DropSequenceTest`,
+`TrayViewModelTest`, `TrayDragControllerTest`, `EditorViewModelTest`.
 
 ## 2026-12-08 · Proxies are made in pieces and pause for playback; thumbnails yield to playback
 On a Pixel 9 Pro Fold a 14-minute 4K60 HEVC clip never got its proxy (stuck at 9 %) and playback stalled right after a cut. Measured on the device: the
