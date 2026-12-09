@@ -114,6 +114,11 @@ internal class SelectionHandler(
                 val onClip = intent.hit.kind == HitKind.CLIP || intent.hit.kind == HitKind.CLIP_LEFT_EDGE || intent.hit.kind == HitKind.CLIP_RIGHT_EDGE
                 clipKeys.idFor(intent.hit.clipKey)?.takeIf { onClip }?.let(::toggleInSelection)
             }
+            is SelectionIntent.PickUpAlone -> {
+                // In select mode the person is building a group on purpose: the drag carries it.
+                if (state.value.selectMode) return
+                clipKeys.idFor(intent.hit.clipKey)?.takeIf { timeline.trackOfClip(it) != null }?.let { setSelection(setOf(it), it) }
+            }
             is SelectionIntent.Marquee -> {
                 val ids = intent.clipKeys.mapNotNull { clipKeys.idFor(it) }.filter { timeline.trackOfClip(it) != null }
                 if (ids.isNotEmpty()) setSelection(LinkedHashSet(state.value.selection + ids), primary = ids.last())

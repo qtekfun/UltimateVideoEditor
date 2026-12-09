@@ -117,6 +117,36 @@ class SelectionViewModelTest {
     // region selecting
 
     @Test
+    fun `holding an unselected clip and dragging it moves that clip alone, not the one selected before`() = runTest(dispatcher) {
+        // Two touching clips on v2 (x then y): y is selected (the clip dropped last), x is held and dragged 50 frames right.
+        val h = harness()
+        h.tap("y")
+        h.longPress("x")
+        assertEquals(setOf("y", "x"), h.state.selection)
+        h.vm.onIntent(SelectionIntent.PickUpAlone(h.hit("x")))
+        assertEquals(setOf("x"), h.state.selection)
+        assertEquals("x", h.state.selectedClipId)
+
+        h.vm.onIntent(EditorIntent.DragStart(h.hit("x", frame = 50)))
+        h.vm.onIntent(EditorIntent.DragMove(100, 0))
+        h.vm.onIntent(EditorIntent.DragEnd(commit = true))
+        assertEquals(50L, h.clips("v2").single { it.id == "x" }.timelineStart.value)
+        // x lands over the start of y; what is left of y stays where it was. Before the fix the drag carried y along to 150-250.
+        val ends = h.clips("v2").map { it.timelineEnd.value }
+        assertTrue(ends.toString(), 200L in ends && 250L !in ends)
+    }
+
+    @Test
+    fun `in select mode a held clip dragged carries the group`() = runTest(dispatcher) {
+        val h = harness()
+        h.vm.onIntent(SelectionIntent.ToggleSelectMode)
+        h.tap("y")
+        h.longPress("x")
+        h.vm.onIntent(SelectionIntent.PickUpAlone(h.hit("x")))
+        assertEquals(setOf("y", "x"), h.state.selection)
+    }
+
+    @Test
     fun `a long press adds clips, the last one becomes primary, and a tap goes back to one clip`() = runTest(dispatcher) {
         val h = harness()
         h.select("x", "y")

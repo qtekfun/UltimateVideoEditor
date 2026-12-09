@@ -16,6 +16,9 @@ sealed interface SelectionIntent : EditorIntent {
     /** A long press on a clip toggles it in the selection (ignored elsewhere). */
     data class LongPress(val hit: TimelineHit) : SelectionIntent
 
+    /** A long press on a clip turned into a drag: outside select mode that clip alone is selected, so it moves on its own. */
+    data class PickUpAlone(val hit: TimelineHit) : SelectionIntent
+
     /** The clips (native keys) inside the marquee rectangle were chosen; they are added to the selection. */
     data class Marquee(val clipKeys: List<Long>) : SelectionIntent
 
@@ -57,6 +60,9 @@ sealed interface SelectionIntent : EditorIntent {
 interface TimelineSelecting {
     val selectMode: Boolean
     fun onLongPress(hit: TimelineHit)
+
+    /** A held clip that was not selected starts to be dragged: it becomes the only selected clip (outside select mode). */
+    fun onPickUpAlone(hit: TimelineHit) {}
     fun onMarquee(clipKeys: List<Long>)
 }
 
