@@ -133,7 +133,7 @@ class AudioPlaybackEngine : AutoCloseable {
         // A loudness or noise measurement may be decoding on another thread (it runs off the main thread). Freeing
         // the native engine under it would be a use-after-free, so stop it and wait for it to leave first.
         closing = true
-        runCatching { NativeAudio.nativeCancelAnalysis(h) }
+        val _ = runCatching { NativeAudio.nativeCancelAnalysis(h) }
         analysisLock.write {
             if (handle == 0L) return
             handle = 0L

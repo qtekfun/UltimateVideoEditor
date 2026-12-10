@@ -154,7 +154,7 @@ class ProcessExitRecorder(
             .filter { it.timestampMillis > lastHandled && ExitReason.isUnhandledByJava(it.reason) }
             .sortedByDescending { it.timestampMillis }
         // Remember how far we looked even when nothing needed reporting, so the same exits are never reread.
-        runCatching {
+        val _ = runCatching {
             handled.parentFile?.mkdirs()
             handled.writeText(newest.toString())
         }

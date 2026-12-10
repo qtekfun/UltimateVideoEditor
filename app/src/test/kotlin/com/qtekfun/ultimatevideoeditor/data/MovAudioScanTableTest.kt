@@ -173,7 +173,7 @@ class MovAudioScanTableTest {
     }
 
     private fun ffmpegAvailable(): Boolean = try {
-        ProcessBuilder("ffmpeg", "-version").redirectErrorStream(true).start().let { it.inputStream.readBytes(); it.waitFor() == 0 }
+        ProcessBuilder("ffmpeg", "-version").redirectErrorStream(true).start().let { val _ = it.inputStream.readBytes(); it.waitFor() == 0 }
     } catch (e: java.io.IOException) {
         false
     }
@@ -184,7 +184,7 @@ class MovAudioScanTableTest {
             "-f", "lavfi", "-i", "color=c=blue:s=160x120:r=10:d=1", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=1",
         ) + codecs + listOf("-pix_fmt", "yuv420p", "-shortest", out.path)
         val process = ProcessBuilder(command).redirectErrorStream(true).start()
-        process.inputStream.readBytes()
+        val _ = process.inputStream.readBytes()
         if (!process.waitFor(60, TimeUnit.SECONDS)) process.destroyForcibly()
         return process.exitValue()
     }

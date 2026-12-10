@@ -36,7 +36,7 @@ class UVEditorApp : Application() {
         // The Java handler cannot see a segmentation fault or an ANR: ask the system what happened to the previous
         // process and add a short local summary to the same report. Off the main thread, so start-up never waits.
         Thread({
-            runCatching {
+            val _ = runCatching {
                 ProcessExitRecorder(
                     source = AndroidProcessExitSource(this),
                     store = store,

@@ -65,7 +65,7 @@ class Mp4TablesTest {
 
     private fun ffmpeg(vararg args: String): Boolean = try {
         val process = ProcessBuilder(listOf("ffmpeg", "-v", "error", "-y") + args).redirectErrorStream(true).start()
-        process.inputStream.readBytes()
+        val _ = process.inputStream.readBytes()
         process.waitFor(60, TimeUnit.SECONDS) && process.exitValue() == 0
     } catch (e: java.io.IOException) {
         false

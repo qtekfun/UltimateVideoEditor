@@ -37,7 +37,7 @@ class MediaMetadataAspectProbe(private val context: Context) : FrameAspectProbe 
         } catch (_: RuntimeException) {
             null
         } finally {
-            runCatching { retriever.release() }
+            val _ = runCatching { retriever.release() }
         }
     }
 }
