@@ -1660,6 +1660,8 @@
         <item quantity="other">%1$d clips of it on the timeline are deleted too.</item>
     </plurals>
     <string name="ed_s3_remove_file_text">The file on your device is not touched. Undo brings it back.</string>
+    <string name="ed_s3_remove_missing_text">This file can no longer be read. Remove it from the project, or relink it to where it is now.</string>
+    <string name="ed_s3_missing_tile_action">Remove or relink %1$s</string>
     <string name="ed_vm_removed_file">Removed %1$s from the project</string>
     <plurals name="ed_vm_removed_file_and_clips">
         <item quantity="one">Removed %1$s and its clip from the project</item>

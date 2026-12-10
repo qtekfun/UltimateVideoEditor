@@ -95,7 +95,7 @@ internal class MediaHealthHandler(
         if (!state.value.mediaChecked) return
         scope.launch {
             try {
-                store.saveMediaStatus(projectId, state.value.missingMedia.size)
+                store.saveMediaStatus(projectId, state.value.shownMissingCount)
             } catch (e: ProjectError) {
                 mediaStatusError = e.message
             }
