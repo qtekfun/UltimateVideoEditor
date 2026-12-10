@@ -111,7 +111,7 @@ class TranslationsGuardTest {
             val highest = Regex("""%(\d+)\$""").findAll(text).maxOfOrNull { it.groupValues[1].toInt() } ?: arguments.size
             val padded = Array<Any>(maxOf(highest, arguments.size)) { index -> arguments.getOrElse(index) { "x" } }
             try {
-                String.format(Locale.ROOT, text, *padded)
+                val _ = String.format(Locale.ROOT, text, *padded)
             } catch (e: IllegalFormatException) {
                 throw AssertionError("$where does not format: ${e.message} in \"$raw\"")
             }

@@ -550,7 +550,7 @@ internal fun LevelMeter(takePeaks: () -> PeakLevels, active: Boolean, modifier: 
         if (!active) {
             left = 0f
             right = 0f
-            takePeaks() // drop what accumulated while it was not shown
+            val _ = takePeaks() // drop what accumulated while it was not shown
             return@LaunchedEffect
         }
         while (true) {

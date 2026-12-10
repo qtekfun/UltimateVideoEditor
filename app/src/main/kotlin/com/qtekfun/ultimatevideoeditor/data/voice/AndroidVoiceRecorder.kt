@@ -146,7 +146,7 @@ class AndroidVoiceRecorder(
             if (!announced && !first.isCompleted) first.complete(failure ?: VoiceProblem.FAILED)
             take.silence()
             // The take is complete on disk when the loop ends; stop() reopens it to say how long it is.
-            runCatching { out.close() }
+            val _ = runCatching { out.close() }
         }
     }
 
@@ -191,7 +191,7 @@ class AndroidVoiceRecorder(
 
     private fun cleanup(delete: Boolean, out: RandomAccessFile?) {
         running.set(false)
-        runCatching { out?.close() }
+        val _ = runCatching { out?.close() }
         try {
             record?.stop()
         } catch (e: IllegalStateException) {

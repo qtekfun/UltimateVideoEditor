@@ -86,7 +86,7 @@ class LinkedFoldersController(
         val existing = folders.firstOrNull { LinkedFolders.sameTree(it.treeUri, treeUri) }
         if (existing != null) {
             // Choosing it again is also how access is given back after it was removed.
-            retainAccess(treeUri)
+            val _ = retainAccess(treeUri)
             cache.keys.removeAll { it.startsWith("${existing.treeUri}|") }
             open(existing)
             return
