@@ -27,6 +27,7 @@ import androidx.lifecycle.lifecycleScope
 import com.qtekfun.ultimatevideoeditor.engine.preview.AssetInfo
 import com.qtekfun.ultimatevideoeditor.engine.preview.ColorMode
 import com.qtekfun.ultimatevideoeditor.engine.preview.PreviewEngine
+import com.qtekfun.ultimatevideoeditor.engine.preview.PreviewLayer
 import com.qtekfun.ultimatevideoeditor.engine.preview.PreviewException
 import com.qtekfun.ultimatevideoeditor.ui.preview.PreviewSurface
 import com.qtekfun.ultimatevideoeditor.ui.theme.UVEditorTheme
@@ -39,6 +40,11 @@ import java.io.File
 /**
  * Debug harness: plays a user-picked video (or a file passed with `--es path <file>`) through the
  * native preview pipeline. Extras: `path` (String), `autoplay` (Boolean), `hlg` (Boolean forces HLG mode), `budgetMb` (Int cache budget).
+ *
+ * Scene mode (`--es scene <a.mp4>,<b.mp4>[,...] [--es idle <c.mp4>] [--ei seconds 20]`): plays the files as stacked layers
+ * from frame 0. `idle` is opened and shown alone first, then left open but out of the scene, like the decoder of a clip the
+ * playhead has passed. When the time is up it logs `UVQA scene: stalls=<n> drawn=<n> decoded=<n> seconds=<n>` under the tag
+ * below; the decoder's own `seek:` lines (tag `uveditor`) show whether the idle one keeps working (`docs/QA.md`, D23).
  * adb example: files under /sdcard/Android/data/<package>/files/ are readable by the app.
  */
 class DebugPreviewActivity : ComponentActivity() {
@@ -103,6 +109,10 @@ class DebugPreviewActivity : ComponentActivity() {
             }
         }
 
+        intent.getStringExtra("scene")?.let { scene ->
+            runScene(scene.split(',').filter { it.isNotBlank() }, intent.getStringExtra("idle"), intent.getIntExtra("seconds", 20))
+            return
+        }
         intent.getStringExtra("path")?.let { path ->
             hlgForced = intent.getBooleanExtra("hlg", false)
             openFile(File(path), intent.getBooleanExtra("autoplay", false))
@@ -153,6 +163,46 @@ class DebugPreviewActivity : ComponentActivity() {
                 e.play(ASSET_ID, 0)
                 playing = true
             }
+        }
+    }
+
+    private fun runScene(paths: List<String>, idle: String?, seconds: Int) {
+        val e = engine ?: return
+        lifecycleScope.launch {
+            val opened = try {
+                withContext(Dispatchers.IO) {
+                    (paths + listOfNotNull(idle)).mapIndexed { i, path ->
+                        e.openAsset(i + 1, ParcelFileDescriptor.open(File(path), ParcelFileDescriptor.MODE_READ_ONLY))
+                    }
+                }
+            } catch (ex: PreviewException) {
+                status = "Open failed (${ex.errorCode}): ${ex.message}"
+                Log.e(TAG, "UVQA scene: open failed: ${ex.message}")
+                return@launch
+            } catch (ex: java.io.FileNotFoundException) {
+                status = "Cannot open: ${ex.message}"
+                Log.e(TAG, "UVQA scene: open failed: ${ex.message}")
+                return@launch
+            }
+            val first = opened.first()
+            val (w, h) = first.width to first.height
+            if (idle != null) {
+                val idleId = paths.size + 1
+                e.setScene(w, h, listOf(PreviewLayer(idleId, opened.last().durationFrames / 2)))
+                delay(2_000)
+            }
+            val before = e.stats()
+            e.playScene(w, h, paths.indices.map { PreviewLayer(it + 1, 0) }, first.fpsNum.toInt(), first.fpsDen.toInt())
+            status = "playing ${paths.size} layers for $seconds s"
+            delay(seconds * 1_000L)
+            e.pause()
+            val after = e.stats()
+            Log.i(
+                TAG,
+                "UVQA scene: stalls=${after.stalls - before.stalls} drawn=${after.framesDrawn - before.framesDrawn} " +
+                    "decoded=${after.framesDecoded - before.framesDecoded} seconds=$seconds",
+            )
+            status = "done"
         }
     }
 

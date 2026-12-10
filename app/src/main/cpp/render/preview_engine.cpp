@@ -6,9 +6,11 @@
 #include <chrono>
 #include <cmath>
 #include <future>
+#include <unordered_set>
 #include <vector>
 
 #include "decode/log.h"
+#include "render/decode_budget.h"
 #include "render/layout_math.h"
 #include "stabilise/stab_registry.h"
 
@@ -305,39 +307,36 @@ void PreviewEngine::closeAsset(uint32_t assetId) {
 }
 
 void PreviewEngine::applyWindowForBudget() {
-    // The windows must fit the cache or the decoders would evict what they just produced and loop.
-    // Every open asset gets an equal share of the budget.
-    std::vector<std::pair<uint32_t, std::shared_ptr<IVideoDecoder>>> decoders;
+    // The windows must fit the cache or the decoders would evict what they just produced and loop. The decoders the scene
+    // draws share the budget equally; parked ones get none (see decodeWindow).
+    struct Entry {
+        std::shared_ptr<IVideoDecoder> decoder;
+        bool active;
+        bool reverse;
+        uint32_t id;
+    };
+    std::vector<Entry> decoders;
+    size_t activeCount = 0;
     {
         std::lock_guard<std::mutex> lock(assetMu_);
-        for (auto& entry : assets_) decoders.emplace_back(entry.first, entry.second.decoder);
-    }
-    if (decoders.empty()) return;
-    const size_t share = cache_.budgetBytes() / decoders.size();
-    for (auto& [assetId, d] : decoders) {
-        const size_t frameBytes = std::max<size_t>(1, static_cast<size_t>(d->info().width) * d->info().height * 4);
-        const int64_t capacity = static_cast<int64_t>(share / frameBytes);
-        const int32_t ahead = static_cast<int32_t>(std::clamp<int64_t>(capacity * 2 / 3, 1, kDefaultLookAhead));
-        const int32_t behind = static_cast<int32_t>(std::clamp<int64_t>(capacity / 4, 0, kDefaultLookBehind));
-        // Playing backwards the frames that matter are the ones below the playhead: mirror the window,
-        // so one pass over a GOP fills what the next stretch of playback will ask for.
-        bool reverse = false;
-        {
-            std::lock_guard<std::mutex> lock(assetMu_);
-            auto it = assets_.find(assetId);
-            if (it != assets_.end()) reverse = it->second.reverse;
+        for (auto& [id, asset] : assets_) {
+            decoders.push_back({asset.decoder, asset.active, asset.reverse, id});
+            if (asset.active) ++activeCount;
         }
-        const int32_t windowBehind = reverse ? ahead : behind;
-        const int32_t windowAhead = reverse ? behind : ahead;
+    }
+    for (const Entry& e : decoders) {
+        const size_t frameBytes = static_cast<size_t>(e.decoder->info().width) * e.decoder->info().height * 4;
+        const DecodeWindow w =
+            decodeWindow(cache_.budgetBytes(), activeCount, frameBytes, e.active, e.reverse, kDefaultLookBehind, kDefaultLookAhead);
         {
             std::lock_guard<std::mutex> lock(assetMu_);
-            auto it = assets_.find(assetId);
+            auto it = assets_.find(e.id);
             if (it != assets_.end()) {
-                it->second.windowBehind = windowBehind;
-                it->second.windowAhead = windowAhead;
+                it->second.windowBehind = w.behind;
+                it->second.windowAhead = w.ahead;
             }
         }
-        d->setWindow(windowBehind, windowAhead);
+        e.decoder->setWindow(w.behind, w.ahead);
     }
 }
 
@@ -428,6 +427,23 @@ bool PreviewEngine::applyScene(int canvasW, int canvasH, std::vector<SceneLayer>
     std::vector<SceneLayer> kept;
     kept.reserve(layers.size());
     bool windowsChanged = false;
+    // A decoder whose clip is not in the scene is parked: it keeps what it has but decodes nothing. Left running it chased
+    // the last frame its clip showed, which the playing layers kept evicting, and decoded its GOP again every 250 ms: with
+    // two 4K layers playing, three such decoders took most of the hardware decoder and the preview stalled for seconds.
+    {
+        std::unordered_set<uint32_t> drawn;
+        for (const SceneLayer& layer : layers) {
+            if (layer.title == 0) drawn.insert(layer.asset);
+        }
+        std::lock_guard<std::mutex> lock(assetMu_);
+        for (auto& [id, asset] : assets_) {
+            const bool active = drawn.count(id) != 0;
+            if (asset.active == active) continue;
+            asset.active = active;
+            asset.decoder->setParked(!active);
+            windowsChanged = true;
+        }
+    }
     for (SceneLayer& layer : layers) {
         if (layer.title != 0) {  // a rasterised title needs no decoder
             layer.transform.opacity = clampOpacity(layer.transform.opacity);

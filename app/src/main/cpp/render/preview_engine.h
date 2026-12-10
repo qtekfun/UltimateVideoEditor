@@ -169,6 +169,7 @@ private:
         int32_t windowBehind = 0;
         int32_t windowAhead = 0;
         bool reverse = false;  // the scene plays this asset backwards: the window above is mirrored
+        bool active = true;    // in the scene; otherwise its decoder is parked (see applyScene)
         SourceTransfer transfer = SourceTransfer::Sdr;
     };
 
