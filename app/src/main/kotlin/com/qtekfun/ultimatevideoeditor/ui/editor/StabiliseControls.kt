@@ -1,6 +1,7 @@
 package com.qtekfun.ultimatevideoeditor.ui.editor
 
 import com.qtekfun.ultimatevideoeditor.ui.labelWidth
+import com.qtekfun.ultimatevideoeditor.ui.ValueSlider
 import com.qtekfun.ultimatevideoeditor.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +15,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,7 +62,7 @@ internal fun StabiliseControls(clip: Clip, stab: StabUiState, onIntent: (EditorI
         var strength by remember(clip.id, settings.strength) { mutableFloatStateOf(settings.strength.toFloat()) }
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.ed_2b_strength), style = MaterialTheme.typography.labelMedium, modifier = Modifier.labelWidth(76.dp))
-            Slider(
+            ValueSlider(
                 value = strength,
                 onValueChange = { strength = it },
                 onValueChangeFinished = { onIntent(EditorIntent.SetStabilise(settings.copy(strength = strength.toDouble()))) },

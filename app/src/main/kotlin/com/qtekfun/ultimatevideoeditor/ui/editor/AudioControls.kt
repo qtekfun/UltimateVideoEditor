@@ -3,6 +3,8 @@
 package com.qtekfun.ultimatevideoeditor.ui.editor
 
 import androidx.compose.foundation.layout.FlowRow
+import com.qtekfun.ultimatevideoeditor.ui.rememberExpandedSheetState
+import com.qtekfun.ultimatevideoeditor.ui.ValueSlider
 import com.qtekfun.ultimatevideoeditor.ui.labelWidth
 import com.qtekfun.ultimatevideoeditor.ui.text.asString
 import androidx.compose.ui.res.pluralStringResource
@@ -25,11 +27,9 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -302,7 +302,7 @@ private fun VoiceSliderRow(
     val sliderDescription = "${voiceSliderName(slider.name)} $readout"
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(voiceSliderName(slider.name), style = MaterialTheme.typography.labelMedium, modifier = Modifier.labelWidth(72.dp))
-        Slider(
+        ValueSlider(
             value = local.coerceIn(slider.min.toFloat(), slider.max.toFloat()),
             onValueChange = { local = it },
             onValueChangeFinished = { onCommit(voice.with(index, local.toDouble())) },
@@ -396,7 +396,7 @@ internal fun mixerTracks(timeline: Timeline): List<Track> = timeline.tracks.filt
 internal fun MixerSheet(state: EditorState, onIntent: (EditorIntent) -> Unit) {
     ModalBottomSheet(
         onDismissRequest = { onIntent(EditorIntent.ToggleMixer) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberExpandedSheetState(),
     ) {
         val timeline = state.visibleTimeline
         Column(
@@ -444,7 +444,7 @@ private fun MixerTrackRow(timeline: Timeline, track: Track, onIntent: (EditorInt
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.ed_2b_volume), style = MaterialTheme.typography.labelMedium, modifier = Modifier.labelWidth(60.dp))
-        Slider(
+        ValueSlider(
             value = a.volumeDb.toFloat().coerceIn(VOLUME_MIN, VOLUME_MAX),
             onValueChange = { change(a.copy(volumeDb = (it.toDouble() * TENTH).roundToInt() / TENTH)) },
             onValueChangeFinished = { onIntent(end) },
@@ -522,7 +522,7 @@ private fun DuckingControls(timeline: Timeline, onIntent: (EditorIntent) -> Unit
 private fun MixerSlider(label: String, value: Float, range: ClosedFloatingPointRange<Float>, readout: String, onIntent: (EditorIntent) -> Unit, onChange: (Float) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.labelWidth(72.dp))
-        Slider(
+        ValueSlider(
             value = value.coerceIn(range.start, range.endInclusive),
             onValueChange = onChange,
             onValueChangeFinished = { onIntent(EditorIntent.EndAudioEdit(commit = true)) },

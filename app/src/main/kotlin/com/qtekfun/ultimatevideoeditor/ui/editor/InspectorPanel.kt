@@ -3,6 +3,7 @@
 package com.qtekfun.ultimatevideoeditor.ui.editor
 
 import androidx.compose.foundation.layout.FlowRow
+import com.qtekfun.ultimatevideoeditor.ui.ValueSlider
 import com.qtekfun.ultimatevideoeditor.ui.labelWidth
 import androidx.compose.ui.res.pluralStringResource
 import com.qtekfun.ultimatevideoeditor.R
@@ -223,7 +224,7 @@ private fun SpeedControls(state: EditorState, clip: Clip, isVisual: Boolean, onI
         var logSpeed by remember(clip.id, clip.durationFrames) { mutableFloatStateOf(log2(speed).toFloat()) }
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(text = stringResource(R.string.ed_2b_custom), style = MaterialTheme.typography.labelMedium, modifier = Modifier.labelWidth(76.dp))
-            Slider(
+            ValueSlider(
                 value = logSpeed.coerceIn(LOG_SPEED_MIN, LOG_SPEED_MAX),
                 onValueChange = { logSpeed = it },
                 onValueChangeFinished = { onIntent(speedIntent(2.0.pow(logSpeed.toDouble()))) },
@@ -474,7 +475,7 @@ private fun TransitionControls(state: EditorState, onIntent: (EditorIntent) -> U
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(text = stringResource(R.string.hub_sort_length), style = MaterialTheme.typography.labelMedium, modifier = Modifier.labelWidth(76.dp))
         if (limit > Transition.MIN_DURATION_FRAMES) {
-            Slider(
+            ValueSlider(
                 value = frames,
                 onValueChange = { frames = it },
                 onValueChangeFinished = { onIntent(EditorIntent.SetTransitionDuration(frames.roundToLong())) },
@@ -513,7 +514,7 @@ internal fun InspectorSlider(
 ) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(text = label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.labelWidth(76.dp))
-        Slider(
+        ValueSlider(
             value = value,
             onValueChange = onChange,
             onValueChangeFinished = { onIntent(finish) },

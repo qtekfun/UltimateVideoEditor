@@ -3,6 +3,7 @@
 package com.qtekfun.ultimatevideoeditor.ui.editor.multicam
 
 import androidx.compose.foundation.layout.widthIn
+import com.qtekfun.ultimatevideoeditor.ui.rememberExpandedSheetState
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.res.pluralStringResource
 import com.qtekfun.ultimatevideoeditor.ui.editor.described
@@ -27,7 +28,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,7 +55,7 @@ internal fun MulticamSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = { onIntent(MulticamIntent.Close) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberExpandedSheetState(),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),

@@ -1,6 +1,7 @@
 package com.qtekfun.ultimatevideoeditor.debug
 
 import android.net.Uri
+import com.qtekfun.ultimatevideoeditor.ui.ValueSlider
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.util.Log
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Button
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -80,7 +80,7 @@ class DebugPreviewActivity : ComponentActivity() {
                     Text(status)
                     Text(statsText)
                     val max = ((info?.durationFrames ?: 1L) - 1L).coerceAtLeast(1L).toFloat()
-                    Slider(
+                    ValueSlider(
                         value = sliderFrame,
                         valueRange = 0f..max,
                         onValueChange = {

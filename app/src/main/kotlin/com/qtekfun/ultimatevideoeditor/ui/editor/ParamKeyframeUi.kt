@@ -1,6 +1,7 @@
 package com.qtekfun.ultimatevideoeditor.ui.editor
 
 import com.qtekfun.ultimatevideoeditor.ui.labelWidth
+import com.qtekfun.ultimatevideoeditor.ui.ValueSlider
 import com.qtekfun.ultimatevideoeditor.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
@@ -20,7 +21,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -303,7 +303,7 @@ private fun HandleSlider(label: String, value: Double, range: ClosedFloatingPoin
     var shown by remember(value) { mutableFloatStateOf(value.toFloat()) }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Text(text = label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.labelWidth(76.dp))
-        Slider(
+        ValueSlider(
             value = shown.coerceIn(range),
             onValueChange = { shown = it },
             onValueChangeFinished = { onApply(shown) },

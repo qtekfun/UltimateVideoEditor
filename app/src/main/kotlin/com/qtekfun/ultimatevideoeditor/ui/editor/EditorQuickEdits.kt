@@ -3,6 +3,8 @@
 package com.qtekfun.ultimatevideoeditor.ui.editor
 
 import com.qtekfun.ultimatevideoeditor.ui.rememberListMaxHeight
+import com.qtekfun.ultimatevideoeditor.ui.rememberExpandedSheetState
+import com.qtekfun.ultimatevideoeditor.ui.ValueSlider
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.heightIn
@@ -28,10 +30,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -136,7 +136,7 @@ internal fun QuickEditSheets(state: EditorState, onIntent: (EditorIntent) -> Uni
 private fun AutoCutSheet(auto: AutoCutUiState, fps: FrameRate, onIntent: (EditorIntent) -> Unit) {
     ModalBottomSheet(
         onDismissRequest = { onIntent(QuickEditIntent.CloseAutoCut) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberExpandedSheetState(),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -201,7 +201,7 @@ private fun ReframeSheet(state: EditorState, onIntent: (EditorIntent) -> Unit) {
     val r = state.quickEdits.reframe
     ModalBottomSheet(
         onDismissRequest = { onIntent(QuickEditIntent.CloseReframe) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberExpandedSheetState(),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -243,7 +243,7 @@ private fun ReframeSheet(state: EditorState, onIntent: (EditorIntent) -> Unit) {
 private fun SettingSlider(label: String, value: Float, range: ClosedFloatingPointRange<Float>, description: String, onChange: (Float) -> Unit) {
     Column {
         Text(label, style = MaterialTheme.typography.labelLarge)
-        Slider(
+        ValueSlider(
             value = value.coerceIn(range.start, range.endInclusive),
             onValueChange = onChange,
             valueRange = range,

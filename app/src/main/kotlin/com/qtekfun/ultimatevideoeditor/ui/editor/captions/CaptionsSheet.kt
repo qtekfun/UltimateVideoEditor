@@ -3,6 +3,7 @@
 package com.qtekfun.ultimatevideoeditor.ui.editor.captions
 
 import androidx.compose.foundation.layout.heightIn
+import com.qtekfun.ultimatevideoeditor.ui.rememberExpandedSheetState
 import androidx.compose.foundation.layout.FlowRow
 import com.qtekfun.ultimatevideoeditor.ui.labelWidth
 import androidx.compose.ui.res.pluralStringResource
@@ -40,7 +41,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.text.KeyboardOptions
@@ -102,7 +102,7 @@ internal fun CaptionsSheet(state: CaptionsState, onIntent: (CaptionsIntent) -> U
     }
     ModalBottomSheet(
         onDismissRequest = { onIntent(CaptionsIntent.Close) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberExpandedSheetState(),
     ) {
         Column(
             modifier = Modifier
