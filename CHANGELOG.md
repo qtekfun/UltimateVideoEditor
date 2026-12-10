@@ -3,6 +3,12 @@
 Format: newest first. `1.0.x` releases only fix bugs; `1.x.0` releases add features and never break saved projects (older files load,
 and fields added later are optional in the project JSON). The detail behind each decision is in `DECISIONS.md`.
 
+## 1.8.6
+
+- **Up-to-date building blocks.** The app is built with Kotlin 2.5, Compose BOM 2026.11.01 (Material 3 1.5), Android Gradle
+  Plugin 9.5.3 and Gradle 9.9.2, against Android API 37.1. Sliders, bottom sheets and the tray's search field moved to the
+  current Material and text-field APIs; they look and work as before.
+
 ## 1.8.5
 
 - **Smoother playback of several 4K layers.** Decoders kept open for clips the playhead had already passed kept decoding the
