@@ -221,7 +221,9 @@ class TrayDragController {
         val had = carry
         carry = null
         pointerId = -1L
-        if (had != null && !had.returning) runCatching { sink?.cancel() }
+        if (had != null && !had.returning) {
+            val _ = runCatching { sink?.cancel() }
+        }
     }
 
     /**
@@ -261,7 +263,7 @@ class TrayDragController {
             logger("tray drag: $what failed, ending the drag", e)
             carry = null
             pointerId = -1L
-            runCatching { sink?.cancel() }
+            val _ = runCatching { sink?.cancel() }
         }
     }
 

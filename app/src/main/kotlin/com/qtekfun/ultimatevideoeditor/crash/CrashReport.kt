@@ -114,7 +114,7 @@ object CrashHandler {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             // A failure while reporting must never hide the original crash.
-            runCatching { store.write(CrashReportFormat.format(error, thread.name, context, clock())) }
+            val _ = runCatching { store.write(CrashReportFormat.format(error, thread.name, context, clock())) }
             previous?.uncaughtException(thread, error)
         }
     }

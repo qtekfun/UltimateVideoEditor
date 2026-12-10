@@ -301,7 +301,7 @@ class SourcePreviewController(
         ticker?.cancel()
         infoJob?.cancel()
         player?.let {
-            runCatching { it.pause() }
+            val _ = runCatching { it.pause() }
             it.release()
         }
         player = null

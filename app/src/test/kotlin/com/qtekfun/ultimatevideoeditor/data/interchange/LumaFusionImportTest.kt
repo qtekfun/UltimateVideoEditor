@@ -82,7 +82,7 @@ class LumaFusionImportTest {
         assertEquals(listOf(0L, 5438L, 9146L, 12816L), clips.map { it.timelineStartFrame })
         assertEquals(listOf(5438L, 3708L, 3670L, 15661L), clips.map { it.sourceOutFrame - it.sourceInFrame })
         assertEquals(79L, clips[0].sourceInFrame)
-        clips.zipWithNext { a, b -> assertEquals(a.timelineStartFrame + a.sourceOutFrame - a.sourceInFrame, b.timelineStartFrame) }
+        clips.zipWithNext().forEach { (a, b) -> assertEquals(a.timelineStartFrame + a.sourceOutFrame - a.sourceInFrame, b.timelineStartFrame) }
         // 474.6 s: 7:54.6
         val end = clips.last().timelineStartFrame + clips.last().sourceOutFrame - clips.last().sourceInFrame
         assertEquals(28477L, end)
