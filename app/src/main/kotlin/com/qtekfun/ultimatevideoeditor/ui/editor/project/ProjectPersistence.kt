@@ -78,7 +78,7 @@ internal class ProjectPersistence(
         val snapshot = state.value
         val mapped = TimelineMapper.toDto(base, history.timeline, snapshot.shownAssets)
         // Before the files were checked the stored count is the best knowledge there is; the hub shows it without probing.
-        val dto = if (snapshot.mediaChecked) mapped.copy(missingMedia = snapshot.missingMedia.size) else mapped
+        val dto = if (snapshot.mediaChecked) mapped.copy(missingMedia = snapshot.shownMissingCount) else mapped
         return try {
             store.save(dto)
             baseProject = dto

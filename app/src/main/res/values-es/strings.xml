@@ -1693,6 +1693,8 @@
         <item quantity="other">También se borran %1$d clips suyos de la línea de tiempo.</item>
     </plurals>
     <string name="ed_s3_remove_file_text">El archivo de tu dispositivo no se toca. Deshacer lo recupera.</string>
+    <string name="ed_s3_remove_missing_text">Este archivo ya no se puede leer. Quítalo del proyecto o vincúlalo de nuevo a su ubicación actual.</string>
+    <string name="ed_s3_missing_tile_action">Quitar o vincular de nuevo %1$s</string>
     <string name="ed_vm_removed_file">Se quitó %1$s del proyecto</string>
     <plurals name="ed_vm_removed_file_and_clips">
         <item quantity="one">Se quitó %1$s y su clip del proyecto</item>

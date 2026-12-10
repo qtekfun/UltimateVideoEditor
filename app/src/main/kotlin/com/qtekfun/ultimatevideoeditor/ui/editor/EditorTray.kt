@@ -148,6 +148,7 @@ internal fun rememberEditorTray(
             modifier = panelModifier,
             userPresets = userPresets,
             onApplyPreset = { template, text -> viewModel.onIntent(EditorIntent.ApplyPreset(template, text)) },
+            onMissing = { viewModel.onIntent(LibraryIntent.AskRemoveAsset(it)) },
         )
     }
     return EditorTray(linkedTrees, trayDrag, trayDropBounds, { tray = tray.open(it) }, trayPanel)

@@ -137,6 +137,8 @@ internal fun MediaTray(
     onPreview: (SourceItem) -> Unit,
     tapPreviews: Boolean,
     modifier: Modifier = Modifier,
+    /** A tap on a tile whose file is missing: offers to remove it from the project or relink it. */
+    onMissing: (assetId: String) -> Unit = {},
     userPresets: List<TextTemplate> = emptyList(),
     onApplyPreset: (TextTemplate, text: String) -> Unit = { _, _ -> },
 ) {
@@ -169,6 +171,7 @@ internal fun MediaTray(
                         TrayTab.MEDIA, TrayTab.AUDIO -> AssetBody(
                             state, onState, items, isImporting, onImport, onAdd, onAddMany, drag,
                             onPreview = { item: TrayItem -> onPreview(SourceItem(item.asset.uri, item.name, item.kind)) }.takeIf { tapPreviews },
+                            onMissing = onMissing,
                         )
                         TrayTab.FOLDERS -> FoldersTab(
                             folders, inProject, state.layout, state.tileSize,
@@ -265,6 +268,7 @@ internal fun AssetBody(
     onAddMany: (List<String>) -> Unit,
     drag: TrayDragController,
     onPreview: ((TrayItem) -> Unit)?,
+    onMissing: (assetId: String) -> Unit = {},
 ) {
     val importLabel = stringResource(if (isImporting) R.string.ed_s3_importing else R.string.ed_s3_import)
     Column(Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
@@ -329,7 +333,7 @@ internal fun AssetBody(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     items(items, key = { it.asset.id }) { item ->
-                        AssetTile(item, onAdd, drag, grid = true, pickNumber = pickNumber(item), onPreview = onPreview, tileSize = state.tileSize, group = group) {
+                        AssetTile(item, onAdd, drag, grid = true, pickNumber = pickNumber(item), onPreview = onPreview, tileSize = state.tileSize, group = group, onMissing = onMissing) {
                             onState(state.togglePicked(item.asset.id))
                         }
                     }
@@ -337,7 +341,7 @@ internal fun AssetBody(
             }
             else -> LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(items, key = { it.asset.id }) { item ->
-                    AssetTile(item, onAdd, drag, grid = false, pickNumber = pickNumber(item), onPreview = onPreview, group = group) { onState(state.togglePicked(item.asset.id)) }
+                    AssetTile(item, onAdd, drag, grid = false, pickNumber = pickNumber(item), onPreview = onPreview, group = group, onMissing = onMissing) { onState(state.togglePicked(item.asset.id)) }
                 }
             }
         }
@@ -372,6 +376,8 @@ internal fun AssetTile(
     tileSize: TileSize = TileSize.MEDIUM,
     /** The picked assets, in order, while several are picked: holding a picked tile carries all of them. */
     group: List<String>? = null,
+    /** A tap on the tile when its file is missing (it cannot be previewed or added): remove or relink it. */
+    onMissing: ((String) -> Unit)? = null,
     onTogglePick: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -386,6 +392,7 @@ internal fun AssetTile(
     val description = describe(item)
     val addToTimeline = stringResource(R.string.ed_s3_add_to_timeline)
     val previewAction = stringResource(R.string.ed_sp_preview, item.name)
+    val missingAction = stringResource(R.string.ed_s3_missing_tile_action, item.name)
     val body = Modifier
         .graphicsLayer { alpha = if (drag.carry?.assetId == asset.id) 0.35f else 1f }
         .clip(dragShape)
@@ -393,8 +400,12 @@ internal fun AssetTile(
         .semantics {
             contentDescription = description
             customActions = buildList {
-                add(CustomAccessibilityAction(addToTimeline) { onAdd(asset.id); true })
-                if (onPreview != null) add(CustomAccessibilityAction(previewAction) { onPreview(item); true })
+                if (item.missing && onMissing != null) {
+                    add(CustomAccessibilityAction(missingAction) { onMissing(asset.id); true })
+                } else {
+                    add(CustomAccessibilityAction(addToTimeline) { onAdd(asset.id); true })
+                    if (onPreview != null) add(CustomAccessibilityAction(previewAction) { onPreview(item); true })
+                }
             }
         }
         .onGloballyPositioned {
@@ -404,6 +415,7 @@ internal fun AssetTile(
         .clickable(
             role = Role.Button,
             onClickLabel = when {
+                item.missing && onMissing != null && pickNumber == null -> missingAction
                 pickNumber != null -> stringResource(R.string.tray_pick_toggle)
                 onPreview != null -> previewAction
                 else -> stringResource(R.string.ed_s3_add_at_the_playhead)
@@ -411,7 +423,8 @@ internal fun AssetTile(
         ) {
             when {
                 pickNumber != null -> if (!item.missing) onTogglePick()
-                // A missing file has nothing to preview; the tile already says so.
+                // A missing file has nothing to preview or add: the tap offers to remove it from the project or relink it.
+                item.missing && onMissing != null -> onMissing(asset.id)
                 onPreview != null -> if (!item.missing) onPreview(item) else onAdd(asset.id)
                 else -> onAdd(asset.id)
             }

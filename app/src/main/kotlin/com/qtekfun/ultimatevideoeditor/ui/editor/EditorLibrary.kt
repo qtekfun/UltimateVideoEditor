@@ -26,8 +26,11 @@ data class LibraryUiState(
     val bundleDraft: BundleExportDraft? = null,
 )
 
-/** One file about to be removed from the project, with how many clips on the timeline go with it. */
-data class AssetRemoval(val assetId: String, val name: String, val clips: Int)
+/**
+ * One file about to be removed from the project, with how many clips on the timeline go with it. [missing] when the file can no
+ * longer be read: the dialog then also offers to relink it (a tap on a missing tray tile opens it).
+ */
+data class AssetRemoval(val assetId: String, val name: String, val clips: Int, val missing: Boolean = false)
 
 /** The tags (comma separated) and the note being typed for one library file. */
 data class AssetEditDraft(val assetId: String, val name: String, val tags: String, val note: String)

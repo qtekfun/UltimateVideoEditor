@@ -293,12 +293,23 @@ private fun RemoveAssetDialog(removal: AssetRemoval, onIntent: (EditorIntent) ->
         title = { Text(stringResource(R.string.ed_s3_remove_file_title, removal.name)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (removal.missing) Text(stringResource(R.string.ed_s3_remove_missing_text))
                 if (removal.clips > 0) Text(pluralStringResource(R.plurals.ed_s3_remove_file_clips, removal.clips, removal.clips))
                 Text(stringResource(R.string.ed_s3_remove_file_text))
             }
         },
         confirmButton = { TextButton(onClick = { onIntent(LibraryIntent.ConfirmRemoveAsset) }) { Text(stringResource(R.string.ed_2b_remove)) } },
-        dismissButton = { TextButton(onClick = { onIntent(LibraryIntent.DismissRemoveAsset) }) { Text(stringResource(R.string.ed_s3_keep)) } },
+        dismissButton = {
+            Row {
+                if (removal.missing) {
+                    TextButton(onClick = {
+                        onIntent(LibraryIntent.DismissRemoveAsset)
+                        onIntent(EditorIntent.RequestRelink(removal.assetId))
+                    }) { Text(stringResource(R.string.ed_2b_relink)) }
+                }
+                TextButton(onClick = { onIntent(LibraryIntent.DismissRemoveAsset) }) { Text(stringResource(R.string.ed_s3_keep)) }
+            }
+        },
     )
 }
 

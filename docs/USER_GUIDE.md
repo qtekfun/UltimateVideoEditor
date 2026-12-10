@@ -835,7 +835,7 @@ With a clip selected it opens on that clip's file, so it also works as **find in
   they are saved with the project and are not part of Undo.
 - **Remove** on a file takes it out of the project, after asking. Its clips on the timeline are deleted with it, in one
   undo step: **Undo** brings back the clips and the file. The same button is in the preview of a tray tile (**Remove
-  from project**).
+  from project**). A tile marked **Missing** cannot be previewed: tapping it asks whether to remove the file or **Relink** it.
 - **Remove unused** takes out of the library the files that no clip uses, after asking.
 - Both only edit the project's list: the files on your device are not touched. A removed file that Undo could still bring
   back is kept out of sight until it is no longer needed; adding it again brings it back.

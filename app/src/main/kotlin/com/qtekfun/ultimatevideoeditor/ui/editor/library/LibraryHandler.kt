@@ -108,7 +108,7 @@ internal class LibraryHandler(
 
     private fun askRemove(assetId: String) {
         val asset = state.value.shownAssets.firstOrNull { it.id == assetId } ?: return
-        reduce { copy(library = library.copy(confirmRemove = AssetRemoval(asset.id, MissingMedia.nameOf(asset), clipsOf(asset.id).size))) }
+        reduce { copy(library = library.copy(confirmRemove = AssetRemoval(asset.id, MissingMedia.nameOf(asset), clipsOf(asset.id).size, asset.id in state.value.missingMedia))) }
     }
 
     /** Deletes the file's clips as one undo step, then takes the file out of the project. */
@@ -140,6 +140,8 @@ internal class LibraryHandler(
             copy(
                 assets = assets.filter { it.id !in gone },
                 removedAssetIds = (removedAssetIds + ids) - gone,
+                // A hidden file keeps its problem: an undo that brings it back must show it missing again.
+                missingMedia = missingMedia - gone,
             )
         }
         gone.forEach { mediaCaches.invalidate(it) }

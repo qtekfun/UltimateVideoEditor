@@ -239,7 +239,8 @@ class LibraryViewModelTest {
     fun `one file is removed with its clips in one undo step, after a confirmation`() = runTest(dispatcher) {
         val h = harness()
         h.vm.onIntent(LibraryIntent.AskRemoveAsset("a1"))
-        assertEquals(AssetRemoval("a1", "main.mp4", 2), h.state.library.confirmRemove)
+        // The fake importer reads no file, so every one of them counts as missing here.
+        assertEquals(AssetRemoval("a1", "main.mp4", 2, missing = true), h.state.library.confirmRemove)
         h.vm.onIntent(LibraryIntent.DismissRemoveAsset)
         assertNull(h.state.library.confirmRemove)
         assertEquals(3, h.state.shownAssets.size)

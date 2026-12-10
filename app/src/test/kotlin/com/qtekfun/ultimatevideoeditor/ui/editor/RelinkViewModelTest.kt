@@ -129,6 +129,37 @@ class RelinkViewModelTest {
         return Harness(vm, store, importer, caches, effects)
     }
 
+    // region removing a missing file
+
+    @Test
+    fun `a missing file can be removed from the project with its clips`() = runTest(dispatcher) {
+        val h = harness()
+        // A tap on the missing tray tile asks this; the dialog then also offers Relink.
+        h.vm.onIntent(LibraryIntent.AskRemoveAsset("a1"))
+        assertEquals(AssetRemoval("a1", "a1", 2, missing = true), h.state.library.confirmRemove)
+        h.vm.onIntent(LibraryIntent.ConfirmRemoveAsset)
+
+        assertEquals(listOf("c2"), h.state.timeline.tracks.flatMap { it.clips }.map { it.id })
+        assertEquals(listOf("a2"), h.state.shownAssets.map { it.id })
+        assertTrue(h.state.missingAssets.isEmpty())
+        advanceUntilIdle()
+        assertEquals(listOf("a2"), h.store.project.mediaLibrary.map { it.id })
+        assertEquals(0, h.store.saved.last().missingMedia)
+
+        // Undo brings back the clips, the file, and its missing mark.
+        h.vm.onIntent(EditorIntent.Undo)
+        assertEquals(listOf("a1"), h.state.missingAssets.map { it.assetId })
+    }
+
+    @Test
+    fun `a readable file is not marked missing in the remove dialog`() = runTest(dispatcher) {
+        val h = harness()
+        h.vm.onIntent(LibraryIntent.AskRemoveAsset("a2"))
+        assertEquals(false, h.state.library.confirmRemove?.missing)
+    }
+
+    // endregion
+
     // region detection
 
     @Test

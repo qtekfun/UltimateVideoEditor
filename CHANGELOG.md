@@ -3,6 +3,12 @@
 Format: newest first. `1.0.x` releases only fix bugs; `1.x.0` releases add features and never break saved projects (older files load,
 and fields added later are optional in the project JSON). The detail behind each decision is in `DECISIONS.md`.
 
+## Unreleased
+
+- **A missing file can be removed from the tray.** Tapping a tile marked **Missing** now asks whether to remove the file from the
+  project (with its clips, in one undo step) or relink it, instead of only saying it is missing. A removed missing file no longer
+  counts in the missing-files warning or on the Projects screen.
+
 ## 1.8.3
 
 - **Holding a clip and dragging it moves that clip only.** If another clip was selected (the one you added last, for example), holding a

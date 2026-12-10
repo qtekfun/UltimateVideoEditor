@@ -168,8 +168,11 @@ data class EditorState(
     /** The timeline the mixer plays: the committed one, or the live audio edit while a slider is dragged. */
     val audioSource: Timeline get() = if (audioSessionActive) visibleTimeline else timeline
 
-    /** The unreadable files, with how many clips depend on each. */
-    val missingAssets: List<MissingAsset> get() = MissingMedia.summarize(timeline, assets, missingMedia)
+    /** The unreadable files, with how many clips depend on each. A missing file removed from the project is not one of them. */
+    val missingAssets: List<MissingAsset> get() = MissingMedia.summarize(timeline, shownAssets, missingMedia)
+
+    /** How many of the project's files are unreadable, as the Projects screen shows it (removed files left out). */
+    val shownMissingCount: Int get() = if (missingMedia.isEmpty()) 0 else shownAssets.count { it.id in missingMedia }
 
     /** The unreadable files themselves: what the preview draws "Media missing" cards for. */
     val unreadableAssets: List<MediaAssetDto> get() = if (missingMedia.isEmpty()) emptyList() else assets.filter { it.id in missingMedia }
