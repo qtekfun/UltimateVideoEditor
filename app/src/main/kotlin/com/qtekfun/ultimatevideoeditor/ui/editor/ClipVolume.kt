@@ -1,6 +1,7 @@
 package com.qtekfun.ultimatevideoeditor.ui.editor
 
 import androidx.compose.foundation.layout.Arrangement
+import com.qtekfun.ultimatevideoeditor.ui.ValueSlider
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -80,7 +80,7 @@ internal fun ClipVolumeMenu(state: EditorState, onIntent: (EditorIntent) -> Unit
                     if (slider <= ClipVolume.SLIDER_MIN) stringResource(R.string.ed_2b_readout_mute) else stringResource(R.string.ed_clipvol_db, ClipVolume.gainOf(slider)),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Slider(
+                ValueSlider(
                     value = slider,
                     onValueChange = { slider = it },
                     onValueChangeFinished = { onIntent(SelectionIntent.SetGroupGain(ClipVolume.gainOf(slider))) },

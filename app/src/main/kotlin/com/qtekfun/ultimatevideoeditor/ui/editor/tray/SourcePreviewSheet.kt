@@ -3,6 +3,8 @@
 package com.qtekfun.ultimatevideoeditor.ui.editor.tray
 
 import com.qtekfun.ultimatevideoeditor.ui.SheetSizing
+import com.qtekfun.ultimatevideoeditor.ui.rememberExpandedSheetState
+import com.qtekfun.ultimatevideoeditor.ui.ValueSlider
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.FlowRow
@@ -28,10 +30,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -75,7 +75,7 @@ internal fun SourcePreviewSheet(
     val item = controller.item ?: return
     ModalBottomSheet(
         onDismissRequest = controller::close,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberExpandedSheetState(),
     ) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp).verticalScroll(rememberScrollState()),
@@ -165,7 +165,7 @@ private fun Transport(controller: SourcePreviewController) {
     val fraction = if (dragging) dragFraction else SourcePreviewMath.fractionOf(controller.positionMs, controller.durationMs)
     val shown = if (dragging) SourcePreviewMath.positionAt(dragFraction, controller.durationMs) else controller.positionMs
     Column {
-        Slider(
+        ValueSlider(
             value = fraction,
             onValueChange = {
                 dragging = true

@@ -105,7 +105,7 @@ cd UltimateVideoEditor
 export JAVA_HOME=/path/to/jdk-21
 export ANDROID_HOME=$HOME/Android/Sdk      # command-line tools installed under $ANDROID_HOME/cmdline-tools/latest
 sdkmanager --licenses
-sdkmanager "platform-tools" "platforms;android-37.0" "ndk;29.0.14206865" "cmake;3.31.6"
+sdkmanager "platform-tools" "platforms;android-37.1" "ndk;29.0.14206865" "cmake;3.31.6"
 ```
 
 On a busy machine use `nice -n 15 ./gradlew ... --max-workers=2`.

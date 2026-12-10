@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -19,11 +22,13 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -56,6 +61,16 @@ internal fun TrayToolbar(modifier: Modifier = Modifier, content: @Composable Row
 /** A compact search field: a magnifier, the text, and a clear button once something is typed. */
 @Composable
 internal fun RowScope.TraySearchField(query: String, onQuery: (String) -> Unit, placeholder: String) {
+    // The query belongs to the editor; the field's own state follows it (the clear button, a restored tray) and reports typing back.
+    val field = rememberTextFieldState(query)
+    val report by rememberUpdatedState(onQuery)
+    val current by rememberUpdatedState(query)
+    LaunchedEffect(field, query) {
+        if (field.text.toString() != query) field.setTextAndPlaceCursorAtEnd(query)
+    }
+    LaunchedEffect(field) {
+        snapshotFlow { field.text.toString() }.collect { if (it != current) report(it) }
+    }
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier
@@ -70,9 +85,8 @@ internal fun RowScope.TraySearchField(query: String, onQuery: (String) -> Unit, 
         Box(Modifier.weight(1f).padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {
             if (query.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1)
             BasicTextField(
-                value = query,
-                onValueChange = onQuery,
-                singleLine = true,
+                state = field,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
                 cursorBrush = SolidColor(colors.primary),
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = placeholder },

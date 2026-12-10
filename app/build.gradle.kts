@@ -77,7 +77,12 @@ androidComponents {
 
 android {
     namespace = "com.qtekfun.ultimatevideoeditor"
-    compileSdk = 37
+    // Compose 1.13 (BOM 2026.11) is built against API 37.1 and refuses an older compileSdk.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
     ndkVersion = "29.0.14206865"
 
     defaultConfig {

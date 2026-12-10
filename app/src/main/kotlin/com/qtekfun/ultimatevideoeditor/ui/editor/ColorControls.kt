@@ -1,6 +1,7 @@
 package com.qtekfun.ultimatevideoeditor.ui.editor
 
 import androidx.compose.foundation.verticalScroll
+import com.qtekfun.ultimatevideoeditor.ui.ValueSlider
 import com.qtekfun.ultimatevideoeditor.ui.text.asString
 import com.qtekfun.ultimatevideoeditor.R
 import androidx.compose.ui.res.stringResource
@@ -19,7 +20,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -276,7 +276,7 @@ private fun ColorWheel(title: String, effect: Effect, first: Int, onIntent: (Edi
             drawCircle(color = Color.White, radius = 7f, center = puck)
         }
         val master = effect.values[first + 3]
-        Slider(
+        ValueSlider(
             value = master.toFloat(),
             onValueChange = { v ->
                 onIntent(EditorIntent.UpdateGrade(current.id, current.values.toMutableList().also { it[first + 3] = v.toDouble() }, current.curves))

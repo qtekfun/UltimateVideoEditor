@@ -3,6 +3,7 @@
 package com.qtekfun.ultimatevideoeditor.ui.editor.proxy
 
 import com.qtekfun.ultimatevideoeditor.ui.rememberListMaxHeight
+import com.qtekfun.ultimatevideoeditor.ui.rememberExpandedSheetState
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.res.pluralStringResource
 import com.qtekfun.ultimatevideoeditor.proxy.ProxyMessages
@@ -32,7 +33,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import com.qtekfun.ultimatevideoeditor.ui.editor.PreviewProxyNote
@@ -122,7 +122,7 @@ fun ProxySuggestionBanner(suggestion: ProxySuggestion, onIntent: (ProxyIntent) -
 fun ProxySheet(state: ProxyUiState, onIntent: (ProxyIntent) -> Unit) {
     ModalBottomSheet(
         onDismissRequest = { onIntent(ProxyIntent.CloseSheet) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberExpandedSheetState(),
     ) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),

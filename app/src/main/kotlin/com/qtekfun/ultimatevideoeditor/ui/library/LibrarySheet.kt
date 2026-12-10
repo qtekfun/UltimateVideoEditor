@@ -3,6 +3,7 @@
 package com.qtekfun.ultimatevideoeditor.ui.library
 
 import com.qtekfun.ultimatevideoeditor.ui.rememberListMaxHeight
+import com.qtekfun.ultimatevideoeditor.ui.rememberExpandedSheetState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.res.pluralStringResource
@@ -40,7 +41,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -115,7 +115,7 @@ private fun LibrarySheet(state: EditorState, onIntent: (EditorIntent) -> Unit) {
     val unusedCount = remember(shown, usage) { Library.unused(shown, usage).size }
     ModalBottomSheet(
         onDismissRequest = { onIntent(LibraryIntent.Close) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberExpandedSheetState(),
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
