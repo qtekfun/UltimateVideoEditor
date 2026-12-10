@@ -90,6 +90,11 @@ void FfmpegDecoder::setTarget(int64_t frame) {
     cv_.notify_all();
 }
 
+void FfmpegDecoder::setParked(bool parked) {
+    parked_.store(parked);
+    setTarget(target_.load());
+}
+
 void FfmpegDecoder::setWindow(int32_t lookBehind, int32_t lookAhead) {
     lookBehind_.store(std::max(0, lookBehind));
     lookAhead_.store(softwareLookAhead(std::max(0, lookAhead), speed_));
@@ -233,6 +238,7 @@ bool FfmpegDecoder::step() {
         reclaimLocked();
         if (ready_.size() >= kMaxReady) return false;
     }
+    if (parked_.load()) return false;  // its clip is not on screen: idle until unparked
 
     const int64_t target = target_.load();
     int64_t lastFrame = 0;

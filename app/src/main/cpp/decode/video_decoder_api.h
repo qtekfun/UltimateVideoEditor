@@ -43,6 +43,9 @@ public:
     // Thread-safe. Moves the playhead and wakes the worker.
     virtual void setTarget(int64_t frame) = 0;
     virtual void setWindow(int32_t lookBehind, int32_t lookAhead) = 0;
+    // Thread-safe. A parked decoder decodes nothing until it is unparked (its clip is not on screen); what it already
+    // handed over stays usable. setTarget() does not unpark it.
+    virtual void setParked(bool parked) = 0;
 
     // Render thread. Calls `fn` for every image waiting. `fn` returns a native fence fd (or -1) that signals
     // when the GPU is done reading the buffer; the buffer is not reused before then. Ownership of the fd

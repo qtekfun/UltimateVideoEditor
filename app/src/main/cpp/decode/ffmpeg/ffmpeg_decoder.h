@@ -36,6 +36,7 @@ public:
     const AssetInfo& info() const override { return info_; }
     void setTarget(int64_t frame) override;
     void setWindow(int32_t lookBehind, int32_t lookAhead) override;
+    void setParked(bool parked) override;
     void drainImages(const std::function<int(int64_t frame, AHardwareBuffer* buffer)>& fn) override;
     void markResolved(int64_t frame) override;
     void shutdown() override;
@@ -75,6 +76,7 @@ private:
     bool stop_ = false;
     bool dirty_ = false;
     std::atomic<int64_t> target_{0};
+    std::atomic<bool> parked_{false};
     std::atomic<int32_t> lookBehind_{30};
     std::atomic<int32_t> lookAhead_{60};
 

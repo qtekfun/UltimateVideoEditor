@@ -194,3 +194,9 @@ target_include_directories(uv_media_read_host_tests PRIVATE ${ENGINE_DIR})
 target_compile_options(uv_media_read_host_tests PRIVATE -Wall -Wextra -Werror)
 target_link_libraries(uv_media_read_host_tests PRIVATE Threads::Threads)
 add_test(NAME uv_media_read_host_tests COMMAND uv_media_read_host_tests)
+
+# How the preview shares its frame cache between the decoders the scene draws (parked decoders get no window).
+add_executable(uv_decode_budget_host_tests decode_budget_host_tests.cpp)
+target_include_directories(uv_decode_budget_host_tests PRIVATE ${ENGINE_DIR})
+target_compile_options(uv_decode_budget_host_tests PRIVATE -Wall -Wextra -Werror)
+add_test(NAME uv_decode_budget_host_tests COMMAND uv_decode_budget_host_tests)

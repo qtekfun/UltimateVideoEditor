@@ -377,8 +377,12 @@ role (`HubTopBar`, `HubCards` with `ContinueCard` and `StorageCard`, `HubList` w
   hardware decoder. `DecoderLimits` reads the device's `maxSupportedInstances` for H.264 and HEVC (capped at 4
   for the preview) and `DecoderPlanner` decides which assets to keep open: the layers under the playhead,
   topmost first, win; least recently shown assets are closed to make room; layers that do not fit are
-  left out of the preview and the user is told. The cache budget is shared equally between open assets
-  and each asset's look-behind/ahead window is sized to its share, so several layers never evict each other.
+  left out of the preview and the user is told. An asset kept open but not in the scene (a clip the playhead has
+  passed) is **parked** (`IVideoDecoder::setParked`): its decoder decodes nothing until the scene draws it again. Left
+  running it chased the frame its clip last showed, which the playing layers kept evicting, and decoded that GOP again every
+  250 ms (with two 4K60 layers, three such decoders took most of the hardware decoder and playback stalled for seconds).
+  The cache budget is shared equally between the assets the scene draws (`render/decode_budget.h`; parked ones get no
+  window) and each one's look-behind/ahead window is sized to its share, so several layers never evict each other.
 
 ### 5.5 Colour
 - Project colour space: `Rec709-SDR` (default) or `Rec2020-HLG` (HDR), chosen in New project and in the

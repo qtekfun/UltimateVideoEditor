@@ -263,6 +263,11 @@ void VideoDecoder::setWindow(int32_t lookBehind, int32_t lookAhead) {
     setTarget(target_.load());
 }
 
+void VideoDecoder::setParked(bool parked) {
+    parked_.store(parked);
+    setTarget(target_.load());  // wakes the worker: a parked one goes idle, an unparked one fills its window
+}
+
 int64_t VideoDecoder::ptsToFrame(int64_t ptsUs) const { return ptsUsToFrame(ptsUs - startPtsUs_, info_.fps); }
 
 void VideoDecoder::drainImages(const std::function<int(int64_t, AHardwareBuffer*)>& fn) {
@@ -594,7 +599,7 @@ void VideoDecoder::pump(int64_t lo, int64_t hi) {
 }
 
 bool VideoDecoder::step(int64_t target) {
-    if (failed_) return true;
+    if (failed_ || parked_.load()) return true;
     int64_t missing = 0;
     if (!findMissing(target, &missing)) return true;
 

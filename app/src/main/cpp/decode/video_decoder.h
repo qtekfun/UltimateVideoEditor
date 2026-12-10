@@ -47,6 +47,7 @@ public:
     // Thread-safe. Moves the playhead and wakes the worker.
     void setTarget(int64_t frame) override;
     void setWindow(int32_t lookBehind, int32_t lookAhead) override;
+    void setParked(bool parked) override;
 
     // Render thread. Calls `fn` for every image waiting in the reader. `fn` returns a native fence
     // fd (or -1) that signals when the GPU is done reading the buffer; the image is released with it,
@@ -104,6 +105,7 @@ private:
     bool stop_ = false;
     bool dirty_ = false;
     std::atomic<int64_t> target_{0};
+    std::atomic<bool> parked_{false};
     std::atomic<int32_t> lookBehind_{30};
     std::atomic<int32_t> lookAhead_{60};
     std::atomic<bool> forceSeek_{false};  // recover(): the next step seeks even if the codec looks positioned
