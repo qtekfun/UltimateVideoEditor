@@ -2310,8 +2310,8 @@
     <string name="g_paste_help">Pastes the copied clips with the earliest one at the playhead. With another clip selected it asks first: Content adds a copy at the playhead, Style applies the copied clip\'s look and sound to the selected clips.</string>
     <string name="g_paste_when">Something has been copied.</string>
     <string name="g_duplicate_name">Duplicate</string>
-    <string name="g_duplicate_help">Pastes a copy right after the last selected clip.</string>
-    <string name="g_duplicate_when">Clips are selected.</string>
+    <string name="g_duplicate_help">Puts a copy of the selected clip right after it (with several selected, after the last one), with the same look, text, effects and animation; the copy is then selected. In the toolbar with one clip selected, and in the selection bar.</string>
+    <string name="g_duplicate_when">A clip is selected.</string>
     <string name="g_paste_attributes_name">Paste attributes</string>
     <string name="g_paste_attributes_help">Copies position, effects, volume and speed of the copied clip onto the selection.</string>
     <string name="g_paste_attributes_when">Clips are selected and something has been copied.</string>
@@ -2559,4 +2559,6 @@
     <string name="g_voice_over_name">Voice-over</string>
     <string name="g_voice_over_help">Records your voice from the microphone while the video plays from the playhead, after a three-second count-in. The take is added on its own audio lane.</string>
     <string name="ed_2a_tool_voice_over">Voice-over</string>
+    <string name="ed_exact_type">Type an exact value for %1$s</string>
+    <string name="ed_exact_not_a_number">Type a number, for example -350 or 12.5</string>
 </resources>

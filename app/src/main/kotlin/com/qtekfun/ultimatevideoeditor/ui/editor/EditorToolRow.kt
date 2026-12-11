@@ -90,6 +90,10 @@ internal fun EditorToolRow(
             ToolbarItem.DELETE -> ToolButton(EditorIcons.Delete, stringResource(R.string.ed_2a_delete_the_base_track_closes), enabled = hasSelection) {
                 onIntent(EditorIntent.RippleDeleteSelected); after()
             }
+            // The same command as the selection bar's: works on one selected clip too, and the copy becomes the selection.
+            ToolbarItem.DUPLICATE -> ToolButton(SelectionIcons.Duplicate, stringResource(R.string.ed_2a_duplicate_the_selected_clips_right), enabled = hasSelection) {
+                onIntent(SelectionIntent.Duplicate); after()
+            }
             ToolbarItem.MARKER -> MarkerMenu(state, onIntent)
             ToolbarItem.FLAG_LIST -> ToolButton(EditorIcons.FlagList, stringResource(R.string.flags_menu_list)) {
                 onIntent(MarkerIntent.OpenList); after()
