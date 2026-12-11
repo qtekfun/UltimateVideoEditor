@@ -16,6 +16,8 @@ and fields added later are optional in the project JSON). The detail behind each
 - **One place for titles.** "Add a title" and "Titles and text templates" are one **Titles** button, which opens the Titles tab:
   a plain title first, then the animated templates and your presets. A customised toolbar keeps a visible Titles button if it
   showed either of the old ones.
+- **Pictures are no longer reported missing by mistake.** A picture opened through a path, or from an app that does not say
+  what kind of file it shares, was read as a video, failed and was shown as a missing file. The file name now decides.
 
 ## 1.8.7
 

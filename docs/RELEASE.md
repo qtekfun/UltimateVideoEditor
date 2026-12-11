@@ -137,6 +137,7 @@ Device regression log (`scripts/qa-smoke.sh`, one line per release):
 |---|---|---|---|
 | 0.3.2 (master 63ecc5c plus the QA runner and PR #134) | 2026-10-07 | Pixel 8, Android 17 | 29 passed, 0 failed, 0 skipped (3 min) |
 | 1.8.7 (release branch, QA build) | 2026-12-11 | Pixel 8, Android 17 | 35 passed, 0 failed, 0 skipped; `check-preview-scenes.sh` 3 of 3 PASS |
+| 1.8.8 (release branch, QA build) | 2026-12-11 | Pixel 8, Android 17 | 36 passed, 0 failed, 0 skipped (two runs: the screen locked after 27, the other 9 with `--only`); manual: pick and move on the preview, Appearance panel follows its clip, Titles tab, lengthened animated title |
 
 | 0.5.13 (signed release, installed over 0.5.11) | 2026-10-17 | OPPO Find X9 Ultra (CPH2841), Android 16 | Manual smoke test, **`qa-smoke.sh` not run** (it needs a suffixed debug build, which is never installed on this phone): new project, import four photos, numbered tray selection and *Add*, lift to V2, drop a two-photo group into a cut of V1 (indicator, result, one-step undo), flags with name / note / colour, flag list tick / filter / share dialog, flag popup layout. No crash or ANR in the log. |
 
