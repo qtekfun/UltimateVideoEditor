@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.contentDescription
@@ -565,17 +566,25 @@ internal fun InspectorSlider(
 /** A field for one exact value; OK stays off until the text is a number ([ExactValue.parse]). */
 @Composable
 private fun ExactValueDialog(label: String, current: Double, onDismiss: () -> Unit, onDone: (Double) -> Unit) {
-    var text by remember { mutableStateOf(ExactValue.format(current)) }
+    // The current value comes selected, so typing replaces it; the field takes the focus so the keyboard opens at once.
+    var field by remember {
+        val start = ExactValue.format(current)
+        mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(start, androidx.compose.ui.text.TextRange(0, start.length)))
+    }
+    val text = field.text
     val parsed = ExactValue.parse(text)
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(Unit) { focus.requestFocus() }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(label) },
         text = {
             OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
+                value = field,
+                onValueChange = { field = it },
                 singleLine = true,
                 isError = parsed == null,
+                modifier = Modifier.focusRequester(focus),
                 supportingText = if (parsed == null) ({ Text(stringResource(R.string.ed_exact_not_a_number)) }) else null,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                     keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
