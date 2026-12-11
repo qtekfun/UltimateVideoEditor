@@ -263,6 +263,17 @@ private:
 
     std::atomic<int64_t> framesDrawn_{0};
     std::atomic<int64_t> stalls_{0};
+    std::atomic<int64_t> lateDraws_{0};  // layers drawn with a stand-in or late picture instead of their exact frame
+    std::atomic<int64_t> recovers_{0};   // decoders re-seeked by the watchdog
+
+    // Preview watchdog (render thread only), like the export's: a layer that has shown no exact frame for too long
+    // gets its decoder re-seeked. The clock is not restarted by a moving playhead, only by an exact frame.
+    struct LayerWait {
+        std::chrono::steady_clock::time_point since;
+        std::chrono::steady_clock::time_point lastRecover;
+    };
+    std::map<uint32_t, LayerWait> waits_;
+    void watchLayer(uint32_t asset, int64_t wanted, bool resolved, const std::shared_ptr<decode::IVideoDecoder>& decoder);
 
     // Declared last so it is destroyed first (thread joins before members above go away).
     std::unique_ptr<RenderThread> thread_;

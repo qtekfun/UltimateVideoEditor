@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import com.qtekfun.ultimatevideoeditor.data.MediaImportException
 import com.qtekfun.ultimatevideoeditor.data.openMediaFd
@@ -21,6 +22,7 @@ import com.qtekfun.ultimatevideoeditor.engine.preview.DecoderPlanner
 import com.qtekfun.ultimatevideoeditor.engine.preview.LayerPlacement
 import com.qtekfun.ultimatevideoeditor.engine.preview.MemoryProfile
 import com.qtekfun.ultimatevideoeditor.engine.preview.MemoryProfiles
+import com.qtekfun.ultimatevideoeditor.engine.preview.OpenRetry
 import com.qtekfun.ultimatevideoeditor.engine.preview.Pressure
 import com.qtekfun.ultimatevideoeditor.proxy.ProxyManager
 import com.qtekfun.ultimatevideoeditor.engine.preview.PreviewEngine
@@ -170,7 +172,9 @@ class EditorPreview(
     /** The file each open asset was opened from: a proxy switched on or off, or finished, reopens the asset. */
     private val openUris = HashMap<Int, String>()
     private val opening = HashSet<Int>()
-    private val failed = HashSet<Int>()
+    // Assets that failed to open are tried again after a growing wait (a passing cause must not hide the clip for the session).
+    private val openRetry = OpenRetry()
+    private val retryOpen = Runnable { if (!following) latest?.let(::show) }
     private var latest: PreviewScene? = null
     private val anchor = PreviewAnchor(DRIFT_THRESHOLD_FRAMES)
 
@@ -304,7 +308,8 @@ class EditorPreview(
     private fun prepare(engine: PreviewEngine, scene: PreviewScene): List<Ready> {
         latest = scene
         val media = scene.layers.filter { it.title == null && it.still == null }
-        val neededTopFirst = media.asReversed().map { it.assetKey }.filter { it !in failed }
+        val now = SystemClock.uptimeMillis()
+        val neededTopFirst = media.asReversed().map { it.assetKey }.filter { openRetry.mayOpen(it, now) }
         val plan = if (decodersSuspended) DecoderPlanner.released(open.toList()) else DecoderPlanner.plan(maxDecoders, neededTopFirst, open.toList())
 
         for (key in plan.toClose) {
@@ -507,13 +512,17 @@ class EditorPreview(
                     // which re-sends the scene with the original.
                     onProxyFailed(proxyOf)
                 } else {
-                    failed += key
-                    onError(error)
+                    if (openRetry.failed(key, SystemClock.uptimeMillis())) onError(error)
+                    openRetry.nextRetryInMs(SystemClock.uptimeMillis())?.let { wait ->
+                        main.removeCallbacks(retryOpen)
+                        main.postDelayed(retryOpen, wait)
+                    }
                 }
                 if (!following) latest?.let(::show)  // lower layers may now be shown without it
                 return@launch
             }
             open += key
+            openRetry.opened(key)
             softwareInfo?.let { onSoftwareDecoding(it.proxyAdvised) }
             openUris[key] = request.uri
             // The playhead may have moved while the asset was opening. While following, the next
@@ -526,6 +535,7 @@ class EditorPreview(
         context.applicationContext.unregisterComponentCallbacks(trimCallbacks)
         main.removeCallbacks(restoreBudget)
         main.removeCallbacks(pressureCheck)
+        main.removeCallbacks(retryOpen)
         engine?.close()
     }
 

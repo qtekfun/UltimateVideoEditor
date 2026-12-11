@@ -73,6 +73,13 @@ public:
         return evicted;
     }
 
+    // Calls `fn(key)` for every entry without changing the recency order.
+    template <typename Fn>
+    void forEachKey(Fn fn) const {
+        std::lock_guard<std::mutex> lock(mu_);
+        for (const Entry& e : order_) fn(e.key);
+    }
+
     // Removes every entry whose key satisfies `pred`; returns the removed values.
     template <typename Pred>
     std::vector<V> eraseIf(Pred pred) {

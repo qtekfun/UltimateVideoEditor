@@ -383,6 +383,17 @@ role (`HubTopBar`, `HubCards` with `ContinueCard` and `StorageCard`, `HubList` w
   250 ms (with two 4K60 layers, three such decoders took most of the hardware decoder and playback stalled for seconds).
   The cache budget is shared equally between the assets the scene draws (`render/decode_budget.h`; parked ones get no
   window) and each one's look-behind/ahead window is sized to its share, so several layers never evict each other.
+- **Which picture a layer shows** (`decode/frame_choice.h`, host-tested). The exact frame when it is cached. Otherwise:
+  a frame the stream never produces (`IVideoDecoder::isUnavailable`: a gap in variable frame rate video, past the end)
+  shows the nearest earlier cached frame, else the nearest later one; while playing, a late frame repeats the newest
+  cached frame at most 4 frames before it (after it, for a reversed clip); paused or scrubbing, the nearest cached frame
+  within 60 frames shows until the exact one lands. The draw signature records the frame shown, so the exact one redraws.
+  The scene is drawn when every layer has a picture; a layer with none yet keeps what is on screen. Before, one missing
+  frame froze every layer, or left the preview black.
+- **Watchdog.** A layer that shows no exact frame for 1 s while playing (3 s paused) has its decoder re-seeked
+  (`IVideoDecoder::recover`, as the export does), at most once per that interval; only an exact frame resets the clock,
+  so a moving playhead cannot hide a stalled decoder. Logged as `preview watchdog:`.
+- A clip whose file fails to open is tried again after 2 s, then 4, 8… up to 60 s (`OpenRetry`); the error is shown once.
 
 ### 5.5 Colour
 - Project colour space: `Rec709-SDR` (default) or `Rec2020-HLG` (HDR), chosen in New project and in the

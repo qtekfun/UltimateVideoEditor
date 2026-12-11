@@ -200,3 +200,9 @@ add_executable(uv_decode_budget_host_tests decode_budget_host_tests.cpp)
 target_include_directories(uv_decode_budget_host_tests PRIVATE ${ENGINE_DIR})
 target_compile_options(uv_decode_budget_host_tests PRIVATE -Wall -Wextra -Werror)
 add_test(NAME uv_decode_budget_host_tests COMMAND uv_decode_budget_host_tests)
+
+# Which picture the preview shows for a layer whose exact frame is missing (stand-in, late, nothing yet).
+add_executable(uv_frame_choice_host_tests frame_choice_host_tests.cpp)
+target_include_directories(uv_frame_choice_host_tests PRIVATE ${ENGINE_DIR})
+target_compile_options(uv_frame_choice_host_tests PRIVATE -Wall -Wextra -Werror)
+add_test(NAME uv_frame_choice_host_tests COMMAND uv_frame_choice_host_tests)
