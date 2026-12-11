@@ -342,7 +342,9 @@ role (`HubTopBar`, `HubCards` with `ContinueCard` and `StorageCard`, `HubList` w
   that finished opening), or (b) the heard frame differs from where the native clock should be by more than
   `DRIFT_THRESHOLD_FRAMES` (2 frames; `PreviewAnchor`, JVM-tested). Where no clip is under the playhead (a gap
   or the end) the native clock is paused and the last frame stays up. `setScene` (paused, scrubbing, editing)
-  stops native playback. **Taking control of the transport.** While playing, these stop playback (view model `pausePlayback`, output
+  stops native playback; paused with no clip under the playhead the preview shows the empty scene, which clears the picture to
+  black as the export and "save frame" do there (`ui/editor/PreviewStill.kt` `previewStep`, `render/empty_scene.h`), so a still
+  preview never shows a clip that is not at that place. Only the moment playback stops in a gap or at the end keeps its last frame. **Taking control of the transport.** While playing, these stop playback (view model `pausePlayback`, output
   paused, `setScene` at the playhead the user sees): dragging the playhead or the ruler, a sideways swipe or fling on the
   timeline content (`ScrubGate`, then `EditorIntent.ScrubStarted`; it seeks the output to the displayed playhead, never to the
   audio clock), Previous / Next clip boundary, Go to start / end and the one-frame steps (`jumpTo`, `stepFrames`; a step stays

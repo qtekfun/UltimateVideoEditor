@@ -203,6 +203,8 @@ private:
     // Render-thread-only below.
     void drain(uint32_t assetId);
     // `presentNs` (CLOCK_MONOTONIC) asks the compositor to show the frame at that time; 0 = asap.
+    // Nothing under the playhead while paused: black, like the export (render/empty_scene.h).
+    void clearToBlack();
     void maybeDraw(bool force, int64_t presentNs = 0);
     // Installs `layers` as the scene and points each decoder at its frame. Returns false if none remain.
     bool applyScene(int canvasW, int canvasH, std::vector<SceneLayer> layers);

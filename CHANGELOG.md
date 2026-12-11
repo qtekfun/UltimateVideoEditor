@@ -5,6 +5,9 @@ and fields added later are optional in the project JSON). The detail behind each
 
 ## Unreleased
 
+- **The paused preview no longer shows what is not there.** Where no clip is under the playhead (a gap, or past the end after an
+  undo shortened the project) the paused preview kept the last picture, such as a title already removed; it is now black, as in the
+  export.
 - **Titles are clips like any other.** There are only visual (V) and audio (A) lanes now: titles, captions, stickers, photos and
   videos share the V lanes, many per lane, and the lane order alone decides what is drawn on top, so a lane of titles can be moved
   below a lane of video and a title can be dragged to any V lane. A new title or sticker goes to a free spot (the selected lane, or the

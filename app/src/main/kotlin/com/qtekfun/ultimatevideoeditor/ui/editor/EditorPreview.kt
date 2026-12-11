@@ -249,6 +249,8 @@ class EditorPreview(
         anchor.reset()
         val ready = prepare(engine, scene)
         publishPlaced(ready)
+        // Layers still opening: keep the picture until they can be drawn. An empty scene clears to black (previewStep).
+        if (ready.isEmpty() && scene.layers.isNotEmpty()) return
         engine.setScene(
             scene.canvasWidth,
             scene.canvasHeight,
@@ -313,6 +315,9 @@ class EditorPreview(
             }
         }
     }
+
+    /** True between [follow] and the next [show] or [stopFollowing]. */
+    val isFollowing: Boolean get() = following
 
     /** Stops the native clock after [follow] without touching what is on screen. */
     fun stopFollowing() {

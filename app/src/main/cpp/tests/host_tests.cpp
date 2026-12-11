@@ -23,6 +23,7 @@
 #include "timeline_view/wave_columns.h"
 #include "timeline_view/timeline_snapshot.h"
 #include "timeline_view/viewport.h"
+#include "render/empty_scene.h"
 
 using namespace uv;
 
@@ -528,6 +529,14 @@ static void testSnapshotLabels() {
     auto v6 = makeSnapshot(1, {clip(1, 0, 0, 100)}, {}, {}, 6);
     CHECK(timeline::parseSnapshot(v6.b.data(), v6.b.size(), &s) == core::Status::Ok);
     CHECK(s.labels.empty() && s.labelOf(1) == nullptr);
+}
+
+// Regression: after an undo shortened the project, the paused preview past the new end kept showing a title that no longer
+// existed. A still frame with nothing under the playhead is black, as in the export; only playback keeps its last frame over a gap.
+static void testEmptySceneIsBlackWhenStill() {
+    using uv::render::EmptySceneAction;
+    CHECK(uv::render::emptySceneAction(false) == EmptySceneAction::Clear);
+    CHECK(uv::render::emptySceneAction(true) == EmptySceneAction::KeepLastFrame);
 }
 
 static void testClipKinds() {
@@ -1860,6 +1869,7 @@ int main() {
     testSnapshotMarkers();
     testSnapshotLabels();
     testClipKinds();
+    testEmptySceneIsBlackWhenStill();
     testLabelHashAndUtf8();
     testShelfPackerAndLabelTable();
     testLabelLruBudget();
