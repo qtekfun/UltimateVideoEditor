@@ -3,6 +3,16 @@
 Format: newest first. `1.0.x` releases only fix bugs; `1.x.0` releases add features and never break saved projects (older files load,
 and fields added later are optional in the project JSON). The detail behind each decision is in `DECISIONS.md`.
 
+## 1.8.7
+
+- **No more black or frozen preview with phone video.** Videos recorded at a variable frame rate have frames missing from the
+  stream. The preview waited for those frames: the picture froze, every other layer froze with it, and the preview could stay
+  black. Now a missing or late frame shows the nearest picture already decoded, and the exact one replaces it when it arrives. A
+  decoder that stops delivering is restarted after a second. A clip whose file failed to open is tried again instead of staying
+  hidden until the editor is reopened.
+- **Thumbnails of HEVC clips on Pixel phones.** The timeline filmstrip of some HEVC videos stayed empty with a "No filmstrip"
+  message on a Pixel 8. It shows now.
+
 ## 1.8.6
 
 - **Up-to-date building blocks.** The app is built with Kotlin 2.5, Compose BOM 2026.11.01 (Material 3 1.5), Android Gradle
