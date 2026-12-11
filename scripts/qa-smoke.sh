@@ -156,6 +156,12 @@ need_files() {
         adb_ shell "run-as $pkg sh -c 'mkdir -p files/projects/$id && cat $dev/$id.json > files/projects/$id/project.json'" > /dev/null 2>&1 \
             || adb_ shell "cat $dev/$id.json | run-as $pkg sh -c 'mkdir -p files/projects/$id && cat > files/projects/$id/project.json'"
     done
+    # A fresh QA install shows the first-run tips over the Projects screen, which hid the overflow menu and the project list from
+    # every UI check (Pixel 8, 1.8.6). Mark them seen, as tapping Skip does; the app reads it at start.
+    if ! adb_ shell "run-as $pkg cat shared_prefs/onboarding.xml" 2>/dev/null | grep -q 'name="tipsSeen" value="true"'; then
+        adb_ shell am force-stop "$pkg"
+        adb_ shell "run-as $pkg sh -c 'mkdir -p shared_prefs && echo \"<?xml version=\\\"1.0\\\" encoding=\\\"utf-8\\\" standalone=\\\"yes\\\" ?><map><boolean name=\\\"tipsSeen\\\" value=\\\"true\\\" /></map>\" > shared_prefs/onboarding.xml'"
+    fi
 }
 say "device: $model, Android $(adb_ shell getprop ro.build.version.release | tr -d '\r') (API $sdk), package $pkg $installed, runner $(date +%H:%M:%S)"
 
@@ -551,7 +557,10 @@ check_save_frame_ui() {
     in_front || { record UI-FRAME D2 "$what" SKIP "focus left the app"; return 0; }
     local folder=/sdcard/Pictures/ultimateVE before after new
     before="$(adb_ shell ls "$folder" 2>/dev/null | tr -d '\r')"
-    ui_tap_text "Save frame as image" || { record UI-FRAME D2 "$what" FAIL "no Save frame button in the editor"; return 0; }
+    # The button lives in the transport's More actions menu (its label starts with "Save frame as image").
+    ui_tap_text "More actions" || { record UI-FRAME D2 "$what" FAIL "no More actions menu in the editor"; return 0; }
+    sleep 1
+    ui_tap_text "Save frame as image" || { record UI-FRAME D2 "$what" FAIL "no Save frame entry in More actions"; return 0; }
     sleep 6
     after="$(adb_ shell ls "$folder" 2>/dev/null | tr -d '\r')"
     new="$(comm -13 <(echo "$before" | sort) <(echo "$after" | sort) | grep -i '^QA' | head -1)"
@@ -590,8 +599,17 @@ import json, sys
 p = json.load(sys.stdin)
 print(" ".join("%s:%d" % (c["id"], c["timelineStartFrame"]) for t in p["tracks"] for c in t["clips"]))'
 }
+# Lane centres above the bottom of the timeline canvas, in dp: the lanes sit on the bottom (an empty audio lane, the base, the
+# overlay). Measured on a Pixel 8 with 1.8.6 (canvas [0,1181][1080,2211] at 420 dpi: overlay centre 1675, base 1855); the empty
+# audio lane grew taller since the first values (104 and 170 dp), so every drag landed below its clip.
+OVERLAY_LANE_DP=204
+# During a drag from the tray (tray at half height) a "new lane" row is added on top for the whole drag and pushes every lane
+# down by one; the lowest lanes are then partly below the canvas. Measured on the same Pixel 8 mid-drag: base centre 30 dp and
+# overlay centre 96 dp above the canvas bottom (the earlier values put the drop in the new-lane row: a new track, not an insert).
+TRAY_BASE_LANE_DP=30
+TRAY_OVERLAY_LANE_DP=96
 # Geometry of the editor on a phone with the tray collapsed, from the timeline canvas (the lower SurfaceView): the overlay
-# lane's clip c3 (frames 60-90) is at 40 % of the width and 170 dp above the canvas bottom. Sets tl_l tl_t tl_r tl_b cx cy.
+# lane's clip c3 (frames 60-90) is at 40 % of the width and OVERLAY_LANE_DP above the canvas bottom. Sets tl_l tl_t tl_r tl_b cx cy.
 drag_geometry() {
     local b density
     b="$(ui_dump | grep -o 'class="android.view.SurfaceView"[^>]*bounds="[^"]*"' | grep -o 'bounds="[^"]*"' | tail -1 | tr -dc '0-9,[]' | tr '][' ',,' | tr -s ',' | sed 's/^,//; s/,$//')"
@@ -599,7 +617,7 @@ drag_geometry() {
     IFS=, read -r tl_l tl_t tl_r tl_b <<< "$b"
     density="$(adb_ shell wm density | grep -o '[0-9]*$' | tail -1)"
     cx=$((tl_l + (tl_r - tl_l) * 40 / 100))
-    cy=$((tl_b - 170 * density / 160))
+    cy=$((tl_b - OVERLAY_LANE_DP * density / 160))
 }
 
 check_drag_clip() {
@@ -634,9 +652,6 @@ check_drag_clip() {
 }
 
 # ---- UI-DRAG-TRAY ---------------------------------------------------------------------------------------------------------------
-# Lane centres above the bottom of the timeline canvas, in dp: the lanes sit on the bottom (an empty audio lane, the base, the overlay).
-BASE_LANE_DP=104
-OVERLAY_LANE_DP=170
 # "<lane>:<clip>:<asset>@<start>+<length>" of every clip of the QA drag project the editor saved.
 tray_state() {
     adb_ shell "run-as $pkg cat files/projects/qadrag/project.json" 2> /dev/null | python3 -c '
@@ -675,8 +690,8 @@ check_drag_tray() {
         *) record UI-DRAG-TRAY D9 "$what" FAIL "no tile for the unused asset hevc_aac_30.mp4 in the tray"; return 0 ;;
     esac
     if ! in_front; then record UI-DRAG-TRAY D9 "$what" SKIP "focus left the app"; return 0; fi
-    base_y=$((tl_b - BASE_LANE_DP * density / 160))
-    over_y=$((tl_b - OVERLAY_LANE_DP * density / 160))
+    base_y=$((tl_b - TRAY_BASE_LANE_DP * density / 160))
+    over_y=$((tl_b - TRAY_OVERLAY_LANE_DP * density / 160))
     # 1. Hold the tile 0.5 s, glide to the cut between the second and third base clip (frame 120), release: an insert.
     touch "$tile_x" "$tile_y" "$(tray_x 120)" "$base_y" 500 900 || true
     sleep 4

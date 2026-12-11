@@ -765,7 +765,24 @@ static void testServiceHoldsWhilePlaying() {
     CHECK(counts.opened.load() == 2);
 }
 
+// How much of a decoder buffer converting the visible picture reads. The defect: a Pixel 8 decodes a 640x360 HEVC file
+// into a 350720 byte buffer (stride 640, slice height 368, the chroma plane cut to the 180 visible rows); the check asked
+// for whole padded planes (353280 bytes) and every thumbnail of the file failed with CODEC_ERROR.
+void testYuvBytesNeeded() {
+    CHECK(yuvBytesNeeded(YuvLayout::SemiPlanar, 640, 368, 639, 359) == size_t{350720});
+    CHECK(yuvBytesNeeded(YuvLayout::SemiPlanar, 640, 368, 639, 359) <= size_t{640} * 368 * 3 / 2);
+    // An unpadded frame needs exactly its planes.
+    CHECK(yuvBytesNeeded(YuvLayout::SemiPlanar, 64, 36, 63, 35) == size_t{64} * 36 * 3 / 2);
+    CHECK(yuvBytesNeeded(YuvLayout::Planar, 64, 36, 63, 35) == size_t{64} * 36 * 3 / 2);
+    CHECK(yuvBytesNeeded(YuvLayout::P010, 128, 36, 63, 35) == size_t{128} * 36 * 3 / 2);
+    // The last chroma row only needs the visible width; padding columns past it are not required.
+    CHECK(yuvBytesNeeded(YuvLayout::SemiPlanar, 80, 36, 63, 35) == size_t{80} * 36 + 80 * 17 + 64);
+    // Planar: the V plane starts after a whole padded U plane.
+    CHECK(yuvBytesNeeded(YuvLayout::Planar, 80, 40, 63, 35) == size_t{80} * 40 + 40 * 20 + 40 * 17 + 32);
+}
+
 int main() {
+    testYuvBytesNeeded();
     testOpenFailurePolicy();
     testGrid();
     testPlanCells();
