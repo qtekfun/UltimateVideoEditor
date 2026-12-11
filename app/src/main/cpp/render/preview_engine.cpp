@@ -6,9 +6,11 @@
 #include <chrono>
 #include <cmath>
 #include <future>
+#include <set>
 #include <unordered_set>
 #include <vector>
 
+#include "decode/frame_choice.h"
 #include "decode/log.h"
 #include "render/decode_budget.h"
 #include "render/layout_math.h"
@@ -669,8 +671,8 @@ void PreviewEngine::drain(uint32_t assetId) {
 void PreviewEngine::maybeDraw(bool force, int64_t presentNs) {
     if (!egl_ || !egl_->hasWindow() || scene_.empty()) return;
 
-    // Every layer's frame must be cached before anything is drawn, or a scrub would flash a
-    // half-updated composite. The frames are held by shared_ptr, so they outlive the draw call.
+    // Every layer needs a picture before anything is drawn: its exact frame, or a nearby one while that is late or
+    // missing from the stream. The frames are held by shared_ptr, so they outlive the draw call.
     std::vector<std::shared_ptr<GpuFrame>> frames;
     std::vector<std::shared_ptr<GpuFrame>> extra;  // neighbouring frames of smooth slow motion and repair effects
     std::vector<LayerDraw> layers;
@@ -678,6 +680,12 @@ void PreviewEngine::maybeDraw(bool force, int64_t presentNs) {
     frames.reserve(scene_.size());
     layers.reserve(scene_.size());
     signature.reserve(scene_.size());
+    bool missing = false;  // a layer has no picture at all yet: keep what is on screen
+    for (auto it = waits_.begin(); it != waits_.end();) {
+        const bool inScene = std::any_of(scene_.begin(), scene_.end(),
+                                         [&](const SceneLayer& l) { return l.title == 0 && l.asset == it->first; });
+        it = inScene ? std::next(it) : waits_.erase(it);
+    }
     {
         std::lock_guard<std::mutex> lock(assetMu_);
         for (const SceneLayer& layer : scene_) {
@@ -694,10 +702,31 @@ void PreviewEngine::maybeDraw(bool force, int64_t presentNs) {
             }
             auto asset = assets_.find(layer.asset);
             if (asset == assets_.end()) continue;  // closed meanwhile; closeAsset() prunes the scene
+            // The exact frame, or the nearest picture we have while it is late or when the stream lacks it
+            // (decode/frame_choice.h); the signature records the frame shown, so the exact one redraws when it lands.
+            const std::shared_ptr<decode::IVideoDecoder>& decoder = asset->second.decoder;
             std::shared_ptr<GpuFrame> frame;
-            if (!cache_.get(FrameKey{layer.asset, layer.frame}, &frame)) {
-                if (playing_) stalls_.fetch_add(1);
-                return;
+            int64_t shown = layer.frame;
+            bool resolved = cache_.get(FrameKey{layer.asset, layer.frame}, &frame);
+            if (!resolved) {
+                std::set<int64_t> cachedFrames;
+                cache_.forEachKey([&](const FrameKey& k) {
+                    if (k.asset == layer.asset) cachedFrames.insert(k.frame);
+                });
+                const decode::FrameChoice choice = decode::chooseFrame(cachedFrames, layer.frame, decoder->isUnavailable(layer.frame),
+                                                                       playing_, asset->second.reverse);
+                resolved = choice.kind == decode::FrameChoice::Kind::StandIn;  // nothing better will come
+                if (choice.kind != decode::FrameChoice::Kind::Nothing && cache_.get(FrameKey{layer.asset, choice.frame}, &frame)) {
+                    shown = choice.frame;
+                    lateDraws_.fetch_add(1);
+                } else {
+                    frame.reset();
+                }
+            }
+            watchLayer(layer.asset, layer.frame, resolved, decoder);
+            if (!frame) {
+                missing = true;
+                continue;
             }
             frames.push_back(frame);
             // A clip's colour override replaces what the file says; the mode then follows the output space.
@@ -707,13 +736,13 @@ void PreviewEngine::maybeDraw(bool force, int64_t presentNs) {
             LayerDraw draw{frame.get(), mode, asset->second.turns, layer.transform};
             draw.level = layer.level;
             draw.fx = layer.fx;
-            stab::resolveStabilisation(&draw.fx, layer.frame);  // the stabiliser's correction for this source frame
+            stab::resolveStabilisation(&draw.fx, shown);  // the stabiliser's correction for this source frame
             // Smooth slow motion and the repair effects read neighbouring source frames when they are decoded
             // (they are optional: a missing one just means the effect works with what it has).
             uint8_t neighbours = 0;
             if (layer.mix != 0.0f) {
                 std::shared_ptr<GpuFrame> other;
-                if (cache_.get(FrameKey{layer.asset, layer.frame + (layer.mix > 0.0f ? 1 : -1)}, &other)) {
+                if (cache_.get(FrameKey{layer.asset, shown + (layer.mix > 0.0f ? 1 : -1)}, &other)) {
                     draw.blendWith = other.get();
                     draw.blendMix = std::fabs(layer.mix);
                     neighbours |= 1;
@@ -723,7 +752,7 @@ void PreviewEngine::maybeDraw(bool force, int64_t presentNs) {
             const core::NeighbourNeeds needs = core::neighbourNeeds(layer.fx);
             if (needs.prev) {
                 std::shared_ptr<GpuFrame> other;
-                if (cache_.get(FrameKey{layer.asset, layer.frame - 1}, &other)) {
+                if (cache_.get(FrameKey{layer.asset, shown - 1}, &other)) {
                     draw.prev = other.get();
                     neighbours |= 2;
                     extra.push_back(std::move(other));
@@ -731,15 +760,19 @@ void PreviewEngine::maybeDraw(bool force, int64_t presentNs) {
             }
             if (needs.next) {
                 std::shared_ptr<GpuFrame> other;
-                if (cache_.get(FrameKey{layer.asset, layer.frame + 1}, &other)) {
+                if (cache_.get(FrameKey{layer.asset, shown + 1}, &other)) {
                     draw.next = other.get();
                     neighbours |= 4;
                     extra.push_back(std::move(other));
                 }
             }
             layers.push_back(std::move(draw));
-            signature.push_back(DrawnLayer{layer.asset, layer.frame, layer.transform, 0, layer.fx, layer.source, layer.mix, layer.level, neighbours});
+            signature.push_back(DrawnLayer{layer.asset, shown, layer.transform, 0, layer.fx, layer.source, layer.mix, layer.level, neighbours});
         }
+    }
+    if (missing) {
+        if (playing_) stalls_.fetch_add(1);
+        return;
     }
     if (layers.empty()) return;
     const uint64_t stabRevision = stab::StabRegistry::instance().revision();
@@ -815,14 +848,47 @@ void PreviewEngine::maybeDraw(bool force, int64_t presentNs) {
     framesDrawn_.fetch_add(1);
 }
 
+namespace {
+// How long a layer may go without its exact frame before its decoder is re-seeked (the export waits 3 s).
+constexpr auto kPlayingRecoverAfter = std::chrono::milliseconds(1000);
+constexpr auto kPausedRecoverAfter = std::chrono::milliseconds(3000);
+}  // namespace
+
+void PreviewEngine::watchLayer(uint32_t asset, int64_t wanted, bool resolved, const std::shared_ptr<decode::IVideoDecoder>& decoder) {
+    if (resolved) {
+        waits_.erase(asset);
+        return;
+    }
+    const auto now = Clock::now();
+    const Clock::duration after = playing_ ? Clock::duration(kPlayingRecoverAfter) : Clock::duration(kPausedRecoverAfter);
+    const auto recheck = [this] {
+        if (egl_ && egl_->hasWindow()) maybeDraw(false);
+    };
+    auto [it, inserted] = waits_.try_emplace(asset, LayerWait{now, Clock::time_point{}});
+    if (inserted) {
+        thread_->postAt(recheck, now + after + std::chrono::milliseconds(50));
+        return;
+    }
+    if (now - it->second.since >= after && now - it->second.lastRecover >= after) {
+        it->second.lastRecover = now;
+        recovers_.fetch_add(1);
+        UV_LOGW("preview watchdog: asset %u has shown no exact frame for %lld ms, re-seeking to %lld", asset,
+                static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(now - it->second.since).count()),
+                static_cast<long long>(wanted));
+        decoder->recover(wanted);
+        thread_->postAt(recheck, now + after + std::chrono::milliseconds(50));
+    }
+}
+
 void PreviewEngine::logStageTimes() {
     const auto now = Clock::now();
     if (times_.lastLog.time_since_epoch().count() == 0) times_.lastLog = now;
     if (now - times_.lastLog < std::chrono::seconds(1)) return;
     const auto ms = [](int64_t ns, int64_t n) { return n > 0 ? static_cast<double>(ns) / 1e6 / static_cast<double>(n) : 0.0; };
-    UV_LOGI("stage ms/frame: blit %.2f (%lld) draw %.2f swap %.2f (%lld draws) stalls %lld", ms(times_.blitNs, times_.blits),
-            static_cast<long long>(times_.blits), ms(times_.drawNs, times_.draws), ms(times_.swapNs, times_.draws),
-            static_cast<long long>(times_.draws), static_cast<long long>(stalls_.load()));
+    UV_LOGI("stage ms/frame: blit %.2f (%lld) draw %.2f swap %.2f (%lld draws) stalls %lld late %lld recovers %lld",
+            ms(times_.blitNs, times_.blits), static_cast<long long>(times_.blits), ms(times_.drawNs, times_.draws),
+            ms(times_.swapNs, times_.draws), static_cast<long long>(times_.draws), static_cast<long long>(stalls_.load()),
+            static_cast<long long>(lateDraws_.load()), static_cast<long long>(recovers_.load()));
     times_ = StageTimes{};
     times_.lastLog = now;
 }
