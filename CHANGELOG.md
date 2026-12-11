@@ -3,8 +3,12 @@
 Format: newest first. `1.0.x` releases only fix bugs; `1.x.0` releases add features and never break saved projects (older files load,
 and fields added later are optional in the project JSON). The detail behind each decision is in `DECISIONS.md`.
 
-## Unreleased
+## 1.8.9
 
+- **Duplicate with one tap.** A **Duplicate** button in the toolbar copies the selected clip, with its look, animation and keyframes,
+  right after itself and selects the copy: change the text of a duplicated title and the style stays. No multi-select needed.
+- **Type an exact value.** Tap the number next to the Position, Scale, Rotation or Opacity slider and type the value (a comma or a
+  point for decimals); it is one undo step.
 - **The paused preview no longer shows what is not there.** Where no clip is under the playhead (a gap, or past the end after an
   undo shortened the project) the paused preview kept the last picture, such as a title already removed; it is now black, as in the
   export.
