@@ -107,11 +107,10 @@ internal fun PreviewSyncEffect(
         ) { viewModel.assetKey(it).toInt() }
         val scene = PreviewScene(s.canvasWidth, s.canvasHeight, layers)
         previewProxyNote.value = previewProxyNote(layers, s.assets)
-        when {
-            s.isPlaying -> preview.follow(scene, s.playhead.value, s.fps)
-            layers.isNotEmpty() -> preview.show(scene)
-            // In a gap, or at the end after playing, the preview keeps its last frame.
-            else -> preview.stopFollowing()
+        when (previewStep(s.isPlaying, layers.isNotEmpty(), preview.isFollowing)) {
+            PreviewStep.FOLLOW -> preview.follow(scene, s.playhead.value, s.fps)
+            PreviewStep.SHOW -> preview.show(scene)
+            PreviewStep.KEEP_LAST_FRAME -> preview.stopFollowing()
         }
     }
 }
