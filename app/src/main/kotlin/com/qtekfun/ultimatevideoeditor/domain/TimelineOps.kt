@@ -505,8 +505,7 @@ object TimelineOps {
         if (clip.retimedFrames != null && clip.retimedFrames == clip.sourceSpan) return failure(EditError.InvalidClip("a clip that is as long as its range is not retimed"))
         SpeedRamps.problem(clip.speedRamp, clip.durationFrames)?.let { return failure(EditError.InvalidClip(it)) }
         clip.fx.problem()?.let { return failure(EditError.InvalidClip(it)) }
-        if (track.type == TrackType.TITLE && clip.title == null) return failure(EditError.InvalidClip("a title track only holds titles"))
-        if (track.type != TrackType.TITLE && clip.title != null) return failure(EditError.InvalidClip("titles belong on a title track"))
+        if (track.type != TrackType.VIDEO && clip.title != null) return failure(EditError.InvalidClip("titles belong on a video track"))
         clip.title?.problem()?.let { return failure(EditError.InvalidClip(it)) }
         if (clip.still != null && (track.type != TrackType.VIDEO || clip.assetId == null || clip.title != null)) {
             return failure(EditError.InvalidClip("a photo or sticker belongs on a video track"))

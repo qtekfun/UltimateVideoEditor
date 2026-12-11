@@ -135,7 +135,7 @@ fun CaptionEntrance.keyframes(base: ClipTransform, durationFrames: Long): List<K
 
 /** How many generated captions are on the timeline. */
 fun com.qtekfun.ultimatevideoeditor.domain.Timeline.captionCount(): Int =
-    tracks.filter { it.type == com.qtekfun.ultimatevideoeditor.domain.TrackType.TITLE }
+    tracks.filter { it.type == com.qtekfun.ultimatevideoeditor.domain.TrackType.VIDEO }
         .sumOf { track -> track.clips.count { it.id.startsWith(CAPTION_ID_PREFIX) && it.title != null } }
 
 /** Turns cues into title clips (ids from [newId]) on the canvas of the given height. */

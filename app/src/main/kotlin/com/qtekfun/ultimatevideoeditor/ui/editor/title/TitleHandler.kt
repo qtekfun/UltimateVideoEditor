@@ -7,6 +7,7 @@ import com.qtekfun.ultimatevideoeditor.domain.AddTextTemplate
 import com.qtekfun.ultimatevideoeditor.domain.Clip
 import com.qtekfun.ultimatevideoeditor.domain.ClipDeletion
 import com.qtekfun.ultimatevideoeditor.domain.EditCommand
+import com.qtekfun.ultimatevideoeditor.domain.PlaceOnFreeLane
 import com.qtekfun.ultimatevideoeditor.domain.EditResult
 import com.qtekfun.ultimatevideoeditor.domain.FrameIndex
 import com.qtekfun.ultimatevideoeditor.domain.LayerPlacement
@@ -65,6 +66,7 @@ internal class TitleHandler(
             canvasHeight = state.value.canvasHeight,
             fps = fps,
             ids = ids,
+            preferredTrackId = state.value.selectedTrackId,
         )
         if (!execute(command)) return
         // A template is one title clip: select it so the inspector shows what the user will want to change.
@@ -74,13 +76,6 @@ internal class TitleHandler(
     }
 
     fun addTitle(text: String = DEFAULT_TITLE_TEXT) {
-        val timeline = history.timeline
-        val trackId = timeline.tracks.firstOrNull { it.type == TrackType.TITLE }?.id ?: run {
-            val track = Track(uniqueTrackId(timeline.tracks, "track-t"), TrackType.TITLE)
-            // Titles go above everything, like the top layer of a mixer.
-            if (!execute(EditCommand.AddTrack(track, 0))) return
-            track.id
-        }
         val fps = state.value.fps
         val frames = (fps.microsToFrames(TITLE_DEFAULT_MICROS)).coerceAtLeast(1)
         val clip = Clip(
@@ -91,7 +86,10 @@ internal class TitleHandler(
             sourceOut = FrameIndex(frames),
             title = TitleContent(text.ifBlank { DEFAULT_TITLE_TEXT }),
         )
-        if (!execute(EditCommand.Overwrite(trackId, clip))) return
+        // The selected lane when it is free at the playhead, else any free overlay lane, else a new lane on top.
+        val newLane = uniqueTrackId(history.timeline.tracks, "track-v")
+        if (!execute(PlaceOnFreeLane(clip, state.value.selectedTrackId, newLane))) return
+        val trackId = history.timeline.trackOfClip(clip.id)?.id
         reduce { copy(selectedClipId = clip.id, selectedTrackId = trackId, inspectorOpen = true) }
     }
 
@@ -99,18 +97,6 @@ internal class TitleHandler(
         if (!StickerIds.isKnown(stickerId)) {
             emit(EditorEffect.ShowMessage(UiText.res(R.string.ed_vm_that_sticker_is_not_available)))
             return
-        }
-        val timeline = history.timeline
-        val base = ClipDeletion.baseTrack(timeline)
-        val selected = timeline.tracks.firstOrNull { it.id == state.value.selectedTrackId }
-        val overlay = selected?.takeIf { it.type == TrackType.VIDEO && it.id != base?.id }
-            ?: timeline.tracks.firstOrNull { it.type == TrackType.VIDEO && it.id != base?.id }
-        val trackId = overlay?.id ?: run {
-            // Only the base exists: stickers get a lane above it (its own undo step).
-            val track = Track(uniqueTrackId(timeline.tracks, "track-v"), TrackType.VIDEO)
-            val index = timeline.tracks.indexOfFirst { it.type == TrackType.VIDEO }.coerceAtLeast(0)
-            if (!execute(EditCommand.AddTrack(track, index))) return
-            track.id
         }
         val frames = state.value.fps.microsToFrames(STICKER_DEFAULT_MICROS).coerceAtLeast(1)
         val clip = Clip(
@@ -121,7 +107,10 @@ internal class TitleHandler(
             sourceOut = FrameIndex(frames),
             still = StillKind.STICKER,
         )
-        if (!execute(EditCommand.Overwrite(trackId, clip))) return
+        // Same rule as titles: a free spot on the selected lane or another overlay, a new lane on top only when none is free.
+        val newLane = uniqueTrackId(history.timeline.tracks, "track-v")
+        if (!execute(PlaceOnFreeLane(clip, state.value.selectedTrackId, newLane))) return
+        val trackId = history.timeline.trackOfClip(clip.id)?.id
         reduce { copy(selectedClipId = clip.id, selectedTrackId = trackId, inspectorOpen = true) }
     }
 
@@ -129,15 +118,15 @@ internal class TitleHandler(
         if (clips.isEmpty()) return
         // Typed captions share one caption track; an imported file gets a track of its own (one per language).
         val existing = history.timeline.tracks.firstOrNull { track ->
-            track.type == TrackType.TITLE && track.clips.isNotEmpty() && track.clips.all { it.id.startsWith(CAPTION_ID_PREFIX) }
+            track.type == TrackType.VIDEO && track.clips.isNotEmpty() && track.clips.all { it.id.startsWith(CAPTION_ID_PREFIX) }
         }
         if (intoExistingTrack && existing != null) {
             if (!execute(AddCaptionsToTrack(existing.id, clips))) return
             reduce { copy(selectedTrackId = existing.id, selectedClipId = clips.first().id) }
             return
         }
-        val track = Track(uniqueTrackId(history.timeline.tracks, "track-t"), TrackType.TITLE)
-        // Captions go above everything, like any title, on their own track so they never cut an existing title.
+        val track = Track(uniqueTrackId(history.timeline.tracks, "track-v"), TrackType.VIDEO)
+        // Captions go above everything on a lane of their own, so they never cut a title or a clip already placed.
         if (!execute(AddCaptions(track, 0, clips))) return
         reduce { copy(selectedTrackId = track.id, selectedClipId = clips.first().id) }
     }

@@ -93,7 +93,7 @@ class AudioSnapshotMappingTest {
     @Test
     fun `titles are never audible`() {
         val title = Clip("T", null, FrameIndex(0), FrameIndex(0), FrameIndex(50), title = TitleContent("x"))
-        val tl = timeline(track("t1", title, type = TrackType.TITLE))
+        val tl = timeline(track("t1", title, type = TrackType.VIDEO))
 
         assertTrue(snapshot(tl).clips.isEmpty())
     }
@@ -182,18 +182,21 @@ class AudioSnapshotMappingTest {
     @Test
     fun `tracks reach the mixer in timeline order and clips point at their own track`() {
         val tl = timeline(
-            track("t1", clip("title", 0, 30, asset = null).copy(title = TitleContent("x")), type = TrackType.TITLE),
+            track("t1", clip("title", 0, 30, asset = null).copy(title = TitleContent("x")), type = TrackType.VIDEO),
             track("v1", clip("c1", 0, 100, asset = "a")),
             track("a1", clip("c2", 0, 100, asset = "b"), type = TrackType.AUDIO),
         )
 
         val spec = snapshot(tl, asset("a", true), asset("b", true))
 
-        assertEquals(2, spec.tracks.size) // the title track carries no sound
-        assertEquals(0, spec.clips.first { it.clipKey == keys.keyFor("c1") }.trackIndex)
-        assertEquals(1, spec.clips.first { it.clipKey == keys.keyFor("c2") }.trackIndex)
-        assertEquals(stableTrackKey("v1"), spec.tracks[0].trackKey)
-        assertEquals(stableTrackKey("a1"), spec.tracks[1].trackKey)
+        // Every lane is a mixer track (a visual lane holding a title may hold a clip with sound later); the title adds no clip.
+        assertEquals(3, spec.tracks.size)
+        assertTrue(spec.clips.none { it.clipKey == keys.keyFor("title") })
+        assertEquals(1, spec.clips.first { it.clipKey == keys.keyFor("c1") }.trackIndex)
+        assertEquals(2, spec.clips.first { it.clipKey == keys.keyFor("c2") }.trackIndex)
+        assertEquals(stableTrackKey("t1"), spec.tracks[0].trackKey)
+        assertEquals(stableTrackKey("v1"), spec.tracks[1].trackKey)
+        assertEquals(stableTrackKey("a1"), spec.tracks[2].trackKey)
         assertEquals(stableTrackKey("v1"), stableTrackKey("v1"))
     }
 

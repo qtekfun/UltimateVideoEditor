@@ -117,10 +117,9 @@ class StillClipTest {
     }
 
     @Test
-    fun `a still cannot be placed on an audio or title track`() {
-        val t = timeline(track("a1", type = TrackType.AUDIO), track("t1", type = TrackType.TITLE), track("v1"))
+    fun `a still cannot be placed on an audio track`() {
+        val t = timeline(track("v1"), track("a1", type = TrackType.AUDIO))
         assertTrue(TimelineOps.overwrite(t, "a1", still("p", 0, 10)).errorOrFail() is EditError.InvalidClip)
-        assertTrue(TimelineOps.overwrite(t, "t1", still("p", 0, 10)).errorOrFail() is EditError.InvalidClip)
     }
 
     @Test

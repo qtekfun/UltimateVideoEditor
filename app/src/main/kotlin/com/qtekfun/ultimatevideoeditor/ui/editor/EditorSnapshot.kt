@@ -30,7 +30,6 @@ words: (UiText) -> String,
         when (it.type) {
             TrackType.VIDEO -> SnapshotTrackType.VIDEO
             TrackType.AUDIO -> SnapshotTrackType.AUDIO
-            TrackType.TITLE -> SnapshotTrackType.TITLE
         }
     }
     // Mute and solo marks for the lane headers of audio lanes.
@@ -61,6 +60,7 @@ words: (UiText) -> String,
                 audioDetached = clip.audioDetached,
                 linked = clip.linkId != null,
                 kind = when {
+                    clip.title != null -> SnapshotClipKind.TITLE
                     clip.still == StillKind.STICKER -> SnapshotClipKind.STICKER
                     clip.still == StillKind.PHOTO -> SnapshotClipKind.IMAGE
                     timeline.multicams.isNotEmpty() && clip.id.startsWith("mc-") -> SnapshotClipKind.MULTICAM
@@ -105,7 +105,6 @@ words: (UiText) -> String,
         ClipLabels.clean(marker.name.orEmpty()).takeIf { it.isNotEmpty() }?.let { SnapshotLabel(SnapshotLabel.markerKey(index), it) }
     }
     val shaping = timeline.tracks.flatMap { track ->
-        if (track.type == TrackType.TITLE) return@flatMap emptyList()
         track.clips.mapNotNull { clip ->
             val editable = AudioShapeGesture.isEditable(clip, track.type, isPrimary = clip.id == state.selectedClipId)
             AudioShapeGesture.snapshotOf(clip, clipKeys.keyFor(clip.id), editable)

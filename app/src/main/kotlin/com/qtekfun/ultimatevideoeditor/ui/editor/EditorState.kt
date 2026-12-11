@@ -343,7 +343,6 @@ data class EditorState(
             val prefix = when (track.type) {
                 TrackType.VIDEO -> "V"
                 TrackType.AUDIO -> "A"
-                TrackType.TITLE -> "T"
             }
             // Video stacks upward like a mixer: the top lane is the highest number.
             val number = if (track.type == TrackType.VIDEO) ofType.size - ofType.indexOf(track) else ofType.indexOf(track) + 1

@@ -79,7 +79,7 @@ class SpeedOpsTest {
     @Test
     fun `titles and one frame clips cannot change speed`() {
         val title = Clip("t", null, f(0), f(0), f(30), title = TitleContent("hi"))
-        val withTitle = timeline(Track("t1", TrackType.TITLE, listOf(title)))
+        val withTitle = timeline(Track("t1", TrackType.VIDEO, listOf(title)))
         assertTrue(TimelineOps.setSpeed(withTitle, "t", 2, 1).errorOrFail() is EditError.InvalidSpeed)
         assertTrue(TimelineOps.setSpeed(timeline(track("v1", clip("a", 0, 1))), "a", 2, 1).errorOrFail() is EditError.InvalidSpeed)
         assertEquals(EditError.ClipNotFound("zz"), TimelineOps.setSpeed(base, "zz", 2, 1).errorOrFail())
@@ -127,7 +127,7 @@ class SpeedOpsTest {
     @Test
     fun `a title cannot be reversed`() {
         val title = Clip("t", null, f(0), f(0), f(30), title = TitleContent("hi"))
-        val withTitle = timeline(Track("t1", TrackType.TITLE, listOf(title)))
+        val withTitle = timeline(Track("t1", TrackType.VIDEO, listOf(title)))
         assertTrue(TimelineOps.setReverse(withTitle, "t", true).errorOrFail() is EditError.InvalidSpeed)
     }
 

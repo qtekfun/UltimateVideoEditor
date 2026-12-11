@@ -46,10 +46,8 @@ object Edl {
         }
         var skipped = 0
         timeline.tracks.forEachIndexed { index, track ->
-            if (track.type == TrackType.TITLE) {
-                skipped += track.clips.size
-                return@forEachIndexed
-            }
+            // Titles cannot travel in an EDL: they are counted as skipped.
+            skipped += track.clips.count { it.title != null }
             val usable = track.clips.filter { it.isFileClip() }
             skipped += track.clips.size - usable.size
             if (usable.isEmpty()) return@forEachIndexed

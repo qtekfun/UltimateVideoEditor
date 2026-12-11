@@ -3,7 +3,11 @@ package com.qtekfun.ultimatevideoeditor.domain
 import com.qtekfun.ultimatevideoeditor.domain.multicam.MulticamClip
 import com.qtekfun.ultimatevideoeditor.domain.multicam.MulticamOps
 
-enum class TrackType { VIDEO, AUDIO, TITLE }
+/**
+ * The two kinds of lane: visual (video, photos, stickers, titles and captions, stacked by lane order) and audio.
+ * There is no title lane: a title is a visual clip like any other (projects that had title lanes load them as video lanes).
+ */
+enum class TrackType { VIDEO, AUDIO }
 
 /**
  * 2D placement of a video clip on the project canvas. The clip's frame is first fitted
@@ -440,10 +444,7 @@ data class Timeline(
                 violations += clip.paramProblems().map { "clip ${clip.id} $it" }
                 if (clip.audioDetached && !(track.type == TrackType.VIDEO && clip.hasMedia)) violations += "clip ${clip.id} has detached audio but is not a video clip"
                 if (track.type == TrackType.AUDIO && !clip.fx.isNeutral) violations += "audio clip ${clip.id} has visual effects"
-                when {
-                    track.type == TrackType.TITLE && clip.title == null -> violations += "clip ${clip.id} on a title track has no title"
-                    track.type != TrackType.TITLE && clip.title != null -> violations += "clip ${clip.id} has a title but is not on a title track"
-                }
+                if (track.type != TrackType.VIDEO && clip.title != null) violations += "clip ${clip.id} has a title but is not on a video track"
                 clip.title?.problem()?.let { violations += "clip ${clip.id} $it" }
                 previous?.let { prev ->
                     if (clip.timelineStart < prev.timelineStart) violations += "track ${track.id} is not sorted at ${clip.id}"

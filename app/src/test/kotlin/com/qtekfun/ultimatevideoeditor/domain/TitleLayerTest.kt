@@ -135,7 +135,7 @@ class TitleLayerTest {
     fun `layered titles work as clip content and set title is validated`() {
         val layered = TitleLayerEdit.toLayered(TitleContent("Hello"))
         val base = timeline(
-            track("t1", Clip("title", null, f(0), f(0), f(60), title = TitleContent("Hello")), type = TrackType.TITLE),
+            track("t1", Clip("title", null, f(0), f(0), f(60), title = TitleContent("Hello")), type = TrackType.VIDEO),
         )
         val result = TimelineOps.setTitle(base, "title", layered).getOrFail()
         assertTrue(result.invariantViolations().isEmpty())
@@ -196,7 +196,7 @@ class TitleMotionTest {
     @Test
     fun `the command replaces keyframes in one undo step and refuses non titles`() {
         val base = timeline(
-            track("t1", Clip("title", null, f(0), f(0), f(90), title = TitleContent("Hi")), type = TrackType.TITLE),
+            track("t1", Clip("title", null, f(0), f(0), f(90), title = TitleContent("Hi")), type = TrackType.VIDEO),
             track("v1", clip("a", 0, 100)),
         )
         val cmd = SetTitleMotion("title", MotionPreset.FADE, MotionPreset.FADE, 9, 1920, 1080)

@@ -48,7 +48,7 @@ class ClipColorTest {
     @Test
     fun `only video clips with media have a source colour`() {
         val titles = timeline(
-            track("t1", clip("title", 0, 50, asset = null).copy(title = TitleContent("Hi")), type = TrackType.TITLE),
+            track("t1", clip("title", 0, 50, asset = null).copy(title = TitleContent("Hi")), type = TrackType.VIDEO),
             track("a1", clip("m", 0, 50), type = TrackType.AUDIO),
         )
         assertTrue(TimelineOps.setColorOverride(titles, "title", SourceColorSpace.HLG).errorOrFail() is EditError.InvalidClip)

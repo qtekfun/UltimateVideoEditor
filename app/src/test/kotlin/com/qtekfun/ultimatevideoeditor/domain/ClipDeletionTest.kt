@@ -76,7 +76,7 @@ class ClipDeletionTest {
     @Test
     fun `audio and title lanes are anchored the same way`() {
         val t = timeline(
-            track("t1", clip("title", 160, 20, asset = null).copy(title = TitleContent("Hi")), type = TrackType.TITLE),
+            track("t1", clip("title", 160, 20, asset = null).copy(title = TitleContent("Hi")), type = TrackType.VIDEO),
             track("a1", clip("music", 0, 250), type = TrackType.AUDIO),
             track("v1", clip("a", 0, 100), clip("b", 100, 50), clip("c", 150, 100)),
         )
@@ -136,7 +136,7 @@ class ClipDeletionTest {
     @Test
     fun `following lanes include audio and titles`() {
         val t = timeline(
-            track("t1", clip("title", 160, 20, asset = null).copy(title = TitleContent("Hi")), type = TrackType.TITLE),
+            track("t1", clip("title", 160, 20, asset = null).copy(title = TitleContent("Hi")), type = TrackType.VIDEO),
             track("a1", clip("music", 0, 250), type = TrackType.AUDIO),
             track("v1", clip("a", 0, 100), clip("b", 100, 50), clip("c", 150, 100)),
         )

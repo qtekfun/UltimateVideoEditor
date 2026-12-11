@@ -138,7 +138,7 @@ class AnimatedCaptionStyleTest {
 
     @Test
     fun `splitting an animated caption gives each half the words in its own time`() {
-        val tl = timeline(track("t1", caption("caption-a", 100, 60, karaokeTitle), type = TrackType.TITLE))
+        val tl = timeline(track("t1", caption("caption-a", 100, 60, karaokeTitle), type = TrackType.VIDEO))
 
         val split = TimelineOps.split(tl, "t1", f(130), "caption-b").getOrFail()
 
@@ -153,7 +153,7 @@ class AnimatedCaptionStyleTest {
 
     @Test
     fun `trimming the start of an animated caption moves its words and trimming the end does not`() {
-        val tl = timeline(track("t1", caption("caption-a", 100, 60, karaokeTitle), type = TrackType.TITLE))
+        val tl = timeline(track("t1", caption("caption-a", 100, 60, karaokeTitle), type = TrackType.VIDEO))
 
         val startTrimmed = TimelineOps.trim(tl, "caption-a", TrimEdge.START, f(112)).getOrFail().track("t1")!!.clip("caption-a")!!
         val endTrimmed = TimelineOps.trim(tl, "caption-a", TrimEdge.END, f(140)).getOrFail().track("t1")!!.clip("caption-a")!!
@@ -164,7 +164,7 @@ class AnimatedCaptionStyleTest {
 
     @Test
     fun `editing the text of an animated caption respaces its words instead of leaving stale timing`() {
-        val tl = timeline(track("t1", caption("caption-a", 0, 60, karaokeTitle), type = TrackType.TITLE))
+        val tl = timeline(track("t1", caption("caption-a", 0, 60, karaokeTitle), type = TrackType.VIDEO))
 
         val edited = TimelineOps.setTitle(tl, "caption-a", karaokeTitle.copy(text = "Totally new words")).getOrFail()
             .track("t1")!!.clip("caption-a")!!.title!!
@@ -186,7 +186,7 @@ class AnimatedCaptionStyleTest {
         val manual = caption("title-1", 120, 40, TitleContent("My title"))
         val tl = timeline(
             track("v1", clip("v", 0, 200)),
-            track("t1", first, second, manual, type = TrackType.TITLE),
+            track("t1", first, second, manual, type = TrackType.VIDEO),
         )
 
         val history = EditHistory(tl).execute(RestyleCaptions(CaptionStyle.BOUNCE, 1920)).getOrFail()
@@ -209,7 +209,7 @@ class AnimatedCaptionStyleTest {
     @Test
     fun `restyling to an animated style gives captions without word timing evenly spaced words`() {
         val plain = caption("caption-a", 0, 60, CaptionStyle.CLASSIC.titleFor("Say it loud"))
-        val tl = timeline(track("t1", plain, type = TrackType.TITLE))
+        val tl = timeline(track("t1", plain, type = TrackType.VIDEO))
 
         val result = RestyleCaptions(CaptionStyle.KARAOKE, 1080).apply(tl).getOrFail().track("t1")!!.clip("caption-a")!!.title!!
 
@@ -222,7 +222,7 @@ class AnimatedCaptionStyleTest {
     @Test
     fun `restyling keeps real word timing and drops it for a static style`() {
         val timed = caption("caption-a", 0, 60, karaokeTitle)
-        val tl = timeline(track("t1", timed, type = TrackType.TITLE))
+        val tl = timeline(track("t1", timed, type = TrackType.VIDEO))
 
         val toPop = RestyleCaptions(CaptionStyle.WORD_POP, 1080).apply(tl).getOrFail().track("t1")!!.clip("caption-a")!!.title!!
         val toClassic = RestyleCaptions(CaptionStyle.CLASSIC, 1080).apply(tl).getOrFail().track("t1")!!.clip("caption-a")!!.title!!
@@ -235,11 +235,11 @@ class AnimatedCaptionStyleTest {
 
     @Test
     fun `restyling a timeline without captions fails and counts them`() {
-        val tl: Timeline = timeline(track("v1", clip("v", 0, 100)), track("t1", caption("title-1", 0, 40, TitleContent("Hi")), type = TrackType.TITLE))
+        val tl: Timeline = timeline(track("v1", clip("v", 0, 100)), track("t1", caption("title-1", 0, 40, TitleContent("Hi")), type = TrackType.VIDEO))
 
         assertTrue(RestyleCaptions(CaptionStyle.POP, 1080).apply(tl).errorOrFail() is EditError.InvalidClip)
         assertEquals(0, tl.captionCount())
-        val withCaptions = timeline(track("t1", caption("caption-a", 0, 40, CaptionStyle.POP.titleFor("Hi")), type = TrackType.TITLE))
+        val withCaptions = timeline(track("t1", caption("caption-a", 0, 40, CaptionStyle.POP.titleFor("Hi")), type = TrackType.VIDEO))
         assertEquals(1, withCaptions.captionCount())
     }
 }

@@ -108,7 +108,7 @@ class AudioToolsTest {
 
     @Test
     fun `a title has no sound settings`() {
-        val t = timeline(track("t1", clip("title", 0, 30, asset = null).copy(title = TitleContent("Hi")), type = TrackType.TITLE))
+        val t = timeline(track("t1", clip("title", 0, 30, asset = null).copy(title = TitleContent("Hi")), type = TrackType.VIDEO))
         assertTrue(TimelineOps.setClipAudio(t, "title", ClipAudio(pan = 0.5)).errorOrFail() is EditError.InvalidAudio)
     }
 

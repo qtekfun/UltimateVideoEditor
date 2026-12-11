@@ -275,7 +275,7 @@ panel on the left.
   small copy of it (picture, name, length) follows your finger anywhere on the screen, and on a phone the tray
   fades so the timeline above it is easy to reach. Keep the finger down and move it over the timeline. While you
   drag, the timeline shows what releasing will do, exactly like moving a clip: near a cut on the base track a vertical bar means **Insert**; over a
-  base clip a tinted range means **Overwrite**; on an overlay, audio or title lane a tinted range shows where
+  base clip a tinted range means **Overwrite**; on an overlay or audio lane a tinted range shows where
   the clip lands (and replaces what it covers); an empty lane marked **+** above the top video lane is a **new lane**: let go on it
   and the video or photo gets a lane of its own (it is there for the whole drag, scroll up to it if needed, and goes away if unused);
   a red tint (wrong kind of lane, for instance audio on a video lane, or far outside) means **cancel**. The
@@ -299,12 +299,17 @@ panel on the left.
   close or open space automatically, and overlays follow.
 - **Overlay tracks** sit above the base, stacked upward. They are free: clips can be placed anywhere and gaps
   are kept. Higher lanes are drawn on top.
-- **Audio tracks** are below the base. **Title** tracks hold text and caption clips.
-- **Lane headers**: a small name tab (V3, V2, V1 for the base, A1, T1...) sits over the left edge of every lane, with a
+- **Audio tracks** are below the base. There are only these two kinds of lane: **visual** (V) and **audio** (A). Titles,
+  captions, stickers, photos and videos are all visual clips: any of them can sit on any V lane, many per lane, and the lane
+  order alone decides what is drawn on top. A new title or sticker goes where the playhead is, on the selected lane if it is
+  free there, else on the highest lane with room; a new lane is added on top only when no lane has room, so twelve titles at
+  different times share one lane. The base is the storyline and never receives a new title by itself (you can still drag one there).
+  Projects made before this version open with their old title lanes turned into V lanes in the same place, so nothing moves.
+- **Lane headers**: a small name tab (V3, V2, V1 for the base, A1...) sits over the left edge of every lane, with a
   stripe in the lane's colour down its edge; audio lanes also show a red **M** chip when muted and a yellow **S** chip when soloed. **Tap** a header to select the lane.
   **Long press and drag** a header up or down to reorder the lane: a bar shows where it will land and releasing
-  applies it as one undo step. Lanes only reorder among their own kind (overlay videos together, audio together, titles
-  together) and the base never moves; the ▲ / ▼ buttons do the same one step at a time. The header covers the first
+  applies it as one undo step. Visual lanes reorder among visual lanes (a lane of titles can go below a
+  lane of video), audio lanes among audio lanes, and the base never moves; the ▲ / ▼ buttons do the same one step at a time. The header covers the first
   22dp of every lane, so scroll the timeline slightly if you need to grab the very start of a clip.
 
 ### What the timeline shows
@@ -415,8 +420,8 @@ An indicator shows the action while you drag:
   whole project is zoomed out. The timeline already shows the gap and the shifted clips while your finger is down.
 - **On the base, over the body of a clip**: **Overwrite**. The covered footage is replaced; the base length
   does not change.
-- **On an overlay, audio or title lane, in a cut between two touching clips**: **Insert**. Only that lane's later clips shift right; nothing else moves.
-- **On an overlay, audio or title lane, elsewhere**: overlapping clips are **overwritten**; free space is a plain move.
+- **On an overlay or audio lane, in a cut between two touching clips**: **Insert**. Only that lane's later clips shift right; nothing else moves.
+- **On an overlay or audio lane, elsewhere**: overlapping clips are **overwritten**; free space is a plain move.
 - **Above the top lane**: a green placeholder shows a **new lane** that the clip will move into.
 - **Far outside the lanes**: red tint, release to **cancel**.
 - **Choosing Insert or Overwrite while dragging.** A small chip at the top right of the timeline shows what letting go
@@ -1097,7 +1102,7 @@ the colours are the app's own, so the screens look the same on every phone.
 - Reverse playback of long-GOP 4K footage is slow.
 - Beat detection only reads loudness, not pitch.
 - The scopes read the preview at 320 x 180 pixels, so fine detail in a 4K picture is sampled, not counted.
-- On overlay, audio and title lanes an insert happens only in a cut between two touching clips; anywhere else a drop overwrites.
+- On overlay and audio lanes an insert happens only in a cut between two touching clips; anywhere else a drop overwrites.
 - Bundles, EDL and FCPXML exports have been checked with automated tests and golden files, not yet in a real
   editor. A bundle's media is matched on another device only by name and size, among files your other projects
   already use; there is no search of the whole device.

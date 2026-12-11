@@ -288,13 +288,14 @@ class BeatTemplateViewModelTest {
         h.vm.onIntent(EditorIntent.ApplyTextTemplate("lower-third", "Ada Lovelace"))
 
         val timeline = h.state.timeline
-        val title = timeline.tracks.first { it.type == TrackType.TITLE }.clips.single()
+        val title = timeline.tracks.first { it.type == TrackType.VIDEO }.clips.single()
         assertEquals("Ada Lovelace", title.title!!.text)
         assertEquals(60L, title.timelineStart.value)
         assertEquals(h.state.selectedClipId, title.id)
         assertTrue(h.state.inspectorOpen)
-        // A template is one multilayer title: no extra overlay lane for the bar.
-        assertEquals(1, timeline.tracks.count { it.type == TrackType.VIDEO })
+        // A template is one multilayer title on one new lane above the base: no extra lane for the bar.
+        assertEquals(2, timeline.tracks.count { it.type == TrackType.VIDEO })
+        assertEquals(timeline.tracks.first().id, timeline.trackOfClip(title.id)?.id)
         assertTrue(title.title.isLayered)
         assertTrue(timeline.invariantViolations().isEmpty())
 
@@ -307,7 +308,7 @@ class BeatTemplateViewModelTest {
     fun `an empty text falls back to the template's own and an unknown template is refused`() = runTest(dispatcher) {
         val h = harness()
         h.vm.onIntent(EditorIntent.ApplyTextTemplate("pop-title", "  "))
-        assertEquals("Big idea", h.state.timeline.tracks.first { it.type == TrackType.TITLE }.clips.single().title!!.text)
+        assertEquals("Big idea", h.state.timeline.tracks.first { it.type == TrackType.VIDEO }.clips.single().title!!.text)
 
         h.vm.onIntent(EditorIntent.ApplyTextTemplate("nope", "x"))
         assertTrue(h.messages().last().contains("not available"))

@@ -6,6 +6,34 @@ package com.qtekfun.ultimatevideoeditor.domain
  */
 object LaneOps {
 
+    /**
+     * Where a new visual clip without media (a title, a template, a sticker) goes, as one edit: the lane [preferredTrackId]
+     * when it is a video overlay lane that is free over the clip's range, else the topmost overlay lane that is free, else
+     * a new lane [newLaneId] on top of every lane. The base is never chosen (it is the storyline), and nothing already
+     * placed is overwritten, so twelve titles at different times share one lane. Returns the timeline and the lane used.
+     */
+    fun placeOnFreeLane(timeline: Timeline, clip: Clip, preferredTrackId: String?, newLaneId: String): EditResult<Pair<Timeline, String>> {
+        val start = clip.timelineStart
+        val end = clip.timelineEnd
+        val base = ClipDeletion.baseTrack(timeline)
+        fun free(track: Track) = track.type == TrackType.VIDEO && track.id != base?.id &&
+            track.clips.none { it.timelineStart < end && it.timelineEnd > start }
+        val target = timeline.tracks.firstOrNull { it.id == preferredTrackId }?.takeIf(::free) ?: timeline.tracks.firstOrNull(::free)
+        var current = timeline
+        val laneId = target?.id ?: run {
+            if (timeline.track(newLaneId) != null) return failure(EditError.InvalidClip("lane $newLaneId already exists"))
+            current = when (val added = TimelineOps.addTrack(timeline, Track(newLaneId, TrackType.VIDEO), 0)) {
+                is EditResult.Success -> added.value
+                is EditResult.Failure -> return added
+            }
+            newLaneId
+        }
+        return when (val placed = TimelineOps.overwrite(current, laneId, clip)) {
+            is EditResult.Success -> EditResult.Success(placed.value to laneId)
+            is EditResult.Failure -> placed
+        }
+    }
+
     /** True when dropping [clipId] at [start] on [trackId] would land on top of another clip there. */
     fun overlapsOnLane(timeline: Timeline, clipId: String, trackId: String, start: FrameIndex): Boolean {
         val clip = timeline.trackOfClip(clipId)?.clip(clipId) ?: return false
@@ -249,4 +277,13 @@ object LaneOps {
 
     private fun freshTrackId(timeline: Timeline, prefix: String): String =
         generateSequence(1) { it + 1 }.map { "$prefix$it" }.first { timeline.track(it) == null }
+}
+
+/** Puts a new visual clip without media on a free lane ([LaneOps.placeOnFreeLane]) as one undo step. */
+data class PlaceOnFreeLane(val clip: Clip, val preferredTrackId: String?, val newLaneId: String) : EditCommand {
+    override fun apply(timeline: Timeline): EditResult<Timeline> =
+        when (val placed = LaneOps.placeOnFreeLane(timeline, clip, preferredTrackId, newLaneId)) {
+            is EditResult.Success -> EditResult.Success(placed.value.first)
+            is EditResult.Failure -> placed
+        }
 }

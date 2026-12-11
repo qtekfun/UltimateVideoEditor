@@ -131,7 +131,7 @@ core::Status parseSnapshot(const uint8_t* data, size_t size, TimelineSnapshot* o
         // Version 8: bits 4..6 say what the block is, for its colour; an unknown value reads as "by lane type".
         if (version >= 8) {
             const int kind = (flags >> kClipKindShift) & kClipKindMask;
-            c.kind = kind <= static_cast<int>(ClipKind::Multicam) ? static_cast<ClipKind>(kind) : ClipKind::Default;
+            c.kind = kind <= static_cast<int>(ClipKind::Title) ? static_cast<ClipKind>(kind) : ClipKind::Default;
         }
         c.audioDetached = (flags & kClipAudioDetachedBit) != 0;
         c.linked = (flags & kClipLinkedBit) != 0;

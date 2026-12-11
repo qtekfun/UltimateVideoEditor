@@ -46,7 +46,7 @@ internal object ClipVolume {
             val track = timeline.trackOfClip(id) ?: return@mapNotNull null
             val clip = track.clip(id) ?: return@mapNotNull null
             val hasAudio = assets.firstOrNull { it.id == clip.assetId }?.hasAudio == true
-            clip.takeIf { it.hasMedia && track.type != TrackType.TITLE && hasAudio && !it.audioDetached }
+            clip.takeIf { it.hasMedia && it.title == null && hasAudio && !it.audioDetached }
         }
 
     /** The slider position of a gain in dB: a mute sits at the bottom. */

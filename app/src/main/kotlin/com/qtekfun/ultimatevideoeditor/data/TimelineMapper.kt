@@ -527,13 +527,13 @@ object TimelineMapper {
     private fun trackType(name: String): TrackType = when (name) {
         "video" -> TrackType.VIDEO
         "audio" -> TrackType.AUDIO
-        "title" -> TrackType.TITLE
+        // Projects saved before titles shared the video lanes: a title lane becomes a video lane in the same place.
+        "title" -> TrackType.VIDEO
         else -> throw ProjectError.Corrupt("unknown track type '$name'")
     }
 
     private fun trackTypeName(type: TrackType): String = when (type) {
         TrackType.VIDEO -> "video"
         TrackType.AUDIO -> "audio"
-        TrackType.TITLE -> "title"
     }
 }

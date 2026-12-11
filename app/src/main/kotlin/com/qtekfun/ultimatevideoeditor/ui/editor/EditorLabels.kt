@@ -252,7 +252,6 @@ fun BlendMode.labelRes(): Int = when (this) {
 fun TrackType.nameRes(): Int = when (this) {
     TrackType.VIDEO -> R.string.ed_vm_track_type_video
     TrackType.AUDIO -> R.string.ed_vm_track_type_audio
-    TrackType.TITLE -> R.string.ed_vm_track_type_title
 }
 
 /** A tracking made with the default name ("Track 3") is shown in the language in use; a name the person typed is shown as written. */

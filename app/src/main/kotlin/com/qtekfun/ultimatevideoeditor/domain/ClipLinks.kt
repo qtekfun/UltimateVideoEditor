@@ -102,7 +102,7 @@ object ClipLinks {
     fun infoFor(timeline: Timeline, clipId: String, assetHasAudio: Boolean): LinkInfo? {
         val track = timeline.trackOfClip(clipId) ?: return null
         val clip = checkNotNull(track.clip(clipId))
-        if (track.type == TrackType.TITLE || !clip.hasMedia || clip.assetId == null) return null
+        if (clip.title != null || !clip.hasMedia || clip.assetId == null) return null
         val isVideo = track.type == TrackType.VIDEO
         val partner = partnerOf(timeline, clip)?.second
         val candidate = if (partner != null) null else timeline.tracks

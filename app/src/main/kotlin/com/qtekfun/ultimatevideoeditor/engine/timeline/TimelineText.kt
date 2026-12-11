@@ -73,7 +73,7 @@ internal fun TimelineSnapshot.labelNeeds(): List<LabelNeed> {
     return labels.mapNotNull { label ->
         if (label.text.isEmpty()) return@mapNotNull null
         val clip = byKey[label.clipKey]
-        val bodyText = clip != null && (tracks[clip.trackIndex] == SnapshotTrackType.TITLE || clip.kind == SnapshotClipKind.STICKER)
+        val bodyText = clip != null && (clip.kind == SnapshotClipKind.TITLE || clip.kind == SnapshotClipKind.STICKER)
         LabelNeed(label.text, if (bodyText) TEXT_CLASS_LABEL else TEXT_CLASS_SMALL)
     }
 }

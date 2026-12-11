@@ -48,7 +48,7 @@ class AddCaptionsTest {
 
     @Test
     fun `adding captions creates a title track on top holding every cue`() {
-        val command = AddCaptions(Track("track-t1", TrackType.TITLE), 0, clips())
+        val command = AddCaptions(Track("track-t1", TrackType.VIDEO), 0, clips())
         val result = command.apply(base).getOrFail()
 
         assertEquals(listOf("track-t1", "v1"), result.tracks.map { it.id })
@@ -59,7 +59,7 @@ class AddCaptionsTest {
     @Test
     fun `all captions are one undo step`() {
         val history = EditHistory(base)
-        val after = history.execute(AddCaptions(Track("track-t1", TrackType.TITLE), 0, clips())).getOrFail()
+        val after = history.execute(AddCaptions(Track("track-t1", TrackType.VIDEO), 0, clips())).getOrFail()
 
         assertEquals(2, after.timeline.track("track-t1")?.clips?.size)
         val undone = after.undo()
@@ -71,17 +71,17 @@ class AddCaptionsTest {
     @Test
     fun `a failing caption leaves the timeline untouched`() {
         val duplicate = clips() + clips()[0]
-        val result = AddCaptions(Track("track-t1", TrackType.TITLE), 0, duplicate).apply(base)
+        val result = AddCaptions(Track("track-t1", TrackType.VIDEO), 0, duplicate).apply(base)
 
         assertTrue(result is EditResult.Failure)
         assertTrue(result.errorOrFail() is EditError.DuplicateClipId)
         val history = EditHistory(base)
-        assertTrue(history.execute(AddCaptions(Track("track-t1", TrackType.TITLE), 0, duplicate)) is EditResult.Failure)
+        assertTrue(history.execute(AddCaptions(Track("track-t1", TrackType.VIDEO), 0, duplicate)) is EditResult.Failure)
     }
 
     @Test
     fun `an existing track id is refused`() {
-        val result = AddCaptions(Track("v1", TrackType.TITLE), 0, clips()).apply(base)
+        val result = AddCaptions(Track("v1", TrackType.VIDEO), 0, clips()).apply(base)
         assertTrue(result.errorOrFail() is EditError.DuplicateTrackId)
     }
 

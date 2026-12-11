@@ -68,12 +68,12 @@ class TimelineTextTest {
 
     @Test
     fun `labels needed by a snapshot are sized by what the clip is`() {
-        val tracks = listOf(SnapshotTrackType.TITLE, SnapshotTrackType.VIDEO)
+        val tracks = listOf(SnapshotTrackType.VIDEO, SnapshotTrackType.VIDEO)
         fun clip(key: Long, track: Int, kind: SnapshotClipKind = SnapshotClipKind.DEFAULT) =
             SnapshotClip(key, track, -1, key * 100, 50, 0, 30, 1, kind = kind)
         val snapshot = TimelineSnapshot(
             30, 1, tracks,
-            listOf(clip(1, 0), clip(2, 1), clip(3, 1, SnapshotClipKind.STICKER)),
+            listOf(clip(1, 0, SnapshotClipKind.TITLE), clip(2, 1), clip(3, 1, SnapshotClipKind.STICKER)), // a title is known by its kind, not its lane
             markers = listOf(SnapshotMarker(10)),
             labels = listOf(
                 SnapshotLabel(1, "Title text"), SnapshotLabel(2, "interview.mp4"), SnapshotLabel(3, "Heart"),

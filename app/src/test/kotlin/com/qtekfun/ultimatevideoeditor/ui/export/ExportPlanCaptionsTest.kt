@@ -27,7 +27,7 @@ class ExportPlanCaptionsTest {
 
     private fun planWith(title: TitleContent, start: Long = 100, length: Long = 60) = buildExportPlan(
         timeline(
-            track("t1", clip("caption-a", start, length, asset = null).copy(title = title), type = TrackType.TITLE),
+            track("t1", clip("caption-a", start, length, asset = null).copy(title = title), type = TrackType.VIDEO),
             track("v1", clip("v", 0, 300)),
         ),
         listOf(asset),

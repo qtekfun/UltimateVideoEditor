@@ -119,7 +119,7 @@ class RenderPlanTest {
     fun `layers are ordered bottom track first and titles take their track position`() {
         val title = Clip("T", null, f(0), f(0), f(200), title = TitleContent("hi"))
         val plan = timeline(
-            track("t1", title, type = TrackType.TITLE),
+            track("t1", title, type = TrackType.VIDEO),
             track("v1", clip("A", 0, 200)),
             track("v2", clip("B", 0, 200, asset = "b")),
             track("a1", clip("S", 0, 200, asset = "s"), type = TrackType.AUDIO),
@@ -133,7 +133,7 @@ class RenderPlanTest {
     @Test
     fun `titles read from zero and carry their text`() {
         val title = Clip("T", null, f(10), f(0), f(30), title = TitleContent("hi"))
-        val plan = timeline(track("t1", title, type = TrackType.TITLE)).renderClips()
+        val plan = timeline(track("t1", title, type = TrackType.VIDEO)).renderClips()
 
         assertEquals(RenderKind.TITLE, plan.single().kind)
         assertEquals(0L, plan.single().sourceInFrame)

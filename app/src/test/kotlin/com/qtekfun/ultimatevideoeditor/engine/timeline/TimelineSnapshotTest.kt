@@ -53,9 +53,9 @@ class TimelineSnapshotTest {
         assertEquals(1 or (1 shl 9), b.getInt(first + 8))
         assertEquals(1 or (3 shl 8), b.getInt(first + 12))
         // The type is still the low byte, and without flags the words are the plain types.
-        val plain = TimelineSnapshot(30, 1, listOf(SnapshotTrackType.AUDIO, SnapshotTrackType.TITLE), listOf(clip(1))).encode()
+        val plain = TimelineSnapshot(30, 1, listOf(SnapshotTrackType.AUDIO, SnapshotTrackType.VIDEO), listOf(clip(1))).encode()
         assertEquals(1, plain.getInt(TimelineSnapshot.HEADER_BYTES))
-        assertEquals(2, plain.getInt(TimelineSnapshot.HEADER_BYTES + 4))
+        assertEquals(0, plain.getInt(TimelineSnapshot.HEADER_BYTES + 4))
     }
 
     @Test
@@ -70,7 +70,7 @@ class TimelineSnapshotTest {
     fun `fields land at their wire offsets`() {
         val snapshot = TimelineSnapshot(
             30000, 1001,
-            listOf(SnapshotTrackType.VIDEO, SnapshotTrackType.TITLE),
+            listOf(SnapshotTrackType.VIDEO, SnapshotTrackType.VIDEO),
             listOf(clip(key = 77, track = 1, start = 500, duration = 250, selected = true)),
         )
         val b = snapshot.encode()
@@ -81,7 +81,7 @@ class TimelineSnapshotTest {
         assertEquals(2, b.getInt(16))
         assertEquals(1, b.getInt(20))
         assertEquals(0, b.getInt(24))
-        assertEquals(2, b.getInt(28))
+        assertEquals(0, b.getInt(28))
         val c = TimelineSnapshot.HEADER_BYTES + 2 * TimelineSnapshot.TRACK_BYTES
         assertEquals(77L, b.getLong(c))
         assertEquals(1, b.getInt(c + 8))
@@ -298,7 +298,7 @@ class TimelineSnapshotTest {
     fun `labels are the last section with the key, the length and the text padded to four bytes`() {
         val snapshot = TimelineSnapshot(
             30, 1,
-            listOf(SnapshotTrackType.TITLE),
+            listOf(SnapshotTrackType.VIDEO),
             listOf(clip(1), clip(2, start = 100)),
             labels = listOf(SnapshotLabel(1, "HI"), SnapshotLabel(2, "LOWER THIRD")),
         )
@@ -323,7 +323,7 @@ class TimelineSnapshotTest {
 
     @Test
     fun `a label is UTF-8 text of at most 96 bytes for a clip that exists`() {
-        val tracks = listOf(SnapshotTrackType.TITLE)
+        val tracks = listOf(SnapshotTrackType.VIDEO)
         SnapshotLabel(1, "Café ☕ 🎬 日本語") // accents, symbols, emoji and other scripts are fine
         SnapshotLabel(1, "A".repeat(96))
         assertThrows(IllegalArgumentException::class.java) { SnapshotLabel(1, "A".repeat(97)) }
@@ -339,7 +339,7 @@ class TimelineSnapshotTest {
     @Test
     fun `a label travels as UTF-8 and its length is the byte count`() {
         val text = "Café ☕" // C a f (3) + é (2) + space (1) + ☕ (3) = 9 bytes
-        val snapshot = TimelineSnapshot(30, 1, listOf(SnapshotTrackType.TITLE), listOf(clip(1)), labels = listOf(SnapshotLabel(1, text)))
+        val snapshot = TimelineSnapshot(30, 1, listOf(SnapshotTrackType.VIDEO), listOf(clip(1)), labels = listOf(SnapshotLabel(1, text)))
         val b = snapshot.encode()
         val labels = b.legacyRemaining() - TimelineSnapshot.LABEL_TRAILER_BYTES - (TimelineSnapshot.LABEL_FIXED_BYTES + 12)
         assertEquals(1, b.getInt(labels))

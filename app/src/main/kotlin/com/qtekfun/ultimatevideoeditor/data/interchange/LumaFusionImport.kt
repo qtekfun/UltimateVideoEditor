@@ -664,9 +664,11 @@ object LumaFusionImport {
                     still = if (p.kind == Kind.PHOTO) "photo" else null,
                 )
             }
-            val mediaClips = placed.filter { it.kind != Kind.TITLE }.map(::clipOf)
+            // Titles stay on the lane they had in LumaFusion, as in ultimateVE: a title is a visual clip like any other. Only a
+            // title found on an audio lane (which cannot hold one) gets a visual lane of its own, above the others.
             val titleClips = placed.filter { it.kind == Kind.TITLE }.map(::clipOf)
-            if (titleClips.isNotEmpty()) titleTracks += TrackDto(id = "track-t${titleTracks.size + 1}", type = "title", order = 0, clips = titleClips)
+            val mediaClips = if (type == "audio") placed.filter { it.kind != Kind.TITLE }.map(::clipOf) else placed.map(::clipOf).sortedBy { it.timelineStartFrame }
+            if (type == "audio" && titleClips.isNotEmpty()) titleTracks += TrackDto(id = "track-t${titleTracks.size + 1}", type = "video", order = 0, clips = titleClips)
             if (track.hidden) notes.add(UiText.res(R.string.lf_n_hidden), UiText.Raw(label))
             if (track.locked) notes.add(UiText.res(R.string.lf_n_locked), UiText.Raw(label))
             val volume = if (abs(track.volume - 1.0) > EPS) TrackAudioDto(volumeDb = dbOf(track.volume).coerceIn(-96.0, 24.0)) else null
@@ -678,7 +680,7 @@ object LumaFusionImport {
         // The base track always exists, so edits that follow the base have something to follow.
         built += if (anchor != null) build(anchor, "V1", "track-v1", "video") else TrackDto("track-v1", "video", 0)
         val audioBuilt = audioTracks.mapIndexed { i, t -> build(t, "A${i + 1}", "track-a${i + 1}", "audio") }
-        // Titles draw above every video layer: their tracks go first, topmost lane's titles first.
+        // Titles lifted off audio lanes draw above every other layer: their lanes go first.
         (titleTracks + built + audioBuilt).forEachIndexed { index, t -> trackDtos += t.copy(order = index) }
 
         // LumaFusion colour space 1 is HDR (its other option is Rec. 709; the sample with 1 holds iPhone footage); the user can switch it in the editor.

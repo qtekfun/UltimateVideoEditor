@@ -61,7 +61,7 @@ internal fun audioSnapshotOf(
 ): AudioSnapshot {
     val withAudio = assets.filter { it.hasAudio }.associateBy { it.id }
     // One mixer track per timeline track that can carry sound (video clips bring their embedded audio).
-    val mixerTracks = timeline.tracks.filter { it.type != TrackType.TITLE }
+    val mixerTracks = timeline.tracks
     val indexOfTrack = mixerTracks.withIndex().associate { (i, t) -> t.id to i }
     val specs = timeline.renderClips().mapNotNull { clip ->
         if (clip.kind == RenderKind.TITLE) return@mapNotNull null
