@@ -474,6 +474,14 @@ Per-clip source colour: each video clip may override how its source is read (`Au
   (shown while the selected clip is under the playhead) toggles it and a ring and cross mark the clip (`ClipHandleOverlay`). Every handler
   change passes through `settlePreviewTransform`, which turns it off when the selected clip changes or is deselected. A selected title layer
   is moved by the gestures without the mode (choosing the layer is the explicit step). Not saved with the project.
+  **Picking on the picture:** outside fullscreen, a tap on the preview finds the clip under the finger (`PreviewLayers.hit`, the topmost
+  visible layer whose drawn rectangle holds the point) and selects it with the mode on (`EditorIntent.PickInPreview`); a tap where no clip
+  is drawn turns the mode off. Where each clip is drawn comes from the preview itself (`EditorPreview.placed`: a video's decoded size with
+  its rotation, fitted "contain"; a photo's or sticker's uploaded size), with the same maths as `render/layout_math.h`. The outline of the
+  marked clip follows its pose during a drag.
+- **Appearance panel shows its clip.** When the inspector opens, or another clip is selected with it open, and the playhead is not on the
+  selected clip, the playhead moves to the clip's nearest frame (`frameShowingSelectedClip`): editing a position the preview does not show
+  changed nothing visible.
 
 ### 5.10 Export
 - Offline render loop: frame N → compositor (`drawScene` into the encoder's input surface) → MediaCodec

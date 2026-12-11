@@ -2218,7 +2218,7 @@
     <string name="g_fit_name">Fit the whole project</string>
     <string name="g_fit_help">Zooms the time axis so the whole project is visible. Track heights do not change (the layout sheet sets them). This is not fullscreen: double tap the preview for that.</string>
     <string name="g_transform_name">Transform on the preview</string>
-    <string name="g_transform_help">The round button at the top right of the picture, shown while the selected clip is under the playhead. While it is on (filled) you drag to move the clip, pinch to scale it and twist to turn it, and a ring and cross mark it. Off, touches on the picture never move anything. It turns off when you select something else. The inspector\'s sliders work either way; with a title layer selected the gestures move that layer without this button.</string>
+    <string name="g_transform_help">The round button at the top right of the picture, shown while the selected clip is under the playhead. Tapping a clip on the picture (a photo, a screenshot, a sticker or a video of a lane above) selects it and turns this on for it. While it is on (filled) you drag to move the clip, pinch to scale it and twist to turn it, and its outline, a ring and a cross mark it. A tap where no clip is drawn turns it off. Off, touches on the picture never move anything. It turns off when you select something else. The inspector\'s sliders work either way; with a title layer selected the gestures move that layer without this button.</string>
     <string name="g_tray_search_name">Search</string>
     <string name="g_tray_search_help">Type part of a file name to show only the files that match; in Folders it looks only in the folder on show.</string>
     <string name="g_tray_clear_name">Clear search</string>

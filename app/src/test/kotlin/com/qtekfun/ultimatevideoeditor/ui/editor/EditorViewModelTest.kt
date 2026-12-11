@@ -1263,6 +1263,50 @@ class EditorViewModelTest {
     }
 
     @Test
+    fun `a tap on the preview selects the clip under the finger and marks it for moving`() = runTest(dispatcher) {
+        val h = harness(overlayProject())
+        h.vm.onIntent(EditorIntent.PickInPreview("x"))
+        assertEquals("x", h.state.selectedClipId)
+        assertEquals("v2", h.state.selectedTrackId)
+        assertTrue("picked on the picture: a drag moves it straight away", h.state.previewTransformOn)
+        assertTrue(h.state.previewGesturesEnabled(selectedClipVisible = true))
+
+        // Another clip under the finger moves the mark to it.
+        h.vm.onIntent(EditorIntent.PickInPreview("c1"))
+        assertEquals("c1", h.state.selectedClipId)
+        assertTrue(h.state.previewTransformOn)
+
+        // A tap where no clip is drawn leaves moving but keeps the selection.
+        h.vm.onIntent(EditorIntent.PickInPreview(null))
+        assertFalse(h.state.previewTransformOn)
+        assertEquals("c1", h.state.selectedClipId)
+        // An unknown id (a clip removed meanwhile) changes nothing.
+        h.vm.onIntent(EditorIntent.PickInPreview("gone"))
+        assertEquals("c1", h.state.selectedClipId)
+    }
+
+    @Test
+    fun `the appearance panel brings the playhead onto the selected clip so the preview shows it`() = runTest(dispatcher) {
+        val h = harness()
+        h.vm.onIntent(EditorIntent.PickInPreview("c2"))  // c2 is frames 100-199
+        h.vm.onIntent(EditorIntent.SetPlayhead(10))
+        h.vm.onIntent(EditorIntent.ToggleInspector)
+        assertTrue(h.state.inspectorOpen)
+        assertEquals("the nearest frame of c2", 100L, h.state.playhead.value)
+
+        // With the panel open, choosing another clip shows that one (c1 is frames 0-99: its last frame is nearest).
+        h.vm.onIntent(EditorIntent.SetPlayhead(150))
+        h.vm.onIntent(EditorIntent.PickInPreview("c1"))
+        assertEquals(99L, h.state.playhead.value)
+
+        // A playhead already on the clip stays where it is.
+        h.vm.onIntent(EditorIntent.SetPlayhead(40))
+        h.vm.onIntent(EditorIntent.ToggleInspector)
+        h.vm.onIntent(EditorIntent.ToggleInspector)
+        assertEquals(40L, h.state.playhead.value)
+    }
+
+    @Test
     fun `with nothing selected the transform button turns nothing on`() = runTest(dispatcher) {
         val h = harness()
         h.vm.onIntent(EditorIntent.TogglePreviewTransform)

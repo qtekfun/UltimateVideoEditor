@@ -195,6 +195,9 @@ sealed interface EditorIntent : UiIntent {
     /** The preview's Transform button: drag, pinch and twist on the picture edit the selected clip, or stop editing it. */
     data object TogglePreviewTransform : EditorIntent
 
+    /** A tap on the preview picture found [clipId] under the finger (null: no clip there). */
+    data class PickInPreview(val clipId: String?) : EditorIntent
+
     data class TransformGesture(val panX: Double, val panY: Double, val zoom: Double, val rotationDegrees: Double) : EditorIntent
     data class EndAppearanceEdit(val commit: Boolean) : EditorIntent
 

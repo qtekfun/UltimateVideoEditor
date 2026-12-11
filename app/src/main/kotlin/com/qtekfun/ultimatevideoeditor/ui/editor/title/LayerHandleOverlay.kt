@@ -6,12 +6,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import com.qtekfun.ultimatevideoeditor.domain.ShapeLayer
 import com.qtekfun.ultimatevideoeditor.ui.editor.EditorState
+import com.qtekfun.ultimatevideoeditor.ui.editor.PlacedLayer
 import com.qtekfun.ultimatevideoeditor.ui.editor.PreviewGeometry
+import com.qtekfun.ultimatevideoeditor.ui.editor.PreviewLayers
 
 /**
  * Marks the selected layer of a multilayer title on the preview: a ring and cross at its centre, plus
@@ -58,9 +61,11 @@ private const val HANDLE_COLOR = 0xFF00E5FF
  * selected (that layer has its own mark).
  */
 @Composable
-fun ClipHandleOverlay(state: EditorState, modifier: Modifier = Modifier) {
+fun ClipHandleOverlay(state: EditorState, placed: List<PlacedLayer>, modifier: Modifier = Modifier) {
     if (!state.previewTransformOn || state.selectedTitleLayer != null) return
     val pose = state.selectedPose ?: return
+    // The clip's own outline as drawn (size from the preview, pose from the state so it follows a drag at once).
+    val layer = placed.lastOrNull { it.clipId == state.selectedClipId }?.copy(transform = pose)
     val canvasWidth = state.canvasWidth
     val canvasHeight = state.canvasHeight
     Canvas(modifier = modifier) {
@@ -72,6 +77,19 @@ fun ClipHandleOverlay(state: EditorState, modifier: Modifier = Modifier) {
         val ring = 14.dp.toPx()
         val stroke = Stroke(width = 2.dp.toPx())
         val color = Color(HANDLE_COLOR)
+        if (layer != null) {
+            val corners = PreviewLayers.corners(layer, canvasWidth, canvasHeight)
+                .map { Offset(rect.x + (it.x * viewScale).toFloat(), rect.y + (it.y * viewScale).toFloat()) }
+            if (corners.size == 4) {
+                val outline = Path().apply {
+                    moveTo(corners[0].x, corners[0].y)
+                    for (i in 1 until 4) lineTo(corners[i].x, corners[i].y)
+                    close()
+                }
+                drawPath(outline, color = color, style = Stroke(width = 3.dp.toPx()))
+                for (corner in corners) drawCircle(color = color, radius = 5.dp.toPx(), center = corner)
+            }
+        }
         drawCircle(color = color, radius = ring, center = Offset(cx, cy), style = stroke)
         drawLine(color, Offset(cx - ring * 1.6f, cy), Offset(cx + ring * 1.6f, cy), strokeWidth = stroke.width)
         drawLine(color, Offset(cx, cy - ring * 1.6f), Offset(cx, cy + ring * 1.6f), strokeWidth = stroke.width)

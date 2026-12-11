@@ -127,6 +127,7 @@ internal fun previewRequestsOnCanvas(
                         transform = transform,
                         fx = clip.fxAt(playhead.value, canvasWidth, canvasHeight),
                         still = ref,
+                        clipId = clip.clipId,
                     )
                 }
             } else {
@@ -139,6 +140,7 @@ internal fun previewRequestsOnCanvas(
                     val source = sourceOf(asset)
                     val shown = clip.sourceMixAt(playhead.value)
                     PreviewRequest(
+                        clipId = clip.clipId,
                         assetKey = assetKeyOf(asset.id) + clip.lane * LANE_STRIDE,
                         uri = source.uri,
                         proxyAssetId = source.proxyAssetId,
