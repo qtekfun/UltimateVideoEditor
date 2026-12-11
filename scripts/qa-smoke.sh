@@ -503,6 +503,11 @@ check_thumbnails() {
     screen="$(ui_screen)"
     local errs
     errs="$(log_since "$stamp" "$(pid_of)" | grep -E ' [WE] uv_thumb' | head -3)"
+    # A picture the app cannot identify shows as missing, and the thumbnail workers then skip it without a warning (1.8.8).
+    if echo "$screen" | grep -q "media files\? \(is\|are\) missing"; then
+        record UI-THUMB D3 "photos get thumbnails, no error" FAIL "the project's pictures show as missing: $(echo "$screen" | grep -m1 'missing' | cut -c1-120)"
+        return 0
+    fi
     if [ -n "$errs" ] || echo "$screen" | grep -q "Could not generate thumbnails\|No filmstrip for"; then
         record UI-THUMB D3 "photos get thumbnails, no error" FAIL "$(echo "${errs:-$(echo "$screen" | grep -m1 'thumbnails\|filmstrip')}" | head -1 | cut -c1-150)"
     else

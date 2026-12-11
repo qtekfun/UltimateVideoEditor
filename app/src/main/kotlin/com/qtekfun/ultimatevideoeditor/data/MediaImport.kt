@@ -196,7 +196,9 @@ class AndroidMediaImporter(
     internal fun probe(uri: Uri): ProbedMedia = guardMedia(uri.lastPathSegment ?: "the file") { probeUnguarded(uri) }
 
     private fun probeUnguarded(uri: Uri): ProbedMedia {
-        if (isImageMime(typeOf(uri))) return probeImage(uri)
+        val type = typeOf(uri)
+        // A file:// path or a provider that gives no type: decide by the name, or a photo would be read as a video, fail and show as missing.
+        if (isImageMime(type) || (isUntyped(type) && hasImageName(uri.lastPathSegment ?: displayNameOf(uri)))) return probeImage(uri)
         val extractor = MediaExtractor()
         try {
             try {
@@ -454,6 +456,15 @@ fun MediaAssetDto.lacksVideoFacts(media: ProbedMedia): Boolean =
  * image decoder for thumbnails); sending one down the video path made 43 photos fail with IO_ERROR on every editor open.
  */
 internal fun isImageMime(type: String?): Boolean = type != null && type.startsWith("image/")
+
+/** No usable media type: none at all (a file:// path, a provider that does not say) or the generic binary one. */
+internal fun isUntyped(type: String?): Boolean = type == null || type == "application/octet-stream"
+
+private val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "avif", "bmp")
+
+/** Whether [name] ends with the extension of a picture format the platform decodes. */
+internal fun hasImageName(name: String?): Boolean =
+    name != null && name.substringAfterLast('.', "").lowercase() in IMAGE_EXTENSIONS
 
 private const val TAG = "MediaImport"
 
