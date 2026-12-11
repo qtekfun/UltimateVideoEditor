@@ -74,7 +74,11 @@ class ToolbarOrder private constructor(val order: List<ToolbarItem>, val hidden:
             for (raw in text.split(',')) {
                 val token = raw.trim()
                 val item = ToolbarItem.byId(token.removePrefix("-")) ?: continue
-                if (item in order) continue
+                if (item in order) {
+                    // Two saved buttons that became one: it stays visible if either was.
+                    if (!token.startsWith("-")) hidden.remove(item)
+                    continue
+                }
                 order.add(item)
                 if (token.startsWith("-") && !item.mandatory) hidden.add(item)
             }

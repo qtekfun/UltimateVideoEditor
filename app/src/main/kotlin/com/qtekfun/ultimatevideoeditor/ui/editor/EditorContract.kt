@@ -113,6 +113,9 @@ sealed interface EditorIntent : UiIntent {
     /** Puts a new title on the title track (made if needed) at the playhead, selects it and opens the inspector. */
     data object AddTitle : EditorIntent
 
+    /** A plain title with [text] (its default text when blank) at the playhead, from the Titles tab. */
+    data class AddPlainTitle(val text: String) : EditorIntent
+
     /** Removes every detected beat marker; markers placed by hand stay. */
     data object ClearBeatMarkers : EditorIntent
 

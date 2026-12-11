@@ -97,6 +97,18 @@ class TitleLayerViewModelTest {
     }
 
     @Test
+    fun `the plain title of the Titles tab carries the typed text, or the default when none is typed`() = runTest(dispatcher) {
+        val h = harness()
+        h.vm.onIntent(EditorIntent.AddPlainTitle("Hello"))
+        assertEquals("Hello", h.title.title!!.text)
+        assertTrue("selected for editing", h.vm.state.value.inspectorOpen)
+        h.vm.onIntent(EditorIntent.SetPlayhead(200))
+        h.vm.onIntent(EditorIntent.AddPlainTitle("  "))
+        val second = h.vm.state.value.selectedClipId
+        assertEquals("Title", h.vm.state.value.timeline.tracks.flatMap { it.clips }.first { it.id == second }.title!!.text)
+    }
+
+    @Test
     fun `converting a title to layers and adding a layer are separate undo steps that undo cleanly`() = runTest(dispatcher) {
         val h = harness()
         h.vm.onIntent(EditorIntent.AddTitle)

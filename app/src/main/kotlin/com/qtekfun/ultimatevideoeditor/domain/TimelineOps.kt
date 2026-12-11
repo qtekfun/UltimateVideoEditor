@@ -582,7 +582,9 @@ object TimelineOps {
         if (trimmed.durationFrames <= 0) return failure(EditError.InvalidTrim("clip would be empty"))
         if (trimmed.timelineStart < FrameIndex.ZERO) return failure(EditError.NegativeStart)
         // A title, photo or sticker has no source length: its range is only its length (see [cropped]), so it can grow freely.
-        val result = trimmed
+        // Its in and out animations stay on their edges, so a longer title is on screen for longer instead of leaving early.
+        val anchored = if (clip.hasMedia) null else Keyframes.moveEdge(clip.keyframes, clip.durationFrames, edge, newDuration - clip.durationFrames)
+        val result = if (anchored != null) trimmed.copy(keyframes = anchored) else trimmed
         if (result.sourceIn < FrameIndex.ZERO) return failure(EditError.SourceOutOfRange)
         if (sourceLength != null && clip.hasMedia && result.sourceOut.value > sourceLength) return failure(EditError.SourceOutOfRange)
         others.firstOrNull { it.overlaps(result) }?.let { return failure(EditError.Overlap(it.id)) }

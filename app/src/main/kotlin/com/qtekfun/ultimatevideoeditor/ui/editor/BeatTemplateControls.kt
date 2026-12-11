@@ -110,13 +110,14 @@ internal fun MarkerMenu(state: EditorState, onIntent: (EditorIntent) -> Unit) {
 }
 
 /**
- * Lists the animated text templates. A template lands at the playhead with the text typed here (or
- * its own sample text when the field is empty); its text is then selected for editing in the inspector.
- * Shown as the Titles tab of the media tray.
+ * The one place titles are added: a plain title first, then the animated text templates and the user's presets. Each lands at
+ * the playhead with the text typed here (or its own sample text when the field is empty) and is selected for editing in the
+ * inspector. Shown as the Titles tab of the media tray, which the toolbar's Titles button opens.
  */
 @Composable
 internal fun TextTemplateChooser(
     onApply: (templateId: String, text: String) -> Unit,
+    onAddPlain: (text: String) -> Unit,
     modifier: Modifier = Modifier,
     /** Presets the user saved or imported, listed after the built-in templates. */
     userPresets: List<TextTemplate> = emptyList(),
@@ -135,6 +136,7 @@ internal fun TextTemplateChooser(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+        PlainTitleRow { onAddPlain(text) }
         for (template in TextTemplates.all) {
             TemplateRow(template) { onApply(template.id, text.ifBlank { template.sampleText().resolve(context) }) }
         }
@@ -144,6 +146,20 @@ internal fun TextTemplateChooser(
                 TemplateRow(preset) { onApplyPreset(preset, text.ifBlank { preset.sampleText().resolve(context) }) }
             }
         }
+    }
+}
+
+@Composable
+private fun PlainTitleRow(onClick: () -> Unit) {
+    val name = stringResource(R.string.tt_plain_title)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.ed_2a_add, name), onClick = onClick)
+            .padding(vertical = 8.dp),
+    ) {
+        Text(name, style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.tt_plain_title_meta), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

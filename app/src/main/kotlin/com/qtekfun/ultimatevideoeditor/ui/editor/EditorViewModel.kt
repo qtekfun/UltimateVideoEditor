@@ -282,6 +282,7 @@ class EditorViewModel(
             EditorIntent.Redo -> redo()
             EditorIntent.ToggleInspector -> appearance.toggleInspector()
             EditorIntent.AddTitle -> titles.addTitle()
+            is EditorIntent.AddPlainTitle -> titles.addTitle(intent.text)
             EditorIntent.ClearBeatMarkers -> beats.clearBeatMarkers()
             EditorIntent.ToggleMarkerSnap -> reduce { copy(snapToMarkers = !snapToMarkers) }
             EditorIntent.AnalyzeBeats -> beats.analyzeBeats()

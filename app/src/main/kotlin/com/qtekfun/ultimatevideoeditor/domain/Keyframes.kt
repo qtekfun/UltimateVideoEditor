@@ -150,6 +150,34 @@ object Keyframes {
     fun nextFrame(keys: List<Keyframe>, frame: Long): Long? = keys.firstOrNull { it.frame > frame }?.frame
 
     /**
+     * [keys] of a title, photo or sticker (a clip with no source: trimming it only changes its length) after the [edge] moved by
+     * [delta] frames (positive: the clip got longer). An in or out animation stays at the edge it belongs to: dragging the end moves
+     * the keys after the longest still stretch along with it (an outro keeps its length and still ends on the last frame), dragging
+     * the start keeps the keys before that stretch at the new start. Null when there is nothing anchored to that edge, or the
+     * still stretch is too short to absorb a shrink: then [cropped] applies.
+     */
+    fun moveEdge(keys: List<Keyframe>, length: Long, edge: TrimEdge, delta: Long): List<Keyframe>? {
+        if (keys.isEmpty() || delta == 0L || length <= 0) return null
+        // Gaps between keys, plus the stretch from the far edge to the nearest key: the longest is the "still" part that stretches.
+        val gaps = buildList {
+            if (edge == TrimEdge.END) add(-1 to keys.first().frame) else add(keys.size - 1 to (length - 1 - keys.last().frame))
+            for (i in 0 until keys.size - 1) add(i to keys[i + 1].frame - keys[i].frame)
+        }
+        val (split, gap) = gaps.maxBy { it.second }
+        if (gap + delta < 1) return null
+        return when (edge) {
+            TrimEdge.END -> {
+                if (keys.last().frame != length - 1 || split == keys.size - 1) return null
+                keys.mapIndexed { i, k -> if (i > split) k.copy(frame = k.frame + delta) else k }
+            }
+            TrimEdge.START -> {
+                if (keys.first().frame != 0L) return null
+                keys.mapIndexed { i, k -> if (i > split) k.copy(frame = k.frame + delta) else k }
+            }
+        }
+    }
+
+    /**
      * Re-bases [keys] onto a clip made from the range [from, to) of the old clip's frames (`from`
      * may be negative when a clip grows at its start), so that frame 0 of the new clip is old frame
      * `from`. The animation over the kept range is unchanged: when keyframes outside the range

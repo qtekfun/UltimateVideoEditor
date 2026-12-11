@@ -135,6 +135,7 @@ internal fun rememberEditorTray(
             onExternalFiles = { viewModel.onIntent(EditorIntent.ImportToTray(it)) },
             onPickSticker = { viewModel.onIntent(EditorIntent.AddSticker(it)) },
             onApplyTemplate = { id, text -> viewModel.onIntent(EditorIntent.ApplyTextTemplate(id, text)) },
+            onAddPlainTitle = { text -> viewModel.onIntent(EditorIntent.AddPlainTitle(text)) },
             folders = linkedFolders,
             inProject = inProject,
             onLinkFolder = { linkFolderPicker.launch(null) },

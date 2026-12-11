@@ -73,7 +73,7 @@ internal class TitleHandler(
         reduce { copy(selectedClipId = clipId, selectedTrackId = trackId, inspectorOpen = true) }
     }
 
-    fun addTitle() {
+    fun addTitle(text: String = DEFAULT_TITLE_TEXT) {
         val timeline = history.timeline
         val trackId = timeline.tracks.firstOrNull { it.type == TrackType.TITLE }?.id ?: run {
             val track = Track(uniqueTrackId(timeline.tracks, "track-t"), TrackType.TITLE)
@@ -89,7 +89,7 @@ internal class TitleHandler(
             timelineStart = state.value.playhead,
             sourceIn = FrameIndex.ZERO,
             sourceOut = FrameIndex(frames),
-            title = TitleContent(DEFAULT_TITLE_TEXT),
+            title = TitleContent(text.ifBlank { DEFAULT_TITLE_TEXT }),
         )
         if (!execute(EditCommand.Overwrite(trackId, clip))) return
         reduce { copy(selectedClipId = clip.id, selectedTrackId = trackId, inspectorOpen = true) }

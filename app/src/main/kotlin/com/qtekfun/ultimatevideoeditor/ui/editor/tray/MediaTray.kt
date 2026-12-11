@@ -130,6 +130,7 @@ internal fun MediaTray(
     onExternalFiles: (List<String>) -> Unit,
     onPickSticker: (String) -> Unit,
     onApplyTemplate: (templateId: String, text: String) -> Unit,
+    onAddPlainTitle: (text: String) -> Unit,
     folders: LinkedFoldersController,
     inProject: Set<DocumentKey>,
     onLinkFolder: () -> Unit,
@@ -179,7 +180,7 @@ internal fun MediaTray(
                             drag = drag, onLinkFolder = onLinkFolder, onAdd = onAddFiles, onPreview = onPreview.takeIf { tapPreviews },
                         )
                         TrayTab.STICKERS -> Column(Modifier.verticalScroll(rememberScrollState())) { StickerChooser(onPickSticker) }
-                        TrayTab.TEMPLATES -> Column(Modifier.verticalScroll(rememberScrollState())) { TextTemplateChooser(onApplyTemplate, userPresets = userPresets, onApplyPreset = onApplyPreset) }
+                        TrayTab.TEMPLATES -> Column(Modifier.verticalScroll(rememberScrollState())) { TextTemplateChooser(onApplyTemplate, onAddPlain = onAddPlainTitle, userPresets = userPresets, onApplyPreset = onApplyPreset) }
                     }
                 }
             }

@@ -23,7 +23,6 @@ enum class ToolbarItem(val id: String, @StringRes val labelRes: Int, val mandato
     TITLE("title", R.string.ed_2a_tool_title),
     CAPTIONS("captions", R.string.ed_2a_tool_captions),
     STICKERS("stickers", R.string.ed_2a_tool_stickers),
-    TEMPLATES("templates", R.string.ed_2a_tool_templates),
     QUICK_EDITS("quick-edits", R.string.ed_2a_tool_quick_edits),
     LIBRARY("library", R.string.ed_2a_tool_library),
     PROXY("proxy", R.string.ed_2a_tool_proxy),
@@ -38,6 +37,9 @@ enum class ToolbarItem(val id: String, @StringRes val labelRes: Int, val mandato
     ;
 
     companion object {
-        fun byId(id: String): ToolbarItem? = entries.firstOrNull { it.id == id }
+        /** Ids of buttons that were merged into another; a saved order naming one gets the button it became. */
+        private val merged = mapOf("templates" to "title")
+
+        fun byId(id: String): ToolbarItem? = (merged[id] ?: id).let { key -> entries.firstOrNull { it.id == key } }
     }
 }
