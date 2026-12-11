@@ -214,8 +214,7 @@ struct ThumbDecoder::Impl {
                 f.v = uv + 1;
                 f.uvRowStride = stride;
                 f.uvPixelStride = 2;
-                // Some decoders (Tensor on a Pixel 8) leave the last chroma row unpadded: it needs only the visible width.
-                needed = static_cast<size_t>(stride) * sliceHeight + static_cast<size_t>(stride) * (sliceHeight / 2 - 1) + static_cast<size_t>(width);
+                needed = yuvBytesNeeded(YuvLayout::SemiPlanar, stride, sliceHeight, cropRight, cropBottom);
                 break;
             }
             case kColorFormatYuv420Planar: {
@@ -225,7 +224,7 @@ struct ThumbDecoder::Impl {
                 f.v = u + chromaPlane;
                 f.uvRowStride = stride / 2;
                 f.uvPixelStride = 1;
-                needed = static_cast<size_t>(stride) * sliceHeight * 3 / 2;
+                needed = yuvBytesNeeded(YuvLayout::Planar, stride, sliceHeight, cropRight, cropBottom);
                 break;
             }
             case kColorFormatYuvP010: {
@@ -236,7 +235,7 @@ struct ThumbDecoder::Impl {
                 f.uvRowStride = stride;
                 f.uvPixelStride = 4;
                 f.sampleBytes = 2;
-                needed = static_cast<size_t>(stride) * sliceHeight + static_cast<size_t>(stride) * (sliceHeight / 2 - 1) + static_cast<size_t>(width) * 2;
+                needed = yuvBytesNeeded(YuvLayout::P010, stride, sliceHeight, cropRight, cropBottom);
                 break;
             }
             default:

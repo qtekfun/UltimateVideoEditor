@@ -22,6 +22,29 @@ struct YuvFrame {
     int cropLeft = 0, cropTop = 0, cropWidth = 0, cropHeight = 0;
 };
 
+enum class YuvLayout { SemiPlanar, Planar, P010 };
+
+// Bytes of a decoder output buffer that converting its visible region (crop edges inclusive) reads: the luma plane of
+// `sliceHeight` rows, then chroma only down to the last visible chroma row. Codecs may cut the last plane short of the
+// slice height (Pixel 8: 640x360 HEVC, slice 368, a 350720 byte buffer = 640 x 368 + 640 x 180), so requiring
+// whole padded planes refused every thumbnail of such a file.
+inline size_t yuvBytesNeeded(YuvLayout layout, int stride, int sliceHeight, int cropRight, int cropBottom) {
+    const size_t lumaPlane = static_cast<size_t>(stride) * static_cast<size_t>(sliceHeight);
+    const size_t lastChromaRow = static_cast<size_t>(cropBottom / 2);
+    const size_t chromaColumns = static_cast<size_t>(cropRight / 2) + 1;
+    switch (layout) {
+        case YuvLayout::SemiPlanar:
+            return lumaPlane + static_cast<size_t>(stride) * lastChromaRow + chromaColumns * 2;
+        case YuvLayout::P010:
+            return lumaPlane + static_cast<size_t>(stride) * lastChromaRow + chromaColumns * 4;
+        case YuvLayout::Planar: {
+            const size_t half = static_cast<size_t>(stride / 2);
+            return lumaPlane + half * static_cast<size_t>(sliceHeight / 2) + half * lastChromaRow + chromaColumns;
+        }
+    }
+    return lumaPlane;
+}
+
 namespace detail {
 
 inline uint16_t packRgb565(float r, float g, float b) {
