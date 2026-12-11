@@ -6,6 +6,7 @@ import com.qtekfun.ultimatevideoeditor.ui.text.UiText
 import androidx.lifecycle.viewModelScope
 import com.qtekfun.ultimatevideoeditor.data.MissingMedia
 import com.qtekfun.ultimatevideoeditor.domain.FrameRate
+import com.qtekfun.ultimatevideoeditor.domain.TitleContent
 import com.qtekfun.ultimatevideoeditor.engine.export.ExportCodec
 import com.qtekfun.ultimatevideoeditor.engine.export.ExportErrorCode
 import com.qtekfun.ultimatevideoeditor.engine.export.ExportException
@@ -327,13 +328,15 @@ class ExportViewModel(
     ): ExportRequest {
         val plan = buildExportPlan(source.timeline, source.assets, source.fps, source.projectWidth, source.projectHeight, source.hdr)
             ?: throw ExportException(ExportErrorCode.INVALID_ARGUMENT, "There is nothing to export yet. Add a clip to the timeline.", UiText.res(R.string.export_nothing))
-        val titleImages = plan.titles.map { (key, content) ->
-            val bitmap = try {
+        // Titles are drawn at the size of the canvas (about 33 MB each at 4K), so holding all of them at once ran out of
+        // memory with a dozen titles and closed the app. Each is drawn once now to find a broken one before the export
+        // starts, and dropped; the engine asks for it again when a frame first needs it (pictureProvider, within its budget).
+        for (content in plan.titles.values.distinct()) {
+            try {
                 titleRasterizer.rasterize(content, source.projectWidth, source.projectHeight)
             } catch (e: TitleRasterException) {
                 throw ExportException(ExportErrorCode.INVALID_ARGUMENT, "A title could not be drawn: ${e.message}", UiText.res(R.string.export_title_not_drawn, e.message.orEmpty()))
             }
-            ExportTitle(key, bitmap.width, bitmap.height, bitmap.pixels)
         }
         // Photos, stickers and frames of animations reach the engine as pictures too, drawn by the same path as in
         // the preview, but one at a time as the render needs them: an animation of hundreds of frames is never held in
@@ -347,7 +350,7 @@ class ExportViewModel(
                 throw ExportException(ExportErrorCode.INVALID_ARGUMENT, "A picture could not be drawn: ${e.message}", UiText.res(R.string.export_picture_not_drawn, e.message.orEmpty()))
             }
         }
-        val pictures = StillPictureProvider(stillByKey, stillRasterizer, source.projectWidth, source.projectHeight)
+        val pictures = StillPictureProvider(stillByKey, stillRasterizer, source.projectWidth, source.projectHeight, plan.titles, titleRasterizer)
         val uriByAsset = source.assets.associate { it.id to it.uri }
         val opened = LinkedHashMap<Long, Int>()
         var outputFd = -1
@@ -384,8 +387,7 @@ class ExportViewModel(
             videoClips = plan.videoClips.withHdrPictures(stillByKey, hdrPictures),
             audioSnapshot = plan.audio?.encode(),
             outputFd = outputFd,
-            titles = titleImages,
-            pictureProvider = pictures.takeIf { stillByKey.isNotEmpty() },
+            pictureProvider = pictures.takeIf { stillByKey.isNotEmpty() || plan.titles.isNotEmpty() },
             luts = source.timeline.lutKeys().mapNotNull { key -> lutLoader(key)?.let { ExportLut(key, it.size, it.toDirectBuffer()) } },
         )
         return request
@@ -405,19 +407,23 @@ class ExportViewModel(
 
 /**
  * Makes the pictures of an export on request: [stills] maps the keys the plan put in the clips to what they show, and
- * [rasterizer] decodes one (animations replay forward, one frame per step). Called from the native render thread.
+ * [rasterizer] decodes one (animations replay forward, one frame per step); [titles] are drawn by [titleRasterizer] the same
+ * way (the plan's title and picture keys never collide). Called from the native render thread.
  */
 internal class StillPictureProvider(
     private val stills: Map<Int, StillRef>,
     private val rasterizer: StillRasterizer,
     private val canvasWidth: Int,
     private val canvasHeight: Int,
+    private val titles: Map<Int, TitleContent> = emptyMap(),
+    private val titleRasterizer: TitleRasterizer? = null,
 ) : ExportPictureProvider {
     @Volatile
     override var lastError: String? = null
         private set
 
     override fun load(key: Int): ExportTitle? {
+        titles[key]?.let { return loadTitle(key, it) }
         val still = stills[key] ?: run {
             lastError = "an unknown picture was requested"
             return null
@@ -426,6 +432,20 @@ internal class StillPictureProvider(
             val bitmap = rasterizer.rasterize(still, canvasWidth, canvasHeight)
             ExportTitle(key, bitmap.width, bitmap.height, bitmap.pixels, bitmap.displayWidth, bitmap.displayHeight)
         } catch (e: StillRasterException) {
+            lastError = e.message
+            null
+        }
+    }
+
+    private fun loadTitle(key: Int, content: TitleContent): ExportTitle? {
+        val drawer = titleRasterizer ?: run {
+            lastError = "this build cannot draw titles"
+            return null
+        }
+        return try {
+            val bitmap = drawer.rasterize(content, canvasWidth, canvasHeight)
+            ExportTitle(key, bitmap.width, bitmap.height, bitmap.pixels)
+        } catch (e: TitleRasterException) {
             lastError = e.message
             null
         }
