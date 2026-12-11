@@ -13,6 +13,7 @@
 #include "decode/frame_choice.h"
 #include "decode/log.h"
 #include "render/decode_budget.h"
+#include "render/empty_scene.h"
 #include "render/layout_math.h"
 #include "stabilise/stab_registry.h"
 
@@ -531,9 +532,20 @@ void PreviewEngine::setScene(int canvasW, int canvasH, std::vector<SceneLayer> l
         playing_ = false;
         sceneMode_ = false;
         ++playGeneration_;
-        applyScene(canvasW, canvasH, std::move(layers));
+        if (!applyScene(canvasW, canvasH, std::move(layers)) && emptySceneAction(false) == EmptySceneAction::Clear) {
+            clearToBlack();
+            return;
+        }
         maybeDraw(false);
     });
+}
+
+void PreviewEngine::clearToBlack() {
+    if (!egl_ || !egl_->hasWindow() || !pipeline_) return;
+    Error e{Status::Ok, ""};
+    pipeline_->clear(egl_->windowWidth(), egl_->windowHeight());
+    if (egl_->swap(&e) != Status::Ok) report(e);
+    drawnValid_ = false;  // the next scene with clips is drawn even if it matches what was on screen before
 }
 
 void PreviewEngine::seek(uint32_t assetId, int64_t frame) {
