@@ -199,18 +199,25 @@ public:
         for (;;) {
             AMediaCodecBufferInfo info{};
             const ssize_t index = AMediaCodec_dequeueOutputBuffer(codec_, &info, untilEos ? 10000 : 0);
-            if (index == AMEDIACODEC_INFO_TRY_AGAIN_LATER) {
+            static_assert(AMEDIACODEC_INFO_TRY_AGAIN_LATER == -1 && AMEDIACODEC_INFO_OUTPUT_FORMAT_CHANGED == -2 &&
+                          AMEDIACODEC_INFO_OUTPUT_BUFFERS_CHANGED == -3, "drainStep() spells these out");
+            const DrainStep step = drainStep(index);
+            if (step == DrainStep::Wait) {
                 if (!untilEos) return;
                 if (Clock::now() - start > std::chrono::seconds(30)) fail(Status::CodecError, "the encoder never finished");
                 continue;
             }
-            if (index == AMEDIACODEC_INFO_OUTPUT_FORMAT_CHANGED) {
+            if (step == DrainStep::FormatChanged) {
                 AMediaFormat* format = AMediaCodec_getOutputFormat(codec_);
                 track_ = muxer_.addTrack(format);
                 AMediaFormat_delete(format);
                 continue;
             }
-            if (index < 0) continue;  // output buffers changed: nothing to do on modern API levels
+            if (step == DrainStep::Retry) continue;  // output buffers changed: nothing to do on modern API levels
+            if (step == DrainStep::Failed) {
+                fail(Status::CodecError, "the encoder stopped working (error " + std::to_string(index) +
+                                             "; the system may have taken it for another app while this one was in the background)");
+            }
             size_t size = 0;
             uint8_t* data = AMediaCodec_getOutputBuffer(codec_, static_cast<size_t>(index), &size);
             const bool config = (info.flags & AMEDIACODEC_BUFFER_FLAG_CODEC_CONFIG) != 0;
