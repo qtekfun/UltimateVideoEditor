@@ -18,6 +18,20 @@ namespace uv::encode {
 
 using i128 = __int128;
 
+// What a result of AMediaCodec_dequeueOutputBuffer asks the encoder's drain loop to do. The three notices are the NDK's
+// AMEDIACODEC_INFO_* values (-1, -2, -3), spelled out so this stays free of NDK headers. Every other negative result is an error:
+// the codec was reclaimed by the system (another app needed it while ours was in the background) or broke. The drain loop used
+// to treat those as "buffers changed" and retry, spinning for ever: the export froze and only a force stop ended it.
+enum class DrainStep { Wait, FormatChanged, Retry, Buffer, Failed };
+
+inline DrainStep drainStep(long long dequeueResult) {
+    if (dequeueResult >= 0) return DrainStep::Buffer;
+    if (dequeueResult == -1) return DrainStep::Wait;           // AMEDIACODEC_INFO_TRY_AGAIN_LATER
+    if (dequeueResult == -2) return DrainStep::FormatChanged;  // AMEDIACODEC_INFO_OUTPUT_FORMAT_CHANGED
+    if (dequeueResult == -3) return DrainStep::Retry;          // AMEDIACODEC_INFO_OUTPUT_BUFFERS_CHANGED
+    return DrainStep::Failed;
+}
+
 struct Fps {
     int32_t num = 30;
     int32_t den = 1;

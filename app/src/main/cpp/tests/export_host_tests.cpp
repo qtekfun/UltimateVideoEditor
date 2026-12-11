@@ -666,6 +666,19 @@ void occlusionLookAndDuration() {
     CHECK_EQ(minCullFrames(0, 1), 120);
 }
 
+// A codec error from dequeueOutputBuffer (a reclaimed encoder, an export left in the background) must end the
+// drain loop, never be retried as a buffers-changed notice (the loop spun for ever and the export froze).
+static void codecErrorsEndTheDrainLoop() {
+    CHECK(drainStep(0) == DrainStep::Buffer);
+    CHECK(drainStep(7) == DrainStep::Buffer);
+    CHECK(drainStep(-1) == DrainStep::Wait);
+    CHECK(drainStep(-2) == DrainStep::FormatChanged);
+    CHECK(drainStep(-3) == DrainStep::Retry);
+    CHECK(drainStep(-4) == DrainStep::Failed);
+    CHECK(drainStep(-38) == DrainStep::Failed);      // INVALID_OPERATION: a released or reclaimed codec
+    CHECK(drainStep(-10000) == DrainStep::Failed);   // AMEDIA_ERROR_UNKNOWN
+}
+
 int main() {
     signatureOfSolidColoursMatchesTheMatrices();
     signatureCellsAverageTwoByTwoPixels();
@@ -700,6 +713,7 @@ int main() {
     residencyKeepsWithinBudgetAndEvictsLeastRecentlyUsed();
     residencyNeverEvictsTheFrameInUseNorTheNewPicture();
     sequentialExportOfAHugeAnimationStaysWithinBudget();
+    codecErrorsEndTheDrainLoop();
     if (failures == 0) std::printf("export host tests: all passed\n");
     return failures == 0 ? 0 : 1;
 }
