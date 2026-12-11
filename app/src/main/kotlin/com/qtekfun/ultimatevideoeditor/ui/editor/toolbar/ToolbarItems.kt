@@ -16,6 +16,7 @@ enum class ToolbarItem(val id: String, @StringRes val labelRes: Int, val mandato
     VOICE_OVER("voice-over", R.string.ed_2a_tool_voice_over),
     DELETE("delete",R.string.common_delete, mandatory = true),
     MARKER("marker", R.string.ed_2a_tool_marker),
+    DUPLICATE("duplicate", R.string.common_duplicate),
     FLAG_LIST("flag-list", R.string.flags_menu_list),
     SELECT_MODE("select-mode", R.string.ed_2a_tool_select_mode),
     CLOSE_GAP("close-gap", R.string.ed_2a_tool_close_gap),

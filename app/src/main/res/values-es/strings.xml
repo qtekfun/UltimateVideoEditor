@@ -2365,8 +2365,8 @@
     <string name="g_paste_help">Pega los clips copiados con el primero en el cabezal. Con otro clip seleccionado pregunta antes: «Contenido» añade una copia en el cabezal, «Estilo» aplica el aspecto y el sonido del clip copiado a los clips seleccionados.</string>
     <string name="g_paste_when">Se ha copiado algo.</string>
     <string name="g_duplicate_name">Duplicar</string>
-    <string name="g_duplicate_help">Pega una copia justo después del último clip seleccionado.</string>
-    <string name="g_duplicate_when">Hay clips seleccionados.</string>
+    <string name="g_duplicate_help">Coloca una copia del clip seleccionado justo después de él (con varios seleccionados, después del último), con el mismo aspecto, texto, efectos y animación; la copia queda seleccionada. Está en la barra de herramientas con un clip seleccionado y en la barra de selección.</string>
+    <string name="g_duplicate_when">Hay un clip seleccionado.</string>
     <string name="g_paste_attributes_name">Pegar atributos</string>
     <string name="g_paste_attributes_help">Copia la posición, los efectos, el volumen y la velocidad del clip copiado en la selección.</string>
     <string name="g_paste_attributes_when">Hay clips seleccionados y se ha copiado algo.</string>
@@ -2628,4 +2628,6 @@
     <string name="g_voice_over_name">Voz en off</string>
     <string name="g_voice_over_help">Graba tu voz con el micrófono mientras el vídeo se reproduce desde el cursor, tras una cuenta atrás de tres segundos. La toma se añade en su propia pista de audio.</string>
     <string name="ed_2a_tool_voice_over">Voz en off</string>
+    <string name="ed_exact_type">Escribir un valor exacto para %1$s</string>
+    <string name="ed_exact_not_a_number">Escribe un número, por ejemplo -350 o 12,5</string>
 </resources>

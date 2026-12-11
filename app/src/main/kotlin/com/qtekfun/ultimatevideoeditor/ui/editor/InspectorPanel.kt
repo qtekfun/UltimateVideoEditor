@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.contentDescription
@@ -121,6 +122,8 @@ fun InspectorPanel(
                 range = -state.canvasWidth.toFloat()..state.canvasWidth.toFloat(),
                 readout = "${transform.positionX.roundToInt()} px",
                 onIntent = onIntent,
+                exact = transform.positionX,
+                onExact = { onIntent(EditorIntent.UpdateTransform(transform.copy(positionX = it))) },
             ) { onIntent(EditorIntent.UpdateTransform(transform.copy(positionX = it.toDouble()))) }
             InspectorSlider(
                 label = stringResource(R.string.ed_2b_position_y),
@@ -128,6 +131,8 @@ fun InspectorPanel(
                 range = -state.canvasHeight.toFloat()..state.canvasHeight.toFloat(),
                 readout = "${transform.positionY.roundToInt()} px",
                 onIntent = onIntent,
+                exact = transform.positionY,
+                onExact = { onIntent(EditorIntent.UpdateTransform(transform.copy(positionY = it))) },
             ) { onIntent(EditorIntent.UpdateTransform(transform.copy(positionY = it.toDouble()))) }
             InspectorSlider(
                 label = stringResource(R.string.ed_2b_scale),
@@ -135,6 +140,11 @@ fun InspectorPanel(
                 range = SCALE_MIN..SCALE_MAX,
                 readout = "${(transform.scaleX * PERCENT).roundToInt()}%",
                 onIntent = onIntent,
+                exact = transform.scaleX * PERCENT,
+                onExact = { pct ->
+                    val s = (pct / PERCENT).coerceAtLeast(EXACT_SCALE_MIN)
+                    onIntent(EditorIntent.UpdateTransform(transform.copy(scaleX = s, scaleY = s)))
+                },
             ) { onIntent(EditorIntent.UpdateTransform(transform.copy(scaleX = it.toDouble(), scaleY = it.toDouble()))) }
             InspectorSlider(
                 label = stringResource(R.string.ed_2b_rotation),
@@ -142,6 +152,8 @@ fun InspectorPanel(
                 range = -ROTATION_LIMIT..ROTATION_LIMIT,
                 readout = "${transform.rotationDegrees.roundToInt()}°",
                 onIntent = onIntent,
+                exact = transform.rotationDegrees,
+                onExact = { onIntent(EditorIntent.UpdateTransform(transform.copy(rotationDegrees = it))) },
             ) { onIntent(EditorIntent.UpdateTransform(transform.copy(rotationDegrees = it.toDouble()))) }
             // The usual turns in one tap; each is one undo step like a finished slider drag.
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
@@ -163,6 +175,8 @@ fun InspectorPanel(
                 range = 0f..1f,
                 readout = "${(transform.opacity * PERCENT).roundToInt()}%",
                 onIntent = onIntent,
+                exact = transform.opacity * PERCENT,
+                onExact = { pct -> onIntent(EditorIntent.UpdateTransform(transform.copy(opacity = (pct / PERCENT).coerceIn(0.0, 1.0)))) },
             ) { onIntent(EditorIntent.UpdateTransform(transform.copy(opacity = it.toDouble()))) }
             if (clip.hasMedia) {
                 val detected = SourceColorSpace.fromId(state.assets.firstOrNull { it.id == clip.assetId }?.colorSpace)
@@ -510,8 +524,22 @@ internal fun InspectorSlider(
     finish: EditorIntent = EditorIntent.EndAppearanceEdit(commit = true),
     /** The parameter this slider drives, when it can be keyframed: a diamond appears at the end of the row. */
     paramId: String? = null,
+    /**
+     * Typing an exact value: tapping the readout opens a field with [exact] (the value in the readout's units) and gives what was
+     * typed to [onExact] (in the same units), committed as one undo step. Null: the readout is only a label.
+     */
+    exact: Double? = null,
+    onExact: ((Double) -> Unit)? = null,
     onChange: (Float) -> Unit,
 ) {
+    var typing by remember { mutableStateOf(false) }
+    if (typing && exact != null && onExact != null) {
+        ExactValueDialog(label, exact, onDismiss = { typing = false }) { typed ->
+            typing = false
+            onExact(typed)
+            onIntent(finish)
+        }
+    }
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(text = label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.labelWidth(76.dp))
         ValueSlider(
@@ -521,10 +549,53 @@ internal fun InspectorSlider(
             valueRange = range,
             modifier = Modifier.weight(1f).semantics { contentDescription = "$label $readout" },
         )
-        Text(text = readout, style = MaterialTheme.typography.labelMedium, modifier = Modifier.labelWidth(60.dp))
+        val typeLabel = stringResource(R.string.ed_exact_type, label)
+        Text(
+            text = readout,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (onExact != null) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Unspecified,
+            modifier = Modifier.labelWidth(60.dp).let {
+                if (onExact != null) it.clickable(onClickLabel = typeLabel, role = androidx.compose.ui.semantics.Role.Button) { typing = true } else it
+            },
+        )
         val keyUi = paramId?.let { LocalParamKeys.current(it) }
         if (keyUi != null) KeyDiamond(keyUi, onIntent)
     }
+}
+
+/** A field for one exact value; OK stays off until the text is a number ([ExactValue.parse]). */
+@Composable
+private fun ExactValueDialog(label: String, current: Double, onDismiss: () -> Unit, onDone: (Double) -> Unit) {
+    // The current value comes selected, so typing replaces it; the field takes the focus so the keyboard opens at once.
+    var field by remember {
+        val start = ExactValue.format(current)
+        mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(start, androidx.compose.ui.text.TextRange(0, start.length)))
+    }
+    val text = field.text
+    val parsed = ExactValue.parse(text)
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(Unit) { focus.requestFocus() }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(label) },
+        text = {
+            OutlinedTextField(
+                value = field,
+                onValueChange = { field = it },
+                singleLine = true,
+                isError = parsed == null,
+                modifier = Modifier.focusRequester(focus),
+                supportingText = if (parsed == null) ({ Text(stringResource(R.string.ed_exact_not_a_number)) }) else null,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+                    imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+                ),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { parsed?.let(onDone) }),
+            )
+        },
+        confirmButton = { TextButton(onClick = { parsed?.let(onDone) }, enabled = parsed != null) { Text(stringResource(R.string.common_ok)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
+    )
 }
 
 private fun formatDb(db: Double): String {
@@ -535,6 +606,8 @@ private fun formatDb(db: Double): String {
 // Slider ranges are narrower than what the domain allows, so a gesture can still go further.
 private const val SCALE_MIN = 0.1f
 private const val SCALE_MAX = 4f
+/** The smallest scale a typed value gives (1%): zero or negative would hide or mirror the clip. */
+private const val EXACT_SCALE_MIN = 0.01
 private const val ROTATION_LIMIT = 180f
 private const val QUARTER_TURN = 90.0
 private const val GAIN_MIN = -60f

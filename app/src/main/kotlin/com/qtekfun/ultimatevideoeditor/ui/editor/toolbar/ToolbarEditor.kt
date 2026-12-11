@@ -36,6 +36,7 @@ internal fun ToolbarItem.icon(): ImageVector = when (this) {
     ToolbarItem.CLIP_VOLUME -> EditorIcons.Volume
     ToolbarItem.VOICE_OVER -> EditorIcons.Mic
     ToolbarItem.DELETE -> EditorIcons.Delete
+    ToolbarItem.DUPLICATE -> SelectionIcons.Duplicate
     ToolbarItem.MARKER -> EditorIcons.Flag
     ToolbarItem.FLAG_LIST -> EditorIcons.FlagList
     ToolbarItem.SELECT_MODE -> SelectionIcons.SelectMode
