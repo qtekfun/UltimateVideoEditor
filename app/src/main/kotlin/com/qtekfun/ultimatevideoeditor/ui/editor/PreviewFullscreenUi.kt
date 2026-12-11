@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -53,7 +54,7 @@ private const val DOUBLE_TAP_SLOPS = 8f
 @Composable
 internal fun Modifier.previewTapGestures(
     ignoreIn: () -> List<Rect>,
-    onTap: () -> Unit,
+    onTap: (Offset) -> Unit,
     onDoubleTap: () -> Unit,
 ): Modifier {
     val currentIgnore by rememberUpdatedState(ignoreIn)
@@ -78,7 +79,7 @@ internal fun Modifier.previewTapGestures(
             when {
                 ignored -> tracker.reset()
                 isTap && upMs - down.uptimeMillis <= viewConfiguration.longPressTimeoutMillis -> {
-                    if (tracker.tap(down.uptimeMillis, upMs, down.position.x, down.position.y)) currentDouble() else currentTap()
+                    if (tracker.tap(down.uptimeMillis, upMs, down.position.x, down.position.y)) currentDouble() else currentTap(down.position)
                 }
                 else -> tracker.reset()
             }

@@ -235,6 +235,17 @@ class EditorViewModel(
         ) {
             audioEdit.endAudioEdit(commit = true)
         }
+        val before = state.value
+        dispatch(intent)
+        // The Appearance panel edits the selected clip: when it opens, or another clip is chosen with it open, bring the playhead
+        // onto that clip so the preview shows what the panel changes.
+        val now = state.value
+        if (now.inspectorOpen && !now.isPlaying && (!before.inspectorOpen || before.selectedClipId != now.selectedClipId)) {
+            now.frameShowingSelectedClip()?.let(playback::jumpTo)
+        }
+    }
+
+    private fun dispatch(intent: EditorIntent) {
         when (intent) {
             is EditorIntent.UpdateClipAudio -> host.withSelection { id ->
                 // The controls show pan and EQ gains as they are at the playhead; keyframed ones that changed become keys.
@@ -268,6 +279,7 @@ class EditorViewModel(
             EditorIntent.TogglePreviewTransform -> reduce {
                 copy(previewTransformClipId = if (previewTransformOn) null else selectedClipId).settlePreviewTransform()
             }
+            is EditorIntent.PickInPreview -> reduce { pickedInPreview(intent.clipId) }
             is EditorIntent.AddTrack -> lanes.addTrack(intent.type)
             EditorIntent.RemoveSelectedTrack -> lanes.removeSelectedTrack()
             is EditorIntent.MoveSelectedTrack -> lanes.moveSelectedTrack(intent.delta)

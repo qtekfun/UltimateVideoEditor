@@ -16,6 +16,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +25,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -58,11 +61,26 @@ internal fun EditorPreviewArea(
     // Where the fullscreen controls sit, so a tap on them is not taken for a tap on the picture.
     var controlsBounds by remember { mutableStateOf<Rect?>(null) }
     var transformBounds by remember { mutableStateOf<Rect?>(null) }
+    var boxSize by remember { mutableStateOf(IntSize.Zero) }
+    val currentState by rememberUpdatedState(state)
     // No background here: the preview is a SurfaceView, and an opaque parent would hide it.
     Box(
-        modifier = Modifier.fillMaxSize().previewTapGestures(
+        modifier = Modifier.fillMaxSize().onSizeChanged { boxSize = it }.previewTapGestures(
             ignoreIn = { listOfNotNull(controlsBounds, transformBounds) },
-            onTap = { onFullscreen(FullscreenAction.Tap) },
+            onTap = { at ->
+                onFullscreen(FullscreenAction.Tap)
+                // Outside fullscreen a tap on the picture picks the clip under the finger and marks it for moving.
+                val s = currentState
+                if (!fullscreen.active && !s.isPlaying && !s.track.picking && !s.qualifierPick.armed) {
+                    val rect = PreviewGeometry.canvasRect(s.canvasWidth, s.canvasHeight, boxSize.width.toFloat(), boxSize.height.toFloat())
+                    val scale = PreviewGeometry.viewScale(rect, s.canvasWidth)
+                    if (scale > 0f) {
+                        val x = ((at.x - rect.x) / scale).toDouble()
+                        val y = ((at.y - rect.y) / scale).toDouble()
+                        onIntent(EditorIntent.PickInPreview(PreviewLayers.hit(preview.placed.value, s.canvasWidth, s.canvasHeight, x, y)))
+                    }
+                }
+            },
             onDoubleTap = { onFullscreen(FullscreenAction.DoubleTap) },
         ),
         contentAlignment = Alignment.Center,
@@ -123,7 +141,8 @@ internal fun EditorPreviewArea(
             )
             // A ring and cross on the layer or the clip the gestures are moving (nothing unless one is).
             LayerHandleOverlay(state, Modifier.fillMaxSize())
-            ClipHandleOverlay(state, Modifier.fillMaxSize())
+            val placed by preview.placed.collectAsStateWithLifecycle()
+            ClipHandleOverlay(state, placed, Modifier.fillMaxSize())
             if (selectedClipVisible && !layerTarget && !state.track.picking && (!fullscreen.active || fullscreen.overlayVisible)) {
                 PreviewTransformButton(
                     on = state.previewTransformOn,

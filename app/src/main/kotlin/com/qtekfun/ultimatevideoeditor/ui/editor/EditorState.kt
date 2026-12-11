@@ -366,6 +366,29 @@ enum class DragZone { LANES, ABOVE_LANES, OUTSIDE }
  */
 data class TrayDropLabel(val lane: String?, val kind: DropKind)
 
+/**
+ * A tap on the preview picture: the clip under the finger ([clipId], found by `PreviewLayers.hit`) becomes the selected clip and
+ * is marked for moving (Transform mode on it), so a drag then moves it. A tap where no clip is drawn only leaves Transform mode.
+ */
+internal fun EditorState.pickedInPreview(clipId: String?): EditorState {
+    if (clipId == null) return copy(previewTransformClipId = null)
+    val track = timeline.trackOfClip(clipId)?.takeIf { it.type != TrackType.AUDIO } ?: return this
+    return copy(selectedClipId = clipId, selectedTrackId = track.id, selectedClipIds = emptySet(), previewTransformClipId = clipId)
+}
+
+/**
+ * Where to put the playhead so the preview shows the selected clip, or null when it already does (or nothing visual is selected).
+ * Used when the clip's Appearance panel opens or another clip is selected with it open: editing the position of a clip the preview
+ * does not show moved nothing on screen. The nearest frame of the clip, so the view moves as little as possible.
+ */
+internal fun EditorState.frameShowingSelectedClip(): Long? {
+    val clip = selectedVisualClip ?: return null
+    val start = clip.timelineStart.value
+    val end = clip.timelineEnd.value
+    if (end <= start || playhead.value in start until end) return null
+    return playhead.value.coerceIn(start, end - 1)
+}
+
 /** Turns the preview's Transform mode off once the clip it was on for is no longer the selected clip (deselected or another one). */
 internal fun EditorState.settlePreviewTransform(): EditorState =
     if (previewTransformClipId != null && previewTransformClipId != selectedClipId) copy(previewTransformClipId = null) else this

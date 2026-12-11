@@ -39,6 +39,9 @@ import com.qtekfun.ultimatevideoeditor.engine.still.StillRasterException
 import com.qtekfun.ultimatevideoeditor.engine.still.StillRasterizer
 import com.qtekfun.ultimatevideoeditor.engine.still.StillRef
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -74,6 +77,8 @@ data class PreviewRequest(
     val proxyAssetId: String? = null,
     /** The clip's HDR level: a display-light gain of at most 1 for an HLG or PQ source (1 = none); part of the picture, so a late analysis redraws. */
     val level: Float = 1f,
+    /** The timeline clip this layer draws (video, photo or sticker), so a touch on the picture can find it; null for titles and cards. */
+    val clipId: String? = null,
 )
 
 /** The whole composite: the project canvas and its layers, bottom layer first. */
@@ -176,6 +181,15 @@ class EditorPreview(
     private val openRetry = OpenRetry()
     private val retryOpen = Runnable { if (!following) latest?.let(::show) }
     private var latest: PreviewScene? = null
+
+    // Displayed size of each open video (rotation applied) and of each uploaded photo or sticker, in canvas pixels for
+    // the pictures: what [placed] needs to say where every clip is drawn.
+    private val assetSizes = HashMap<Int, Pair<Int, Int>>()
+    private val stillSizes = HashMap<Int, Pair<Int, Int>>()
+    private val placedLayers = MutableStateFlow<List<PlacedLayer>>(emptyList())
+
+    /** The clips of the scene last sent to the engine, bottom first, as drawn: for picking a clip by touch and outlining it. */
+    val placed: StateFlow<List<PlacedLayer>> = placedLayers.asStateFlow()
     private val anchor = PreviewAnchor(DRIFT_THRESHOLD_FRAMES)
 
     // `adb shell setprop log.tag.UVSync DEBUG` before opening the editor prints the drift between
@@ -234,6 +248,7 @@ class EditorPreview(
         following = false
         anchor.reset()
         val ready = prepare(engine, scene)
+        publishPlaced(ready)
         engine.setScene(
             scene.canvasWidth,
             scene.canvasHeight,
@@ -276,6 +291,7 @@ class EditorPreview(
         val reanchor = anchor.needsReanchor(composition, heardFrame, nowNanos, fps)
         if (syncLogging) syncStats.record(heardFrame, anchor.expectedFrame(nowNanos, fps), reanchor, nowNanos)
         if (!reanchor) return
+        publishPlaced(ready)
         engine.playScene(
             scene.canvasWidth,
             scene.canvasHeight,
@@ -284,6 +300,18 @@ class EditorPreview(
             fps.den,
         )
         anchor.anchor(composition, heardFrame, nowNanos)
+    }
+
+    private fun publishPlaced(ready: List<Ready>) {
+        placedLayers.value = ready.mapNotNull { r ->
+            val request = r.request
+            val clipId = request.clipId ?: return@mapNotNull null
+            when {
+                request.still != null -> stillSizes[r.titleKey]?.let { (w, h) -> PlacedLayer(clipId, w, h, request.transform, fitted = false) }
+                r.titleKey == 0 -> assetSizes[request.assetKey]?.let { (w, h) -> PlacedLayer(clipId, w, h, request.transform, fitted = true) }
+                else -> null
+            }
+        }
     }
 
     /** Stops the native clock after [follow] without touching what is on screen. */
@@ -420,6 +448,7 @@ class EditorPreview(
                     try {
                         stillKeys.resize(key, StillFit.uploadedBytes(bitmap.width, bitmap.height))
                         engine.uploadTitle(key, bitmap.width, bitmap.height, bitmap.pixels, bitmap.displayWidth, bitmap.displayHeight)
+                        stillSizes[key] = bitmap.displayWidth to bitmap.displayHeight
                         uploadedStills += key
                         if (bitmap.hlg) hlgStills += key else hlgStills -= key
                     } catch (e: PreviewException) {
@@ -497,7 +526,11 @@ class EditorPreview(
                 withContext(Dispatchers.IO) {
                     val descriptor = context.contentResolver.openMediaFd(request.uri, "a media file")
                     engine.openAsset(key, descriptor, request.fpsNum, request.fpsDen)
-                }.let { info -> if (info.software) softwareInfo = info }
+                }.let { info ->
+                    if (info.software) softwareInfo = info
+                    val turned = info.rotationDegrees % 180 != 0
+                    assetSizes[key] = if (turned) info.height to info.width else info.width to info.height
+                }
                 null
             } catch (e: MediaImportException) {
                 context.getString(R.string.s5_preview_file_unreadable, e.message.orEmpty())
