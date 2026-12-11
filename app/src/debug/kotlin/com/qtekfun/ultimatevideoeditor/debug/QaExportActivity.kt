@@ -12,7 +12,6 @@ import com.qtekfun.ultimatevideoeditor.engine.export.ExportErrorCode
 import com.qtekfun.ultimatevideoeditor.engine.export.ExportException
 import com.qtekfun.ultimatevideoeditor.engine.export.ExportRequest
 import com.qtekfun.ultimatevideoeditor.engine.export.ExportSettings
-import com.qtekfun.ultimatevideoeditor.engine.export.ExportTitle
 import com.qtekfun.ultimatevideoeditor.engine.still.AndroidStillRasterizer
 import com.qtekfun.ultimatevideoeditor.engine.title.AndroidTitleRasterizer
 import com.qtekfun.ultimatevideoeditor.engine.export.NativeExportRunner
@@ -102,10 +101,6 @@ class QaExportActivity : Activity() {
         val damage = intent.getStringExtra("damage")
         val executor = if (damage == null) ExportCenter.executor(app) else damagingExecutor(app, io, damage)
         val job = ExportJob(project.id, project.name, outputUri) {
-            val titles = plan.titles.map { (key, content) ->
-                val bitmap = titleRasterizer.rasterize(content, project.settings.width, project.settings.height)
-                ExportTitle(key, bitmap.width, bitmap.height, bitmap.pixels)
-            }
             val uriByAsset = project.mediaLibrary.associate { it.id to it.uri }
             val opened = LinkedHashMap<Long, Int>()
             val outputFd: Int
@@ -129,9 +124,10 @@ class QaExportActivity : Activity() {
                 videoClips = plan.videoClips,
                 audioSnapshot = plan.audio?.encode(),
                 outputFd = outputFd,
-                titles = titles,
-                pictureProvider = StillPictureProvider(plan.stills, stillRasterizer, project.settings.width, project.settings.height)
-                    .takeIf { plan.stills.isNotEmpty() },
+                // Titles and stills are drawn on request, as in the Export dialog (QA.md D29).
+                pictureProvider = StillPictureProvider(
+                    plan.stills, stillRasterizer, project.settings.width, project.settings.height, plan.titles, titleRasterizer,
+                ).takeIf { plan.stills.isNotEmpty() || plan.titles.isNotEmpty() },
             )
         }
         check(executor.start(job)) { "another export is already running" }

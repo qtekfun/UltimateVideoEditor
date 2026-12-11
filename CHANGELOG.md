@@ -3,6 +3,12 @@
 Format: newest first. `1.0.x` releases only fix bugs; `1.x.0` releases add features and never break saved projects (older files load,
 and fields added later are optional in the project JSON). The detail behind each decision is in `DECISIONS.md`.
 
+## Unreleased
+
+- **Exporting a project with many titles no longer closes the app.** Every title was prepared for the export at once, each the size
+  of the whole picture, and a dozen of them used up the memory the app may use. Titles are now prepared one at a time as the export
+  reaches them, like photos and stickers.
+
 ## 1.8.9
 
 - **Duplicate with one tap.** A **Duplicate** button in the toolbar copies the selected clip, with its look, animation and keyframes,

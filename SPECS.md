@@ -794,7 +794,10 @@ All timeline operations, the magnetic base and drops treat it as an ordinary cli
   (`PictureBudget`, 128 MB; keys start at 1,000,000 so they never collide with title keys). The export plan names each distinct still
   once and shares one key space with titles; the exporter does **not** upload them up front: the engine requests a still through the
   listener (`loadPicture`) the first time a frame draws it, and `encode/picture_residency.h` releases the least recently used beyond the
-  budget, never the pictures the current frame draws. Sources are checked once before the export starts.
+  budget, never the pictures the current frame draws. Sources are checked once before the export starts. Titles take the same path
+  (`StillPictureProvider` draws a title key with the title rasteriser): each is drawn once before the start to catch a broken one and
+  dropped, then drawn again when a frame first needs it. Holding every title at canvas size up front ran out of the Java heap with a
+  dozen titles (QA.md D29).
 - **Animated GIF and WebP:** both implement `AnimatedPicture` (`render(index)` composites on a transparent canvas; forward play costs
   one frame per step; `CanvasSnapshots` keeps the canvas every N frames, N grown with the canvas size so snapshots stay within 32 MB, so a
   seek back replays less than N frames). WebP is read from its RIFF container (`WebpContainerParser`: VP8X, ANIM, ANMF with
