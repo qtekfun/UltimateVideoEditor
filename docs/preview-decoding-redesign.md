@@ -77,7 +77,7 @@ Each phase is a PR that works on its own. Each comes with host tests, a scripted
 
 | Phase | Content | Fixes | Device check |
 |---|---|---|---|
-| 0 | Reproduce on the Pixel 8. Build a library of synthetic clips (variable frame rate, 30 fps on 60, open GOP, 4K60 HEVC, 10-bit HLG). Add a debug scene check that counts black draws, late frames and stalls per layer. | Nothing yet: it proves the causes. | `DebugPreviewActivity` scene mode, extended |
+| 0 | Reproduce on the reference phone. Build a library of synthetic clips (variable frame rate, 30 fps on 60, open GOP, 4K60 HEVC, 10-bit HLG). Add a debug scene check that counts black draws, late frames and stalls per layer. | Nothing yet: it proves the causes. | `DebugPreviewActivity` scene mode, extended |
 | 1 | Frame chooser (shared with export), the preview watchdog, and layers kept while opening. | Black and frozen preview. | The same clips: no black draws, no stalls longer than the watchdog |
 | 2 | Decoders per (asset, slot). | Two layers of one file. | Picture in picture of one clip |
 | 3 | `DecodeMachine` plus the async MediaCodec driver, with the simulator driving the real machine. | Unpredictable behaviour and polling overhead. | qa-smoke and export throughput, no regression |

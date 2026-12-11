@@ -26,7 +26,7 @@ int main() {
     CHECK(is(chooseFrame(cached, 12, false, true), Kind::Exact, 12));
     CHECK(is(chooseFrame(cached, 12, true, false), Kind::Exact, 12));
 
-    // The defect (Pixel 8, variable frame rate phone clip): frame 13 is a gap the stream never fills. Playing waited
+    // The defect (reference phone, variable frame rate phone clip): frame 13 is a gap the stream never fills. Playing waited
     // for it, froze every layer of the scene and drew black when it came first. Now the frame before stands in.
     CHECK(is(chooseFrame(cached, 13, true, true), Kind::StandIn, 12));
     CHECK(is(chooseFrame(cached, 13, false, true), Kind::Late, 12));  // even before the decoder has given up on it

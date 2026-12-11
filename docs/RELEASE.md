@@ -113,7 +113,7 @@ To publish: set `versionName` in `gradle/version.properties`, merge, then `git t
 4. **Size:** note the APK and AAB sizes below; investigate a jump of more than 10 %.
 5. `THIRD_PARTY_NOTICES.md` lists every bundled library and its licence (it is packed into the app and shown in About).
 6. `docs/PRIVACY.md` is accurate (it is packed into the app and shown in About).
-7. A signed build is installed on the reference phone (OPPO CPH2841) and a smoke test is done: create a project, import a
+7. A signed build is installed on the reference phone (test phone) and a smoke test is done: create a project, import a
    clip, split, play with sound, export, open About, tips shown once.
    **Device regression run:** build the debug APK with the QA suffix and run the scripted checks on a phone before tagging
    (`docs/QA.md` has the commands and what each check protects against):
@@ -135,11 +135,11 @@ Device regression log (`scripts/qa-smoke.sh`, one line per release):
 
 | Version | Date | Device | Result |
 |---|---|---|---|
-| 0.3.2 (master 63ecc5c plus the QA runner and PR #134) | 2026-10-07 | Pixel 8, Android 17 | 29 passed, 0 failed, 0 skipped (3 min) |
-| 1.8.7 (release branch, QA build) | 2026-12-11 | Pixel 8, Android 17 | 35 passed, 0 failed, 0 skipped; `check-preview-scenes.sh` 3 of 3 PASS |
-| 1.8.8 (release branch, QA build) | 2026-12-11 | Pixel 8, Android 17 | 36 passed, 0 failed, 0 skipped (two runs: the screen locked after 27, the other 9 with `--only`); manual: pick and move on the preview, Appearance panel follows its clip, Titles tab, lengthened animated title |
+| 0.3.2 (master 63ecc5c plus the QA runner and PR #134) | 2026-10-07 | reference phone | 29 passed, 0 failed, 0 skipped (3 min) |
+| 1.8.7 (release branch, QA build) | 2026-12-11 | reference phone | 35 passed, 0 failed, 0 skipped; `check-preview-scenes.sh` 3 of 3 PASS |
+| 1.8.8 (release branch, QA build) | 2026-12-11 | reference phone | 36 passed, 0 failed, 0 skipped (two runs: the screen locked after 27, the other 9 with `--only`); manual: pick and move on the preview, Appearance panel follows its clip, Titles tab, lengthened animated title |
 
-| 0.5.13 (signed release, installed over 0.5.11) | 2026-10-17 | OPPO Find X9 Ultra (CPH2841), Android 16 | Manual smoke test, **`qa-smoke.sh` not run** (it needs a suffixed debug build, which is never installed on this phone): new project, import four photos, numbered tray selection and *Add*, lift to V2, drop a two-photo group into a cut of V1 (indicator, result, one-step undo), flags with name / note / colour, flag list tick / filter / share dialog, flag popup layout. No crash or ANR in the log. |
+| 0.5.13 (signed release, installed over 0.5.11) | 2026-10-17 | test phone (test phone), Android 16 | Manual smoke test, **`qa-smoke.sh` not run** (it needs a suffixed debug build, which is never installed on this phone): new project, import four photos, numbered tray selection and *Add*, lift to V2, drop a two-photo group into a cut of V1 (indicator, result, one-step undo), flags with name / note / colour, flag list tick / filter / share dialog, flag popup layout. No crash or ANR in the log. |
 
 Size log (R8-minified, arm64-v8a only):
 

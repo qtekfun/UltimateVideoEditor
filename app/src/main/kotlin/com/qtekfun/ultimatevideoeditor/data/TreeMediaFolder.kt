@@ -72,7 +72,7 @@ class TreeMediaFolder private constructor(
 
     /**
      * Removes [doc]. The provider throws IllegalStateException ("Failed to delete") when the media scanner has the file open
-     * at that moment (seen right after a cancelled copy on a Pixel 8), so a failure is retried a few times before giving up.
+     * at that moment (seen right after a cancelled copy on the reference phone), so a failure is retried a few times before giving up.
      */
     private fun deleteDocument(doc: Uri, what: String): Boolean {
         // A cancelled import cleans up on a thread that may still carry the interrupt: that would fail the provider call

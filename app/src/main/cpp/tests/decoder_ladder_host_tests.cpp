@@ -1,5 +1,5 @@
 // Host tests for the decoder open ladder: the order of fallbacks that keeps preview working on vendor decoders that
-// refuse the preferred reader configuration (Huawei hisi on the MatePad's Maleoon GPU).
+// refuse the preferred reader configuration (Huawei hisi on the tablet's Maleoon GPU).
 #include <cstdio>
 #include <set>
 #include <string>

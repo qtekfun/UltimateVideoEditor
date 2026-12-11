@@ -20,7 +20,7 @@ import org.junit.runner.RunWith
 
 /**
  * A tap on a media tray tile must add the clip. The tile also is a drag source, and that gesture detector consumes the
- * release of a short press, so a click placed outside it never fired (Huawei MatePad: only a long-press drag worked).
+ * release of a short press, so a click placed outside it never fired (tablet: only a long-press drag worked).
  */
 @RunWith(AndroidJUnit4::class)
 class AssetTileTapTest {

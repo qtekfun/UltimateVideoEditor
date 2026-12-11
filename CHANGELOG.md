@@ -16,6 +16,9 @@ and fields added later are optional in the project JSON). The detail behind each
 - **One place for titles.** "Add a title" and "Titles and text templates" are one **Titles** button, which opens the Titles tab:
   a plain title first, then the animated templates and your presets. A customised toolbar keeps a visible Titles button if it
   showed either of the old ones.
+- **An export left in the background no longer freezes.** When the system took the video encoder back for another app while
+  ultimateVE was in the background, the export stopped at its last percentage for good and only forcing the app to stop ended
+  it. It now ends with an error that says so, and you can export again.
 - **Pictures are no longer reported missing by mistake.** A picture opened through a path, or from an app that does not say
   what kind of file it shares, was read as a video, failed and was shown as a missing file. The file name now decides.
 
@@ -26,8 +29,8 @@ and fields added later are optional in the project JSON). The detail behind each
   black. Now a missing or late frame shows the nearest picture already decoded, and the exact one replaces it when it arrives. A
   decoder that stops delivering is restarted after a second. A clip whose file failed to open is tried again instead of staying
   hidden until the editor is reopened.
-- **Thumbnails of HEVC clips on Pixel phones.** The timeline filmstrip of some HEVC videos stayed empty with a "No filmstrip"
-  message on a Pixel 8. It shows now.
+- **Thumbnails of HEVC clips on some phones.** The timeline filmstrip of some HEVC videos stayed empty with a "No filmstrip"
+  message on the reference phone. It shows now.
 
 ## 1.8.6
 

@@ -6,7 +6,7 @@ import org.junit.Test
 
 /**
  * A photo whose source gives no media type (a file:// path, some providers) was probed as a video, failed and was shown as a
- * missing file (Pixel 8, the QA photos project). Without a type the name decides.
+ * missing file (reference phone, the QA photos project). Without a type the name decides.
  */
 class ImageTypeTest {
     @Test

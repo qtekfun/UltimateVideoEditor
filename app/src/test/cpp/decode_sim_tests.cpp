@@ -44,7 +44,7 @@ struct SimParams {
     double renderLatencyMs = 1.0;  // release -> image available in the reader
     double drawMs = 8.0;         // consumer time per frame (draw + encode)
     size_t inFlight = uv::decode::kMaxInFlightFrames;  // the production value
-    bool readerKeepsNewestOnly = true;  // BufferQueue behaviour seen on a Pixel 8
+    bool readerKeepsNewestOnly = true;  // BufferQueue behaviour seen on the reference phone
     int32_t lookBehind = 0;
     int32_t lookAhead = 4;       // kDecodeAhead in encode/export_engine.cpp
     // A jump back in the consumer's position (interactive scrub): after `jumpAt` frames target moves to jumpTo.

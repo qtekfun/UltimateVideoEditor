@@ -8,7 +8,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /**
- * Calibration of the file level checks against real exports written by the Pixel 8 (skipped when the files are not on this
+ * Calibration of the file level checks against real exports written by the reference phone (skipped when the files are not on this
  * machine). The files are big and are only ever read through `RandomAccessFile`: the index at the end and the last seconds.
  * Numbers measured here are quoted in DECISIONS.md "Post-export verification".
  */

@@ -380,7 +380,7 @@ std::unique_ptr<ThumbDecoder> ThumbDecoder::open(int fd, Status* status, std::st
     // vendor-compressed buffer formats a surface path can hand out.
     Status result = Status::Ok;
     // iPhone Dolby Vision (profile 8) is an HEVC stream with an enhancement layer the decoder may ignore; most devices have no
-    // "video/dolby-vision" decoder (Pixel 8: "no decoder"), so the HEVC base layer is decoded instead.
+    // "video/dolby-vision" decoder (reference phone: "no decoder"), so the HEVC base layer is decoded instead.
     std::string decoderMime = mime;
     if (decoderMime == "video/dolby-vision") {
         decoderMime = "video/hevc";

@@ -15,7 +15,7 @@ the alternative, so any of them can be reversed cheaply.
 **Chosen:** (1) the entry point is a microphone button in the tool row (`ToolbarItem.VOICE_OVER`), because that is where every other "add something at the playhead" action lives and the tray is a file browser that may be collapsed or off screen; the tray button is removed so there is one way in. (2) The state is a panel in the `chrome` slot, right above the transport the person is already touching, so it follows the preview/timeline layout in every workspace and does not push the preview around the way a bar above it did. (3) **Pause** stops the timeline and the microphone together and the take file only receives recorded sound, so timeline time and take time stay one contiguous mapping (`startFrame` + take time) however many pauses there are; the alternative of keeping the microphone writing while the timeline is paused would need a list of gaps and several clips. Resume seeks back to the frame it paused at, so a moved playhead cannot break that mapping. (4) The transport play button now pauses and resumes the take (the common convention in recorders), and only reaching the end of the timeline ends it; a stop that is not the end (including audio focus lost, for example a call) is a pause. (5) Back or leaving the screen keeps what was recorded, also while paused, as before; the panel says so. (6) Discard asks first only for a take longer than 3 s, so a false start is not annoying and a real take is not lost by a mis-tap. (7) The 20-minute limit counts recorded time only.
 **Microphone while paused:** the `AudioRecord` stays open and its sound is dropped (`TakeWriter`), so resuming is instant and loses no first syllable. The cost is that Android's microphone indicator stays on while paused; stopping and reopening it would show the indicator off but risks a failed reopen (another app grabs the microphone) in the middle of a take, which cannot be tested without a device.
 **Confirmation:** "Voice-over added" with Undo and Record again is inline in the panel and not a snackbar, because a snackbar has no room for two actions and fades while the person is deciding; it is sent by the view model once the clip is placed (`EditorEffect.VoiceOverPlaced`) so it never claims a placement that failed.
-**Second pass, after seeing it on a Pixel 8 (owner: "the recording bar is still poor"):** the first panel was a tall red band (`errorContainer`, which reads as a failure) with grey outlined buttons on red (low contrast), "Stop and keep" broken over two lines, a one-pixel level line, and an Undo button in the place Pause had been a moment before (a late tap on Pause undid the take). It is now a neutral bar: the time with the state under it, a scrolling level meter (`LevelHistory`), and round Discard / Pause-or-Resume / Stop buttons with their names under them; red is kept for the recording dot and the Stop button. Recording and Paused share one layout so Pause and Resume are in the same place, and after the take Undo and Done sit at the two edges. One row when it fits, two with a large font or 320 dp (`RecorderBarLayout`, unit tested). Seen on the device at font scale 1.0 and 2.0: count-in, recording, pause (time and playhead stay still), resume, stop, the take on lane A1 with a real waveform. Still not seen: TalkBack, haptics, 320 dp window, a call taking the microphone in the middle of a take.
+**Second pass, after seeing it on the reference phone (owner: "the recording bar is still poor"):** the first panel was a tall red band (`errorContainer`, which reads as a failure) with grey outlined buttons on red (low contrast), "Stop and keep" broken over two lines, a one-pixel level line, and an Undo button in the place Pause had been a moment before (a late tap on Pause undid the take). It is now a neutral bar: the time with the state under it, a scrolling level meter (`LevelHistory`), and round Discard / Pause-or-Resume / Stop buttons with their names under them; red is kept for the recording dot and the Stop button. Recording and Paused share one layout so Pause and Resume are in the same place, and after the take Undo and Done sit at the two edges. One row when it fits, two with a large font or 320 dp (`RecorderBarLayout`, unit tested). Seen on the device at font scale 1.0 and 2.0: count-in, recording, pause (time and playhead stay still), resume, stop, the take on lane A1 with a real waveform. Still not seen: TalkBack, haptics, 320 dp window, a call taking the microphone in the middle of a take.
 
 ## 2026-11-21 · Voice-over, and the microphone permission (owner: "can we add a voice-over to a project?")
 **Before:** the app recorded nothing (the `UserMedia` row of the media-folder table said "no voice-over"), and `docs/PRIVACY.md` promised no microphone permission. This entry **supersedes** that row and that promise for the voice-over only.
@@ -431,7 +431,7 @@ submodule, installs platform 37 / NDK 29.0.14206865 / CMake 3.31.6 with `sdkmana
 one job; caching the NDK build output (skipped until the build time proves it matters); a release/signing job (needs secrets,
 not wanted yet). Instrumented tests are deliberately not in CI (no device, and they wipe app data).
 Housekeeping in the same PR: `scripts/run-native-tests.sh` was not executable in git (CI would have failed), a committed
-`.pyc` was removed and `__pycache__` ignored, and CLAUDE.md now calls the test phone an OPPO (CPH2841).
+`.pyc` was removed and `__pycache__` ignored, and the project guide now names the test phone generically.
 
 ## 2026-10-03 · Animated captions: look per frame in Kotlin, exporter splits clips by look
 **Chosen:** a caption keeps its words with timing (`TitleContent.words`, clip frames) and an `animation`; `CaptionAnimator`
@@ -496,7 +496,7 @@ photos on overlays.
 
 ## 2026-10-04 · Still clips on the timeline: no thumbnail tile yet
 **Chosen:** stills are drawn as plain clip blocks (no waveform, no thumbnails, their snapshot asset key is -1). A single-tile
-thumbnail needs a native upload path into the thumbnail atlas, which could not be verified on a device in this session (the OPPO
+thumbnail needs a native upload path into the thumbnail atlas, which could not be verified on a device in this session (the test phone
 was not reachable), so it is deferred rather than shipped blind. **Alternative:** pre-seed the on-disk tile cache from Kotlin
 (couples to the tile file format). Animated GIF/WebP are also deferred: `ImageDecoder` returns the first frame, which is what shows.
 
@@ -540,8 +540,8 @@ dropping the edits; unbounded retries also hang tests and hammer a broken disk. 
 the next start the hub offers to reopen that project (dismissable). **Alternative:** reopen it automatically (surprising after a crash
 caused by that very project).
 
-## 2026-10-04 · Not installed on the OPPO
-The OPPO (CPH2841) was reachable, but the app was in the foreground with the screen on, so it was being used by hand. Installing would
+## 2026-10-04 · Not installed on the test phone
+The test phone (test phone) was reachable, but the app was in the foreground with the screen on, so it was being used by hand. Installing would
 have killed the process and could have lost its last edits; nothing was installed or tapped. The relink UI, the hatched clips, the
 banners and the hub Recover/Delete rows are therefore verified by JVM tests and native host tests only.
 
@@ -601,7 +601,7 @@ text-template sheet with an optional text field. **Why:** the toolbar already sc
 ## Editor performance: keep the playhead out of the chrome
 
 **Decision:** `EditorScreen` no longer reads the whole `EditorState` at its root. The playhead (which changes every 16 ms while playing) is removed from the state the chrome (toolbar, banners, dialogs, panels) reads (`chromeOf`), so a tick recomposes only the timecode; the effects that need the playhead read the live state through `StateEffect` (a `snapshotFlow` keyed on exactly what each effect uses). While the inspector is open it gets the live state, because its keyframe diamond and pose depend on the playhead.
-**Why:** every tick used to recompose the root and all ~25 toolbar buttons and re-evaluate every effect key. Written from reading the code; the before/after numbers are in the PR when the OPPO was reachable, otherwise the PR says they were not measured.
+**Why:** every tick used to recompose the root and all ~25 toolbar buttons and re-evaluate every effect key. Written from reading the code; the before/after numbers are in the PR when the test phone was reachable, otherwise the PR says they were not measured.
 **Alternative:** pull the playhead out of `EditorState` into its own flow (cleaner, but touches the ViewModel, every playhead-dependent getter and ~100 tests).
 
 ## Insert on non-base lanes
@@ -624,7 +624,7 @@ text-template sheet with an optional text field. **Why:** the toolbar already sc
 
 ## Deferred: animated GIF/WebP, dragging lane headers
 
-**Decision:** neither is done. Animated GIF/WebP needs per-frame timing and decode caches in the still pipeline (it is not cheap); lane reorder keeps the up/down buttons because the native canvas draws no lane header to grab, and a new hit target and gesture could not be verified without the OPPO.
+**Decision:** neither is done. Animated GIF/WebP needs per-frame timing and decode caches in the still pipeline (it is not cheap); lane reorder keeps the up/down buttons because the native canvas draws no lane header to grab, and a new hit target and gesture could not be verified without the test phone.
 **Why:** both would be unverified native/gesture work.
 **Alternative:** `AImageDecoder` animated frames into the title-texture path as a follow-up; a long-press on a lane's empty area as the reorder gesture.
 
@@ -794,7 +794,7 @@ choices were made autonomously to implement that rule strictly; confirm or chang
 **Why:** group moves on overlays are free-form, and a base run reorders like a single clip, whose insertion marker would be ambiguous for a block.
 **Alternative:** extend `DropPlan` with group decisions.
 
-**Found on the Pixel 8:** a plain tap on a clip that was part of the group left the group alive, and the canvas did not redraw the outlines when only the group changed (the snapshot key lacked `selectedClipIds`). Both are fixed, with a regression test for the first.
+**Found on the reference phone:** a plain tap on a clip that was part of the group left the group alive, and the canvas did not redraw the outlines when only the group changed (the snapshot key lacked `selectedClipIds`). Both are fixed, with a regression test for the first.
 
 ## Audio tools (WP-A)
 
@@ -806,7 +806,7 @@ choices were made autonomously to implement that rule strictly; confirm or chang
 - Ducking is computed gain automation from the voice track envelope (roles Voice and Music on tracks), never baked into clips.
 - Audio snapshot is version 4 with strict native validation; the new JSON fields are optional so old projects load unchanged and old readers ignore them.
 - Slider drags are "audio sessions": live preview without touching the history, one undo step on release.
-**Not verified:** how the noise suppression and EQ sound on real speech (only synthetic signals in tests); the Pixel was used for a smoke test only (app starts, playback with the new mixer, mixer sheet and meter appear). My first device checks looked at another agent's `.wpc` install because the focus check matched by package prefix; checks now match the exact activity.
+**Not verified:** how the noise suppression and EQ sound on real speech (only synthetic signals in tests); the reference phone was used for a smoke test only (app starts, playback with the new mixer, mixer sheet and meter appear). My first device checks looked at another agent's `.wpc` install because the focus check matched by package prefix; checks now match the exact activity.
 
 ## Stabiliser (WP-X)
 
@@ -854,7 +854,7 @@ choices were made autonomously to implement that rule strictly; confirm or chang
 - Audio snapshot is version 5 (still parses 4): per-clip lanes for gain, pan and EQ gains. The mixer processes in absolute 32-sample chunks (gain ramps linearly per chunk; pan/EQ evaluated at the chunk middle; all five EQ band stages are kept so filter state is stable), so realtime and offline are identical and block size does not matter. Hold ramps over its last frame before the next key.
 - Inspector shows the clip as it is at the playhead (`displayedClip`); a control change on an animated parameter writes a key at the playhead (keeping that key's shape), otherwise the static base value changes. Removing the last key writes its value back to the static field; removing an effect drops its tracks.
 - Colour wheels have no diamond (three-component control); sliders for grade values do.
-**Not verified:** on the Pixel 8 only install and reaching the editor were done (the device was heavily shared); adding a keyframe through the diamond, the lane drag, and an export compared against the preview were NOT exercised on device. Covered by JVM and native host tests only (interpolation vectors, cropping, migration round trips, preview/export parity at frame boundaries, audio block-size independence).
+**Not verified:** on the reference phone only install and reaching the editor were done (the device was heavily shared); adding a keyframe through the diamond, the lane drag, and an export compared against the preview were NOT exercised on device. Covered by JVM and native host tests only (interpolation vectors, cropping, migration round trips, preview/export parity at frame boundaries, audio block-size independence).
 
 ## Interchange and media library (WP-I)
 
@@ -887,10 +887,10 @@ choices were made autonomously to implement that rule strictly; confirm or chang
 **Alternative:** include a picture per asset and use them as fallbacks for missing media.
 
 **Decision:** the pickers that ask where to write a bundle, an FCPXML or a single EDL use the generic type `application/octet-stream`; only the zip of several EDLs uses `application/zip`.
-**Why:** seen on the Pixel 8: with a specific type the system file picker appends its own extension to the suggested name (`.uvbundle.zip`, `.fcpxml.xml`), which other tools do not recognise.
+**Why:** seen on the reference phone: with a specific type the system file picker appends its own extension to the suggested name (`.uvbundle.zip`, `.fcpxml.xml`), which other tools do not recognise.
 **Alternative:** keep the specific types and strip the doubled extension afterwards (not possible through the picker).
 
-**Not verified:** nothing of this has been imported into Final Cut Pro, DaVinci Resolve or another editor; the sheet and the exports through the system picker are covered by view model tests and golden files (see PLAN.md for what was seen on the Pixel).
+**Not verified:** nothing of this has been imported into Final Cut Pro, DaVinci Resolve or another editor; the sheet and the exports through the system picker are covered by view model tests and golden files (see PLAN.md for what was seen on the reference phone).
 
 ## Proxy media (WP-P)
 
@@ -922,11 +922,11 @@ choices were made autonomously to implement that rule strictly; confirm or chang
 ## Export and preview reliability (device pass 2)
 
 **Decision:** the decoder keeps ONE frame in flight (released to the image reader but not yet acquired by the consumer). A frame is only given up as lost when the consumer drained the reader more than 400 ms after its release, or after a hard limit of 5 s.
-**Why:** the buffer queue between the codec and the AImageReader keeps only the newest frame queued since the consumer last acquired one, so releasing a second frame silently discards the first. With four in flight, frames were lost and recovered 400 ms later by a backward seek and a re-decode from the key frame. Measured on a Pixel 8 (not the reference device): export of a long-GOP 1080p30 clip 0.35x -> 1.8x real time, two layers 0.06x -> 1.3x, 4K60 H.264 preview 429-513 of 600 frames with 118-227 stalls -> 606 of 600 with none.
+**Why:** the buffer queue between the codec and the AImageReader keeps only the newest frame queued since the consumer last acquired one, so releasing a second frame silently discards the first. With four in flight, frames were lost and recovered 400 ms later by a backward seek and a re-decode from the key frame. Measured on the reference phone (not the reference device): export of a long-GOP 1080p30 clip 0.35x -> 1.8x real time, two layers 0.06x -> 1.3x, 4K60 H.264 preview 429-513 of 600 frames with 118-227 stalls -> 606 of 600 with none.
 **Alternative:** raise the image reader queue or use acquireLatestImage (the queue still drops), or decode ahead into our own ring (more memory, same copy cost). Do not raise the in-flight limit without re-measuring on a device.
 
 **Decision:** every reader of a media file gets its own descriptor through /proc/self/fd/N (new open file description), falling back to dup().
-**Why:** dup() shares the file offset; video, audio and thumbnail extractors on different threads disturbed each other (a clip lost its tail after 177 of 300 samples, then every later frame repeated the last good one). That was the likely root of the intermittent decoder stalls and undecodable-audio errors reported earlier. Frame-exact retime check on the Pixel: 133 mismatched frames and failing audio -> 0 mismatches, all segments correct.
+**Why:** dup() shares the file offset; video, audio and thumbnail extractors on different threads disturbed each other (a clip lost its tail after 177 of 300 samples, then every later frame repeated the last good one). That was the likely root of the intermittent decoder stalls and undecodable-audio errors reported earlier. Frame-exact retime check on the reference phone: 133 mismatched frames and failing audio -> 0 mismatches, all segments correct.
 **Alternative:** pread-only extraction or a single reader thread (larger refactor). Files whose /proc reopen is refused (some provider descriptors) fall back to dup() and keep the old risk.
 
 **Decision:** a reversed audio clip remembers the sample its block must reach after a seek and keeps filling instead of seeking again; the export checks audio faults on every frame.
@@ -939,7 +939,7 @@ choices were made autonomously to implement that rule strictly; confirm or chang
 **Why:** title, caption and sticker blocks were plain coloured rectangles, so a timeline with several of them could not be read (QA report, device pass 1).
 **Alternative:** render the label with Android's text engine into a texture (handles every script and emoji, but needs a bitmap upload per label and a font stack on the render thread) or draw only an icon per kind (no text). Titles in other scripts (CJK, Arabic, emoji) show the generic label TEXT; revisit if that matters.
 
-**Not verified:** the drawing itself was not seen on a device (the Pixel's screen was locked); the parser, the glyph shapes and the label rules are covered by host and JVM tests.
+**Not verified:** the drawing itself was not seen on a device (the reference phone's screen was locked); the parser, the glyph shapes and the label rules are covered by host and JVM tests.
 
 
 ## Motion tracking (WP-V1)
@@ -977,7 +977,7 @@ choices were made autonomously to implement that rule strictly; confirm or chang
 ## Export speed on long-GOP clips: model instead of more code (third pass)
 
 **Decision:** no further production change to the decoder: the slowdown was already removed by keeping one frame in flight (second pass). This pass moves the constant to `decode/pending_policy.h` (`kMaxInFlightFrames`, shared by the decoder and a new host simulation) and adds `decode_sim_tests.cpp`, a deterministic simulation of the decoder worker with a sequential export consumer. It reproduces the old behaviour (138 backward seeks, 1.9 fps with 4 in flight) and guards the fix (1 seek, within 15% of the pipelined ideal), and checks that scrub and long jumps still seek once.
-**Why:** the Pixel was locked, so a decoder change could not be verified; the root cause was already identified and fixed, and a regression guard that fails if someone raises the in-flight limit is the cheapest protection.
+**Why:** the reference phone was locked, so a decoder change could not be verified; the root cause was already identified and fixed, and a regression guard that fails if someone raises the in-flight limit is the cheapest protection.
 **Alternative:** allow two frames in flight with a reader that does not drop (would help the decode-bound case, 85% of ideal) or pre-arm the decoder targets of all layers before waiting for the first one (helps cuts with a new decoder). Both need a device to be measured; listed as follow-ups.
 
 ## Filter pack (WP-V5)
@@ -1054,7 +1054,7 @@ decides which angles would use which).
 **Decision:** smooth slow motion uses classical block-matching optical flow at reduced resolution (160 px wide flow in the
 preview, 320 in the export) with sub-pixel refinement, a bidirectional warp and a blend fallback where the match is doubtful.
 **Why:** no AI or network is allowed; it runs in the compositor pass, needs no extra storage and degrades into a plain blend
-instead of tearing. Measured on a Pixel 8: PSNR 43.9 against 35.9 dB for frame repetition at 0.25x.
+instead of tearing. Measured on the reference phone: PSNR 43.9 against 35.9 dB for frame repetition at 0.25x.
 **Alternative:** dense variational flow (Horn-Schunck or TV-L1), more accurate on smooth motion but much costlier per frame.
 
 **Decision:** the preview interpolates at a quality that drops to plain blending when the frame budget is missed; the export
@@ -1105,7 +1105,7 @@ Known cost: chroma PSNR falls (39 to 32 dB on the noisy test clip) while luma ri
 
 ## Audio callback crash (SIGSEGV in `adoptStateFrom`) and native-exit diagnostics
 
-**Evidence:** Pixel 8 crash buffer, `com.ultimatevideo.uveditor.mt2`, 2026-10-04 11:29:05, process uptime 6019 s: `SIGSEGV, SEGV_MAPERR, fault addr 0x440`, thread `AAudio_4`, symbolised frames `PreparedSnapshot::adoptStateFrom(PreparedSnapshot const&) const+448` <- `AudioCore::renderBlock(float*, int)+108` <- `AudioCore::render` <- `AudioEngine::onAudioReady` <- Oboe. The previous AAudio stream (`s#3`) had been closed 31 s earlier (the idle stop after a pause), the new stream (`s#4`) was opened and the crash came in its first callback, 1 ms after `requestStart`.
+**Evidence:** reference phone crash buffer, `com.ultimatevideo.uveditor.mt2`, 2026-10-04 11:29:05, process uptime 6019 s: `SIGSEGV, SEGV_MAPERR, fault addr 0x440`, thread `AAudio_4`, symbolised frames `PreparedSnapshot::adoptStateFrom(PreparedSnapshot const&) const+448` <- `AudioCore::renderBlock(float*, int)+108` <- `AudioCore::render` <- `AudioEngine::onAudioReady` <- Oboe. The previous AAudio stream (`s#3`) had been closed 31 s earlier (the idle stop after a pause), the new stream (`s#4`) was opened and the crash came in its first callback, 1 ms after `requestStart`.
 **Root cause:** the audio thread's `AudioCore::current_` is a raw pointer to the snapshot it last rendered with; the first block of a new stream adopts DSP state from it (`np->adoptStateFrom(*current_)`). `setSnapshotLocked` (edits made while no stream runs) and `streamStopped` erased every snapshot but the newest from `alive_`, which freed the one `current_` still pointed at. The next stream's first callback then read freed memory (`o.source->...`).
 **Decision:** one pruning rule, `pruneAliveLocked()`, used by both: always keep the snapshot the audio thread acknowledged (`ackGeneration_`) and the newest; with no stream running drop the ones in between, with a running stream keep everything newer than the acknowledgement (it may be about to adopt it). `adoptStateFrom` also skips a null `source`. `AudioCore::audioThreadSnapshotIsAlive()` states the invariant for tests.
 **Why:** it keeps the zero-lock, zero-allocation audio thread and the existing hand-off protocol, and bounds memory (at most two snapshots survive an idle period).
@@ -1261,7 +1261,7 @@ the LUT picker never keyframes it.
 ## Overlay inspector hides a bottom media tray (QA defect O1)
 **Chosen:** while the inspector is open as an overlay (the phone default), a tray docked at the bottom is not drawn; it comes back when the
 inspector closes, with its tab, filter and search kept (`bottomTrayShown`). **Why:** the expanded tray is measured before the preview/timeline
-block, so on a phone it left the inspector, which covers the timeline pane, only three controls of height (seen on the Pixel 8). **Alternative:**
+block, so on a phone it left the inspector, which covers the timeline pane, only three controls of height (seen on the reference phone). **Alternative:**
 cap the tray height or give the timeline a minimum height (more layout rules; the tray and the inspector are rarely wanted together on a phone).
 Side-docked trays and a side-docked inspector are unchanged.
 
@@ -1273,7 +1273,7 @@ swipe that began on a wheel or plot, which are most of the panel's width, so scr
 panel edge or a long-press-to-drag (two gestures to learn, and long press already removes a curve point). Implemented in `detectGrabbedDrag`.
 
 ## Android 12 (minSdk 31) and the Huawei decoder ladder
-**Chosen:** minSdk is 31 so the app installs on Android 12 devices such as the Huawei MatePad MRO-W09 (Maleoon 910, `hvgr` driver). Everything the app
+**Chosen:** minSdk is 31 so the app installs on Android 12 devices such as the tablet-W09 (Maleoon 910, `hvgr` driver). Everything the app
 needs from APIs above 31 was already optional or replaceable (`InputStream.readNBytes`, API 33, became `readAtMost`). Opening a video decoder
 walks a ladder (`decode/decoder_ladder.h`): default decoder with a PRIVATE reader of 8, 6, 4, 3 images, a YUV_420_888 reader, then the platform
 software decoder (`c2.android.avc.decoder` / `c2.android.hevc.decoder`). The first rung whose codec starts wins; each failed rung is logged with its
@@ -1311,14 +1311,14 @@ one line; the note keeps 200 and several lines. **Exports:** the EDL has no mark
 then the note, then "Marker" / "Beat". **Measured:** the add-marker step in a JVM test is about 0.2 ms median (see the PR).
 
 
-## HDR export is offered only when the encoder really configures (found on the Huawei MatePad)
-`HdrExportSupport` trusted `MediaCodecInfo` profile lists. The MatePad's `OMX.hisi.video.encoder.hevc` lists HEVC Main10 but
+## HDR export is offered only when the encoder really configures (found on the tablet)
+`HdrExportSupport` trusted `MediaCodecInfo` profile lists. The tablet's `OMX.hisi.video.encoder.hevc` lists HEVC Main10 but
 `configureCodec` fails (-38) at every size, so an HLG project showed "HDR (HLG, 10-bit HEVC)" and every export ended in "the
 encoder rejected the settings". The probe now also creates the encoder and calls `configure(..., CONFIGURE_FLAG_ENCODE)` once
 (no start), and the HDR option is hidden when that throws; the project then exports as SDR with HLG clips tone-mapped, as on any
 device without Main10. The failure text also gained its missing full stop.
 
-## Tray tile: the click sits inside the drag source (found on the Huawei MatePad)
+## Tray tile: the click sits inside the drag source (found on the tablet)
 A tap on a media tray tile added nothing; only a long-press drag did (adb `input tap`, a short swipe and a real touch all
 failed, so it was not adb timing). `dragAndDropSource` consumes the release of a short press, and the `clickable` was
 declared before it, so the drag source (the innermost modifier, which sees pointer events first) swallowed the click.
@@ -1355,11 +1355,11 @@ that straddle the clip rectangle are skipped. **Alternatives:** SDF shader, MSAA
 ## Timeline performance protocol: what was and was not measured
 The renderer prints its own statistics under `setprop debug.uveditor.timeline_stats 1` (CPU ms to build and submit a frame without the swap,
 p50/p95/p99/max, draw calls and vertices per frame); `scripts/perf-timeline.sh` drives a 110-clip project. A baseline APK (master plus only the
-statistics) was built, but **the Pixel 8 stayed locked behind a secure lock screen for the whole session, so neither baseline nor "after"
+statistics) was built, but **the reference phone stayed locked behind a secure lock screen for the whole session, so neither baseline nor "after"
 numbers exist**. The 5 % jank / p99 limit is unverified; the PR stays open for that. Structural expectation: the per-frame work grows by two text
 draws, 12 triangles per block and ruler labels from the atlas, and shrinks by the old per-pixel font rectangles (each ruler or label character was up to 15 quads).
 
-### Timeline performance: measured (Pixel 8, 240 frames, 110 clips, two interleaved passes each)
+### Timeline performance: measured (reference phone, 240 frames, 110 clips, two interleaved passes each)
 Text was already one batch with a per-frame upload budget; profiling showed uploads are small (about 0.03 ms/frame) and the cost was in building
 vertices: `std::vector::insert` of initializer lists per vertex, `sin`/`cos` per rounded corner per block per frame, and three atlas lookups per ruler
 glyph. **Fix:** vertex batches are pre-sized and written through a pointer, corner arc cos/sin come from a table computed once, a glyph run does one lookup per glyph.
@@ -1377,7 +1377,7 @@ The stats line also reports `uploads` and `upload_ms` (label bitmaps placed in t
 **Context:** the native timeline and preview SurfaceViews, the decoders and the audio clock are sized for one full-screen window; EMUI could not even be asked to enter split screen from adb, so it could not be verified, and a half-height editor leaves no room for the timeline.
 **Chosen:** `android:resizeableActivity="false"` on the application. Phones and the Huawei tablet (Android 12) then refuse split screen and free-form windows and show the system's "app does not support split screen" message.
 **Alternatives:** keep multi-window and test it (needs resize handling in the native surfaces and the layout controller); restrict only the editor activity (the app has one activity, so no difference).
-**Open:** from Android 16, apps targeting API 36 on screens of 600 dp or wider may ignore this flag (the platform ignores manifest resizability limits there until the opt-out ends at API 37). The Pixel 8 is below that width; the tablet runs Android 12, so both honour it. If a newer large-screen device splits the window anyway, the layout must cope with it: that is not handled today.
+**Open:** from Android 16, apps targeting API 36 on screens of 600 dp or wider may ignore this flag (the platform ignores manifest resizability limits there until the opt-out ends at API 37). The reference phone is below that width; the tablet runs Android 12, so both honour it. If a newer large-screen device splits the window anyway, the layout must cope with it: that is not handled today.
 
 ## 2026-10-04 · Fullscreen preview by a double tap: same views, moved layout
 **Context:** the user wants a double tap on the preview to fill the window and another to leave, without stopping playback. The preview and timeline are native `SurfaceView`s; removing or re-parenting one destroys its surface, and the editor already had bugs where a late `surfaceDestroyed` of an old view tore down a new one.
@@ -1418,7 +1418,7 @@ The stats line also reports `uploads` and `upload_ms` (label bitmaps placed in t
 **Not done:** a ghost at the clip's original position (the canvas only has the preview timeline), guide for marker and media-tray drags.
 **Tests:** host tests for the LRU (budget, eviction order, protection, reuse, merging, last-resort reset), guide placement, shadow ramp, fade curve; JVM tests for `SnapGuides` and the pump's eviction resend.
 
-### Measured on the Huawei MatePad (Android 12), 110-clip project, `perf-timeline.sh` 45 s per pass (3-4 windows of 240 frames), two interleaved passes
+### Measured on the tablet (Android 12), 110-clip project, `perf-timeline.sh` 45 s per pass (3-4 windows of 240 frames), two interleaved passes
 | cpu_ms (mean over windows) | p50 | p95 | p99 | max | draws | verts |
 |---|---|---|---|---|---|---|
 | master baseline (2 passes) | 1.84 | 2.53 | 3.73 | 4.5 | 4.0 | 6963 |
@@ -1444,7 +1444,7 @@ p95 and p99 are within 5 % of baseline. **Unverified:** the test project's media
 **Context:** the user wants to bring LumaFusion for iOS projects over: cuts and tracks must come across and whatever cannot be replicated must be listed. Two real projects (LumaFusion 5.5.2) were the only reference: a simple one (4 cuts) and an iPhone review (95 clips, 5 lanes, 43 photos, 6 titles, one effect, split-screen layouts). An `.lfpackage` is a zip, stored, with the archive and all footage (3.2 GB and 7.9 GB here).
 **Chosen:** detect by content (zip with `*.lfarchive` and no `bundle.json`; JSON with `tracks` + `attributes.appVersion`); read the package through `ZipFile` on the document's file descriptor (central directory, zip64, no memory load, streamed 1 MB copies with progress and cancel); convert with exact `BigInteger` CMTime math rounded half up on positions (not durations) so touching clips touch in frames; map only what the samples justify and list the rest with counts. Footage goes to a **folder the user picks** (SAF tree, persisted permission, About > Media folder) and is referenced by `content://` document URIs; names are never overwritten (" (2)"), failures and cancels delete what the import created, deleting a project never touches the folder. Position and scale are imported only for horizontal layouts (conventions inferred from the geometry of the samples); portrait clips' orientation +90 and rotation -90 cancel; a vertical offset is reported.
 **Alternatives:** unpacking into app-private storage (rejected by the user: they want to see and manage the files, and 8 GB hidden in app data is hostile); reading the zip with `ZipInputStream` (rejected: no central directory, no size check before copying, stored entries with data descriptors fail); guessing speed, reverse, transitions, markers and keyframes from LumaFusion field names (rejected: no sample has them, a wrong mapping is worse than a reported omission); mapping vertical position with a guessed sign (rejected: the samples cannot tell up from down).
-**Update (device run on a Pixel 8):** `ZipFile` on `/proc/self/fd/N` failed with EACCES for a file in Downloads (FUSE), so the package is read by an own `ZipReader` on positional reads of the open descriptor; and importing LumaFusion's rotation (pi for a clip whose file has a 180 degree tag) turned the picture upside down because the decoder applies the tag, so no rotation is imported.
+**Update (device run on the reference phone):** `ZipFile` on `/proc/self/fd/N` failed with EACCES for a file in Downloads (FUSE), so the package is read by an own `ZipReader` on positional reads of the open descriptor; and importing LumaFusion's rotation (pi for a clip whose file has a 180 degree tag) turned the picture upside down because the decoder applies the tag, so no rotation is imported.
 **Open:** scale/position units, opacity/volume/pan scales, title placement and alignment values are inferred, not compared with a LumaFusion render. Titles lose fonts and shadows. The `/proc/self/fd` route needs a seekable document: a provider that serves a pipe fails with a clear message.
 
 ## 2026-10-06 · Exports survive leaving the app: keep the screen on and run them in a foreground service
@@ -1510,7 +1510,7 @@ extracted from `ExportViewModel`, to keep this change away from the export code 
 **Limits:** one frame costs about a second (the decoder has to start and decode up to the frame); output is capped at 4096 px per side to
 bound memory (readback buffer plus bitmap); HDR output (HLG PNG/AVIF) is out of scope; the document is created before the picture is drawn,
 so a failure deletes it (like the export does) rather than drawing first and asking later.
-**Verified on a device:** the engine and encoder with `FrameDemoActivity` on the Pixel 8 (frame numbers, ffmpeg comparison, HLG, fill, JPEG
+**Verified on a device:** the engine and encoder with `FrameDemoActivity` on the reference phone (frame numbers, ffmpeg comparison, HLG, fill, JPEG
 search, ICC/sRGB tags); the dialog, the document picker and the Share sheet were not driven (the phone's screen was off).
 
 ## 2026-10-08 · Waveform look follows LumaFusion: one solid, bottom-anchored light envelope (owner: "a very thick line, hard to see where to cut", with a LumaFusion screenshot)
@@ -1539,7 +1539,7 @@ in the output (rule and exclusions in SPECS 5.10; pure code in `ExportProxyAssis
 Missing proxies fall back to originals; nothing is generated during an export (a preparation phase was not built: it only pays when the saving
 exceeds the proxy generation time, which depends on a long project, and proxies are made in the background anyway).
 **Why off by default.** It changes pixels (an H.264 8-bit copy instead of the original), so the user opts in; the dialog says so.
-**Measured (Pixel 8, synthetic 3 layers of 4K H.264 30 fps at a third of a 4K canvas, HEVC 35 Mbps 4K30 output, 300 frames; `ExportDemoActivity --es layout stack`):**
+**Measured (reference phone, synthetic 3 layers of 4K H.264 30 fps at a third of a 4K canvas, HEVC 35 Mbps 4K30 output, 300 frames; `ExportDemoActivity --es layout stack`):**
 originals 30 fps (10.8 s); with proxies 37 fps (8.2 s). Parity of the two outputs, frame by frame: SDR source PSNR 43.6 dB (min 43.1), SSIM 0.997;
 HLG 10-bit HEVC source exported to SDR PSNR 41.3 dB (min 40.9), SSIM 0.997 (the HLG vs SDR source outputs differ by only 31.9 dB, so tone mapping
 of the proxy is consistent). The synthetic content is `testsrc2`, a worst case for compression.
@@ -1551,21 +1551,21 @@ of the proxy is consistent). The synthetic content is `testsrc2`, a worst case f
 light (one 1280x720 proxy layer on a 4K canvas still gave 32 fps), while the same layer at 720p output ran 65 fps. The wait follows the encoder's load.
 **Decision.** `setVideoFormat` sets `KEY_PRIORITY` 1 (non real time) and `KEY_OPERATING_RATE` max, which an offline export may do. The comparison switch
 `debug.uveditor.export_enc_flags` that this entry first added was removed again (it could silently turn the 4x speed-up off; see "No debug switch").
-**Measured (Pixel 8, 4K HEVC 35 Mbps output, `ExportDemoActivity`):** one 4K H.264 30 fps layer, 600 frames: 17.9 s (33.5 fps) to 9.3 s (64 fps; decode bound);
+**Measured (reference phone, 4K HEVC 35 Mbps output, `ExportDemoActivity`):** one 4K H.264 30 fps layer, 600 frames: 17.9 s (33.5 fps) to 9.3 s (64 fps; decode bound);
 one 720p layer upscaled to 4K, 360 frames: 11.5 s to 3.45 s (104 fps); a 4K canvas with a third-size proxy layer: 31.7 to 124 fps; three such layers 37 to 95 fps; three 4K H.264
 layers (decode bound) 30 to 35 fps. The decoded frames are identical with and without (framemd5 equal for both A/B pairs; the files differ only in the container tail),
 so quality and bitrate control are unchanged. Setting the same two keys on the decoders changed nothing (35.4 vs 35.3 fps with three 4K layers).
 **Not measured.** Power and temperature over a full 40 minute project (status stayed 0 over the 10 s runs).
 
-## 2026-10-06 · HLG export on the Pixel 8: three causes behind "this device cannot encode HDR at this size"
-**Found on:** a 4K60 HLG project (iPhone footage) on the Pixel 8 (Tensor G3, `c2.exynos.hevc.encoder`), which can encode Main10 up to 7680x7680 and 960 fps.
+## 2026-10-06 · HLG export on the reference phone: three causes behind "this device cannot encode HDR at this size"
+**Found on:** a 4K60 HLG project (iPhone footage) on the reference phone (Tensor G3, `c2.exynos.hevc.encoder`), which can encode Main10 up to 7680x7680 and 960 fps.
 **Causes (all measured on the device with `debug.HdrProbeDemoActivity`):** (1) the probe's trial `configure` omitted `KEY_I_FRAME_INTERVAL` and the bitrate mode, which the exporter always sets;
 that encoder rejects such a format with an empty `IllegalArgumentException` at every size, so the HDR option was hidden (with the keys it configures at 1080p30, 2160p30 and 2160p60;
 `findEncoderForFormat` and `isFormatSupported` were true all along). The probe now builds the exporter's format and logs why a configure is rejected (tag `UVExport`). (2) With HDR offered, the exporter
 still failed "no ten-bit encoder surface": the Mali driver has no RGBA1010102 EGL config flagged `EGL_RECORDABLE_ANDROID`; the context now falls back to the unflagged one (the encoder surface accepts it).
 (3) The first HDR file was tagged and converted full range (`color_range=pc`, luma 0..1023): `ADATASPACE_BT2020_HLG` is full range and the encoder follows the buffer data space, not `KEY_COLOR_RANGE`.
 The exporter now sets `ADATASPACE_BT2020_ITU_HLG` (limited) on the encoder surface; luma then matches the source (18..960 against 29..958).
-**Not changed:** the Huawei MatePad's hisi encoder was rejected by the old probe, which also lacked the key-frame interval (OMX `-38` is what a missing one gives); the exporter's own configure failed there
+**Not changed:** the tablet's hisi encoder was rejected by the old probe, which also lacked the key-frame interval (OMX `-38` is what a missing one gives); the exporter's own configure failed there
 too, and the new probe uses the exporter's keys, so it is expected to keep rejecting it, but the tablet was not available to confirm.
 
 ## 2026-10-06 · Uncompressed audio in QuickTime files is read by the engine, not by MediaExtractor
@@ -1599,7 +1599,7 @@ transcoding the audio at import (copies and rewrites the user's media).
 **Migration:** none. Files from imports made before this change are directly in the chosen folder and projects reference them by `content://` URI; they are never moved, renamed or deleted. About shows how many such files sit there. New imports use the subfolder.
 **Cleanup:** a cancel or failure deletes the files written, then the folders this import created, innermost first and only while empty (`MediaLayout.discardEmpty`); an `ultimateVE` or `Media` folder that existed before is never removed. A package without footage creates nothing. Deleting a project never deletes user files.
 **Alternatives:** one flat `ultimateVE/Media` (name collisions between projects, no per-project cleanup); copying LumaFusion's five folders up front (empty folders that mean nothing here).
-**Found on the Pixel 8 (ExternalStorageProvider):** `DocumentsContract.deleteDocument` right after a cancelled copy throws `IllegalStateException("Failed to delete")` (the media scanner has the file), and a second call on the then-missing document throws `IllegalArgumentException`. The first version of the cleanup let that escape, which skipped the folder removal and left an empty `Media/<project>` folder (the exception was swallowed because the job was cancelled). `TreeMediaFolder.delete` now retries and never throws; `MediaLayout.discardEmpty` reports what it kept or removed to the import log (tag `UVImport`).
+**Found on the reference phone (ExternalStorageProvider):** `DocumentsContract.deleteDocument` right after a cancelled copy throws `IllegalStateException("Failed to delete")` (the media scanner has the file), and a second call on the then-missing document throws `IllegalArgumentException`. The first version of the cleanup let that escape, which skipped the folder removal and left an empty `Media/<project>` folder (the exception was swallowed because the job was cancelled). `TreeMediaFolder.delete` now retries and never throws; `MediaLayout.discardEmpty` reports what it kept or removed to the import log (tag `UVImport`).
 **Not verified:** how each third-party document provider treats `EXTRA_INITIAL_URI` (the picker may ignore it).
 
 ## 2026-10-07 · Toolbar documentation: in the app first, a website and a PDF as extras
@@ -1630,7 +1630,7 @@ A guard makes an empty picture impossible to save: a frame with visible layers t
 **Alternatives:** keep the dialog behind a long press (rejected: options nobody asked for, more code to keep correct); the document picker
 (rejected: a question on every save, and the user wants a fixed gallery folder); `Environment.getExternalStoragePublicDirectory` + file
 (rejected: needs storage permission or breaks under scoped storage, and the gallery would not see the file until scanned).
-**The black image:** it could not be reproduced on the current master on a Pixel 8 with a seeded project that mirrors the user's (4K60 HLG
+**The black image:** it could not be reproduced on the current master on the reference phone with a seeded project that mirrors the user's (4K60 HLG
 clip_a.mov at source frame 296, a second 4K SDR clip on a layer above, a photo with a transform, a transparent PNG, a title, rotation 180
 metadata): every frame saved correctly. The user's installed app is the 0.3.0 debuggable build, which predates #126 to #129, and the phone
 had a stale `debug.uveditor.decode_gap=0` property left by an A/B run, which #129 removed; the cause is therefore most likely that build and
@@ -1659,14 +1659,14 @@ idleness) is re-opened and decodes while the cover is still shown: no stall and 
 2 s of every cover are decoded as before, so a cover of length L saves the decode of L minus 2 s (nothing when L is under 2 s). Audio is not part of the video layer plan and is untouched.
 Also in this change: all layers' decoder targets are set before the first fetch waits (`setTarget` is idempotent), and `debug.uveditor.export_perf` prints a per-section
 table (video layers / picture layers / skipped layers: frames, seconds, fps) at the end of an export.
-**Parity (Pixel 8, `scripts/check-hidden-layers.sh <serial> parity`, 1280x720 30 fps SDR, 240 frames, framemd5 of the output with skipping on against `--ez keep_hidden true`).**
+**Parity (reference phone, `scripts/check-hidden-layers.sh <serial> parity`, 1280x720 30 fps SDR, 240 frames, framemd5 of the output with skipping on against `--ez keep_hidden true`).**
 Cases (base under a top clip, same 20 s H.264 source at different offsets): `full` (181 draws skipped; the last 2 s are drawn by the rule), `resume` (cover in the middle, 61 skipped,
 the base resumes), `fade` (60-frame fade-in, 121 skipped only after the fade), `zoom` (scale 1.2 and 20 px shift, 181 skipped), `small` (scale 0.5), `opacity` (0.99), `short`
 (cover of 1 s) and `aspect` (square canvas, 16:9 source): the last four skip nothing, as they must. All eight are frame-for-frame identical (240/240 md5).
 Noise caveat found on the way: the hardware encoder is not always deterministic. Twice in about 20 pairs the last 1-2 frames differed (PSNR 52.7 and 56.7 dB) with identical code paths (case `short`,
 nothing skipped on either side), and the file sizes of repeated runs differ by a few tens of kB; a rerun of the same pair was identical. So a mismatch is judged by frames and PSNR, not by file hash.
 Not tested on a device: an HLG output (the culling decision does not depend on the colour space), a cover in a different media slot of a real project.
-**Measured (Pixel 8, `... time`, a 31 s excerpt of clip_a.mov stream-copied (4K60 HEVC 10-bit HLG, 53 Mbps) used for both layers, full cover for 1200 frames, HEVC 35 Mbps 4K60 output
+**Measured (reference phone, `... time`, a 31 s excerpt of clip_a.mov stream-copied (4K60 HEVC 10-bit HLG, 53 Mbps) used for both layers, full cover for 1200 frames, HEVC 35 Mbps 4K60 output
 (SDR tone-mapped), 2 runs interleaved, the app was not in the foreground, mapas had focus; thermal not recorded):**
 
 | skipping | run 1 | run 2 | fps | hidden draws skipped |
@@ -1682,7 +1682,7 @@ baseline (3.4%); the real covers are lighter than this synthetic cover (the base
 **Context:** idea: one decoder per file reused across consecutive pieces of that file, and the next clip's decoder opened and primed (seek to the key frame, decode to the start) before the cut, so the 4K export does not wait at each cut. Looked at on the real 11:54 project (4K60 HLG, 32 min export, decode-bound).
 **Measured (offline, `scripts/analysis/decoder_starts.py project.json`, which models the exporter's decoder lifecycle):** 95 clips, of which only 39 are video (the rest are titles and stills, which open no decoder), 18 assets, no transitions. An export makes 21 decoder openings, 8 contiguous continuations that already cost nothing (source gap 0, the decoder is kept), 2 forward jumps of 98 and 116 frames that the decoder decodes through, and 8 real seeks. The premise that clip_a's 19 pieces are contiguous is false: 11 pieces are on v1 with source gaps of 98, 116, 134, 323, 520, 635, 862, 1057 and 1857 frames (only one pair is adjacent, and its decoder had been released by then); the rest are scattered clips on v2.
 **Why reuse already happens:** `Renderer::assetFor` keeps one decoder per (asset, layer*2+lane), not per clip, and `releaseIdleDecoders` closes it only after more than max(60 frames, 2 s) without use. Pieces of one asset on one track therefore share a decoder; a jump goes through `needsSeek` (decode forward up to 120 frames, seek beyond). A pool keyed by file would only add the cross-track case.
-**Estimate:** about 30 start-ups at 1 to 1.5 s each (codec creation plus decoding from the key frame at about 35 fps per 4K decoder) is 30 to 45 s of 32 min, so the gain of a perfect scheme is at most 2%. This is an estimate: the Pixel was in use, so no device timing was taken.
+**Estimate:** about 30 start-ups at 1 to 1.5 s each (codec creation plus decoding from the key frame at about 35 fps per 4K decoder) is 30 to 45 s of 32 min, so the gain of a perfect scheme is at most 2%. This is an estimate: the reference phone was in use, so no device timing was taken.
 **Decision:** not built. A pool with eviction, an aggregate-throughput bound and shared-file-lock care is a lot of delicate code for at most 2%; occlusion culling and copying untouched stretches are bigger levers.
 **Cheap idea left (not done, about 1%):** open the next clip's decoder (codec creation only) on another thread a second before the cut, hiding the creation latency but not the decode from the key frame.
 **Future option:** per-start counters under `UVExportPerf` (open time and setTarget-to-first-frame time per decoder open and per jump, plus a total) were written on branch `perf/decoder-reuse-prime` (commit d4cc69d, local, off by default, no new property) and not merged; worth reviving if a device run is wanted to turn the estimate into a measurement.
@@ -1698,7 +1698,7 @@ baseline (3.4%); the real covers are lighter than this synthetic cover (the base
 **Context:** the owner's videos show phone camera quality and LumaFusion sometimes left the last frames corrupted. Nothing told the user. The owner's clarification: they want to know the video is COMPLETE; a reasonable validation is enough, and a false alarm on a good file is worse than missing a subtle difference.
 **Chosen:** when the engine has finalised and closed the MP4, the app reopens the file and checks (SPECS 5.10): (a) structure from the sample tables (a small pure-Kotlin `Mp4Reader`, also used by host tests on files made by ffmpeg): moov present, video sample count equals the plan, first/last timestamp and duration within one frame, no duplicate or gapped timestamps, every sample inside the file, audio present and not shorter than the picture by more than one AAC frame; (b) the stored bytes of the first second and last 3 s (NAL length chains must add up exactly, which catches zeroed or truncated data without a decoder); (c) a MediaCodec decode of the first second and the last 3 s: no error, every frame once and in order, no run of flat frames reaching the end; (d) a LOOSE comparison of the first and last picture with a 32x18 Y/Cb/Cr grid taken from the encoder's input (two 64x36 reads per export). The result is verified / warning / could not check / skipped, shown in the dialog, notification and project list and written to the QA result line. A warning keeps the file and offers "Export again". There is no switch to turn it off (a constructor argument of `ExportExecutor` exists for tests only, see "No debug switch").
 **Dropped (first version):** eight evenly spaced probe frames plus one every six frames in the last three seconds, compared with tight thresholds, and decoding the neighbourhood of each probe. It was more machinery and more false-alarm surface (any threshold that is tight enough to catch a subtly wrong picture is close to what a lossy encoder does) than the question needs; truncation, zeroed data, a missing last GOP and short audio are all caught by (a) to (c).
-**Thresholds and measurements (Pixel 8, real camera footage, 4K):** `VerifyThresholds` fail a picture when the mean luma or chroma difference exceeds 0.10 of the range, or more than 40 % of the 576 cells differ by more than 0.20 in luma; the flat test is a spread under 0.012. Measured worst mean differences on good exports: 4K60 HLG HEVC from an Android phone clip 0.006 luma / 0.0017 chroma; 4K30 H.264 SDR 0.0073 / 0.0022; 4K60 HEVC SDR from an iPhone clip 0.0046 / 0.0026; the QA 720p exports 0.004. That is a factor of 14 to 20 below the limit. Audio: v034.mp4 (12 minute 4K60 HLG export from the real project) has a track 51 ms (2.4 AAC frames) longer than the picture, so the audio window is -1 to +4 AAC frames (`ContainerCheck`); its file level checks pass (`RealExportCalibrationTest`, skipped where the file is absent).
+**Thresholds and measurements (reference phone, real camera footage, 4K):** `VerifyThresholds` fail a picture when the mean luma or chroma difference exceeds 0.10 of the range, or more than 40 % of the 576 cells differ by more than 0.20 in luma; the flat test is a spread under 0.012. Measured worst mean differences on good exports: 4K60 HLG HEVC from an Android phone clip 0.006 luma / 0.0017 chroma; 4K30 H.264 SDR 0.0073 / 0.0022; 4K60 HEVC SDR from an iPhone clip 0.0046 / 0.0026; the QA 720p exports 0.004. That is a factor of 14 to 20 below the limit. Audio: v034.mp4 (12 minute 4K60 HLG export from the real project) has a track 51 ms (2.4 AAC frames) longer than the picture, so the audio window is -1 to +4 AAC frames (`ContainerCheck`); its file level checks pass (`RealExportCalibrationTest`, skipped where the file is absent).
 **Cost:** capturing the two signatures costs about 10 ms each at 4K (measured 372 ms for 39 probes in the first version), nothing for the other frames. The verification decodes at most 4 seconds whatever the length: 5.4 s for a 4K60 HLG export (240 frames signed in 1.3 s, the rest is the 10-bit decoder), 2.4 s for 4K30 H.264 and 3.8 s for 4K60 HEVC, so it does not grow with a 12 minute movie; it is cancellable ("Skip check") and a cancel says "Verification skipped".
 **Damage tests:** on the phone the harness damages the finished file before the check (`--es damage zero2mb|zerotail|garble`: last 2 MB zeroed, the data of the last 45 frames zeroed, a burst of flipped bits in each of the last 45 frames) and all three are flagged (`VERIFY-DAMAGE` in `scripts/qa-smoke.sh`, which also fails when the verification is skipped or missing); host tests cover truncation, a zeroed tail, the last sample dropped, the last GOP missing and audio cut short on files made by ffmpeg.
 **Limits, stated plainly:** a subtle change that stays inside the loose tolerance (a slightly wrong frame in the middle, a one-frame shift) is not detected; the timestamps catch an index shift, not content. Frames in the middle of a long movie are not decoded. A hardware decoder that conceals damage without an error is caught only if the picture then differs strongly from the encoder's input at the first or last frame or goes flat at the end.
@@ -1722,12 +1722,12 @@ a constant-quality mode (rejected: MediaCodec CQ is not reliable across devices,
 **Not verified:** LumaFusion's `videoBitrate` unit is inferred (bits per second), no sample archive with the key was available.
 
 
-## Hold then drag on a clip did nothing (found on the Pixel 8, 0.3.5)
+## Hold then drag on a clip did nothing (found on the reference phone, 0.3.5)
 **Symptom:** pressing a clip and moving without lifting (the LumaFusion way) moved nothing, and holding an already selected clip deselected it.
 **Root cause:** `GestureDetector` stops delivering `onScroll` once its long press has fired, and `onLongPress` toggled the clip in the selection (multi-selection, 2026-10-04, `a55f33a`). So a hold of more than about half a second ended in a toggle with no drag behind it, and a drag only worked as a quick swipe on a clip that was already selected. It is not a regression of #106, #109 or #110: their diffs do not touch this path (`TimelineSurfaceView`'s scroll and drag code, `EditorViewModel.canDrag`, `hit_test.cpp` are unchanged since 2026-10-04); on a real touch stream a tap-select then quick drag still works on master, which is what `adb shell input swipe` exercises.
 **Chosen:** a long press on a clip arms `PressDrag` (pure, `ui/editor/PressDrag.kt`): the moves that follow are read from the touch events (the same trick lane-header drags use), the first one past the touch slop picks the clip up through the normal `onDragStart` / `onDragMove` path, and a release without a move keeps the old meaning (toggle). An unselected clip is toggled on by the hold itself, a selected one only on release, so a drag never loses its selection. **Alternative:** drop the long-press toggle (rejected: it is documented and the multi-select gesture).
-**Tests:** `PressDragTest`; `UI-DRAG-CLIP` in `scripts/qa-smoke.sh` with the new real-touch injector `scripts/qa/touch/Touch.java` (`adb shell input` cannot hold before it moves; its motionevent command also loses the down time between processes); it fails on the 0.3.5 build and passes with the fix, on the Pixel 8.
-**Not reproduced:** dragging a tray tile onto the timeline. No injected gesture (the injector with a 0.7 to 0.9 s hold, `input draganddrop`) started the platform drag on the Pixel 8 on either 0.3.5 or the 2026-10-04 build `cedf808`, the list only scrolled, so this could not be told apart from an injection limit and nothing was changed; the earlier agent's note ("a drag could not be started through adb") says the same. A person has to try it.
+**Tests:** `PressDragTest`; `UI-DRAG-CLIP` in `scripts/qa-smoke.sh` with the new real-touch injector `scripts/qa/touch/Touch.java` (`adb shell input` cannot hold before it moves; its motionevent command also loses the down time between processes); it fails on the 0.3.5 build and passes with the fix, on the reference phone.
+**Not reproduced:** dragging a tray tile onto the timeline. No injected gesture (the injector with a 0.7 to 0.9 s hold, `input draganddrop`) started the platform drag on the reference phone on either 0.3.5 or the 2026-10-04 build `cedf808`, the list only scrolled, so this could not be told apart from an injection limit and nothing was changed; the earlier agent's note ("a drag could not be started through adb") says the same. A person has to try it.
 
 ## 2026-10-08 · Taller audio lanes and no waveform on a detached clip (owner follow-ups to the waveform, fade and detach changes)
 
@@ -1745,18 +1745,18 @@ a constant-quality mode (rejected: MediaCodec CQ is not reliable across devices,
 **Tests:** `ScrubGateTest` (synthetic scroll and fling sequences), `ScrubStopsPlaybackViewModelTest` (the same sequences through the gate, the `TimelineEditing` callback and the real view model; playhead and ruler drags).
 
 ## 2026-10-07 · Smart export: copy untouched stretches instead of decoding and re-encoding them (opt-in)
-**Context:** the reference project (11:54, 4K60 HLG, iPhone footage) exports in 32 min on the Pixel 8, decode bound. Long stretches are one untouched clip; decoding and re-encoding those costs time and, at 35 Mbit/s against the iPhone's 52, picture quality.
+**Context:** the reference project (11:54, 4K60 HLG, iPhone footage) exports in 32 min on the reference phone, decode bound. Long stretches are one untouched clip; decoding and re-encoding those costs time and, at 35 Mbit/s against the iPhone's 52, picture quality.
 **Chosen:** an opt-in export option (off by default, HEVC only): stretches where one clip alone makes the picture are copied sample for sample; the rest is encoded as before. SPECS.md 5.10 lists the rules. The decisions that matter:
 - **Where a copy starts and ends.** A copied run starts at a random access point (IDR, CRA, BLA) with its leading pictures dropped, so the frames from the stretch start to its first access point (0 to 59 on the iPhone) are decoded and encoded. It ends after any sample in decode order, as long as every frame up to there is present once, so the tail is copied nearly to the end. The frame after a run must not be a leading (RASL) picture of a CRA: the decoder reaches it by a seek that lands on that CRA, whose leading pictures cannot be decoded (first version ended every run exactly there: the first three encoded frames after each copy showed stand-in pictures, PSNR 16 to 35 dB against the normal export; now 43 to 48 dB). The iPhone's GOP is open (CRA every 60 frames, 3 RASL pictures each), the Android phone clips' are closed IDR GOPs.
 - **Edits to a copied sample, and nothing else:** the first CRA of a run becomes BLA_N_LP (NAL type, `no_output_of_prior_pics_flag` cleared); Dolby Vision RPU NAL units (type 62) are removed; VPS/SPS/PPS go in front of the first picture of every run and of every encoded key frame.
-- **Container: "hybrid".** Measured on the Pixel 8 (c2.exynos.hevc.decoder, MediaExtractor + MediaCodec, 771 frames): in-band parameter sets with one `hev1` entry, or two `hvc1` entries plus in-band sets, decode all frames with correct order; two `hvc1` entries without in-band sets decode 651 of 771 and corrupt frames (MediaExtractor exposes one format per track, one `csd-0`, and never re-reads it); one entry without in-band sets decodes 540. Chosen: two or more `hvc1` entries (the encoder's, one per distinct source configuration) and the sets in-band, the Apple-friendly form. AMediaMuxer cannot write several sample entries, so `encode/mp4_writer.*` does (about 400 lines; moov at the end like before, `co64`, `ctts` plus an edit list for the reorder delay, `colr`, track matrix).
+- **Container: "hybrid".** Measured on the reference phone (c2.exynos.hevc.decoder, MediaExtractor + MediaCodec, 771 frames): in-band parameter sets with one `hev1` entry, or two `hvc1` entries plus in-band sets, decode all frames with correct order; two `hvc1` entries without in-band sets decode 651 of 771 and corrupt frames (MediaExtractor exposes one format per track, one `csd-0`, and never re-reads it); one entry without in-band sets decodes 540. Chosen: two or more `hvc1` entries (the encoder's, one per distinct source configuration) and the sets in-band, the Apple-friendly form. AMediaMuxer cannot write several sample entries, so `encode/mp4_writer.*` does (about 400 lines; moov at the end like before, `co64`, `ctts` plus an edit list for the reorder delay, `colr`, track matrix).
 - **Rotation.** The iPhone files are stored upside down with a 180 degree track matrix (the decoder applies it). A copy keeps the pixels as stored, so the output is stored rotated by the source's matrix and flags it; everything encoded is pre-rotated (each layer's pose turned 180 degrees about the canvas centre). The rotation (0 or 180) with the most copyable frames is chosen per project. 90 degree (portrait) and mirrored sources are never copied.
 - **Frame grid.** A copy shows every source frame once, so a stretch is cut where the source's frames, rounded to the project's frame grid as the decoders do (frame 0 = the sample with the smallest time; an edit list that starts earlier does not shift frames), have a hole or a duplicate (variable frame rate dropping a frame, 30 fps footage in a 60 fps project).
 - **First frame is encoded.** The sink needs the encoder's format before it writes anything, so a copy never starts at frame 0 (the planner moves it to the next access point).
 - **Key frame after a copy.** "request-sync-frame" (the string some code uses) is silently ignored; the real key is `AMEDIACODEC_KEY_REQUEST_SYNC_FRAME` = "request-sync" with value 0. The sink also refuses a stream whose first frame after a copy is not an IRAP.
 - **Never a broken file.** Any doubt before (planner) or any failure during copying (unreadable sample, encoder not delivering, frame count, the closing check: moov position, file size, CRC of every 150th sample read back) deletes the output and the job exports the whole movie normally, with a note. The same happens when nothing qualifies.
 - **Progress:** a copied frame counts 5% of an encoded one.
-**Measured (Pixel 8, 4K60 HLG, VID20260101000001.mp4, 1000 frames, an overlay over frames 300..419):** normal export 43 s, 73.1 MB; smart export 13.6 s, 115.5 MB (+58%, the source is 63 Mbit/s, the encoder 35), 732 of 1000 frames copied. Output: `ffmpeg -v error` clean, 1000 frames, continuous pts, same duration; the 732 copied frames equal the source's decode (framemd5); the encoded frames equal the normal export's within 46 dB PSNR (the first 61 frames identically); MediaExtractor + MediaCodec on the device decodes 1000 of 1000 with monotonic times and no repeats.
+**Measured (reference phone, 4K60 HLG, VID20260101000001.mp4, 1000 frames, an overlay over frames 300..419):** normal export 43 s, 73.1 MB; smart export 13.6 s, 115.5 MB (+58%, the source is 63 Mbit/s, the encoder 35), 732 of 1000 frames copied. Output: `ffmpeg -v error` clean, 1000 frames, continuous pts, same duration; the 732 copied frames equal the source's decode (framemd5); the encoded frames equal the normal export's within 46 dB PSNR (the first 61 frames identically); MediaExtractor + MediaCodec on the device decodes 1000 of 1000 with monotonic times and no repeats.
 **Rotated source (clip_a.mov, 180 degree matrix, open GOP), 1500 frames from source frame 1200, an overlay over frames 600..799:** normal 71.4 s, 109.6 MB; smart 17.6 s, 153.4 MB (+40%), 1186 of 1500 copied, file stored rotated 180 and flagged (`ffprobe` rotation -180); 1186 copied frames equal the source's decode, encoded frames 43 to 48 dB against the normal export as displayed, joins 44 to 48 dB.
 **The reference project (11:54, 4K60 HLG), planner only, `scripts/smart-plan-report.py`:** 16 segments, 14004 of 42891 frames copied (32.7%, 233 s of 715 s), all from clip_a.mov, stored rotation 180; the 90 degree portrait Android clips and the SDR clips are refused, the three upright HLG Android clips are copyable but lose to the rotation choice. Decodes avoided are 22% of the project's layer decodes (the picture-in-picture section decodes two videos per frame), so the time saved is estimated at about 20 to 25%, not measured on the full project. Hidden-layer culling (#140) and smart export agree: a stretch is copied only when its topmost clip is a plain video layer that fills the canvas (identity pose, opacity 1, neutral look, source size = canvas), which hides everything under it exactly as the culling assumes.
 **With the post-export verification (#145):** its reader needed no change for the smart file (first sample entry only, `ctts` and the edit list, `co64`; the frame count, last timestamp and duration are the same as in a normal export, so the expectations come unchanged from the project). Probe signatures are taken from composed frames, so a probed frame that is copied (the last frame when a copy runs to the end of the movie) has no signature and is simply not compared; it is still decoded and checked for order, completeness and blank frames. One change: the decoder-based check seeks to the key frame before the range it decodes, and in open-GOP footage a seek to one of the pictures just before a CRA lands on that CRA and loses them (the same seek hazard as above), so `MediaCodecFrameSource` now seeks 8 frames earlier and discards the extra frames. Not run on the device yet (the phone was not available): the only checks on the smart files are the host ones.
@@ -1788,7 +1788,7 @@ a constant-quality mode (rejected: MediaCodec CQ is not reliable across devices,
 **Tests:** `RepositoryImportProgressTest` (total before the first byte, chunks, stream path, cancel cleans up, truncated, wrong declared size, missing and unparsable project fail before media, free space, zip64-sized plan, rename, bounded plain file, no lock held while copying, stale scratch sweep, never on the calling thread), `BundleImportExecutorTest` (quick, 400 ms, summary, throttle, cancel, failure, folder prompt, hide/show, refusals across the three jobs, off-thread start), `ImportViewTest` (words, results, errors per cause), `HubImportJobTest`; LumaFusion tests moved to the observer. **Not run on a device** (no phone was allowed): the real picker, SAF providers, the service and the notification are for the owner's phone (docs/QA.md, "Manual check, D13").
 
 ## Tray drag: own pointer tracking instead of the platform drag and drop (2026-10-07)
-**Symptom:** dragging a media tray tile onto the timeline did not work on the owner's phone (tapping a tile adds it since #96). No injected gesture could start the platform drag (`View.startDragAndDrop` through Compose `dragAndDropSource`) on the Pixel 8, so it was never reproduced; the owner's report is taken as the truth.
+**Symptom:** dragging a media tray tile onto the timeline did not work on the owner's phone (tapping a tile adds it since #96). No injected gesture could start the platform drag (`View.startDragAndDrop` through Compose `dragAndDropSource`) on the reference phone, so it was never reproduced; the owner's report is taken as the truth.
 **Chosen:** the tile's own gesture. A press that stays within the touch slop for 300 ms (haptic tick) picks the tile up; from then on the tile's pointer input keeps consuming that finger's events, which Compose keeps sending to it outside the tile's bounds, so the drag runs anywhere on screen. A touchless ghost layer above the whole editor draws the tile (thumbnail, name, duration, 1.08x, shadow, 56 dp above the finger). The finger in root coordinates becomes timeline view pixels and goes through the native `hitTest` (zoom and scroll applied), then into the existing `TrayDragStart/Move/Leave/End` intents, so the lane highlight, insert/overwrite indicator and the drop plan (`DropPlan.decideNew`) are the ones clip drags use; a snap line was added (`trayGuide`, shown through `DragOverlay` without clips). The release commits like tap-to-add (`execute`, one undo step). The platform path for the tray's own tiles (drag source, the tile drop target for reordering, the `uveditor-asset` clip label, `onTrayDrop`) is gone: reordering is a release over another tile (`TrayDragController`), so there are not two competing paths. **Kept:** the platform listener for files dragged in from other apps (tablets, split screen), a different job (it needs the system's permission grant).
 **Why not the platform drag and drop:** it needs the system to accept the touch stream as a drag start, which fails in ways the app cannot see or fix (nothing is reported when it does not start); the shadow is a bitmap the app cannot animate; and its events come as `DragEvent`s on the view under the finger, so the timeline's gestures, edge scrolling and the tray fade had to be reimplemented through a second input path anyway. Own tracking gives one code path, a pure state machine to unit-test (`TrayDragMachine`) and a gesture a real touch stream drives (`UI-DRAG-TRAY`).
 **Details that matter:** the tile's pointer input is placed after `clickable` (the inner one sees the finger first) so it consumes the lift of a drag and the click does not also add the clip (the #96 lesson in reverse); before the hold it consumes nothing, so taps and tray scrolling are untouched; a move past the slop before the hold ends the arming at once. The bottom tray fades to 45 % while carrying instead of collapsing: collapsing would dispose the tile whose gesture is running. A tile that leaves composition cancels the drag (`finally`). Auto-scroll waits 250 ms per axis in its edge zone, otherwise a tray docked on the left makes the timeline jump as the finger enters it. The vertical zone also scrolls the lanes (lane zoom from #110).
@@ -1836,7 +1836,7 @@ a constant-quality mode (rejected: MediaCodec CQ is not reliable across devices,
 - **Bundle export and movie export never run together.** #164 refuses a second long job and names the running one instead of queueing.
 - **CI apt hangs.** `apt-get install ffmpeg` hung three times and cost an hour each. The test-job step now has a 5 minute limit and may fail without failing the job (the test skips itself without ffmpeg); the QA self-test needs ffmpeg, so it retries three times with a time limit per attempt.
 - **PRs are merged with CI green after merging master into their branch.** No force-push: a conflicting PR gets `git merge origin/master` and a local build and unit-test run before the push.
-- **Follow-ups done after the release:** the "Put video audio on an audio track" switch (#173), audio crossfade at transitions for detached clips (#173), taller audio lanes and no waveform on a detached video clip (#174). Still open: the owner's call on the local speech model, and the MatePad HDR diagnostic.
+- **Follow-ups done after the release:** the "Put video audio on an audio track" switch (#173), audio crossfade at transitions for detached clips (#173), taller audio lanes and no waveform on a detached video clip (#174). Still open: the owner's call on the local speech model, and the tablet HDR diagnostic.
 
 ## 2026-10-08 · Split with nothing selected cuts every clip under the playhead (owner request, as in LumaFusion)
 **Before:** Split with no selection only said "Select a clip first".
@@ -1881,7 +1881,7 @@ a constant-quality mode (rejected: MediaCodec CQ is not reliable across devices,
 **Not verified:** nothing was run on a device or emulator (none allowed); the JVM tests cover the rules and the editor flow.
 
 ## 2026-10-08 · Waveform vanished on scrolled clips; the four waveform states and the `uv_wave` log (owner: "no veo ninguna línea de audio en el clip principal")
-**Cause:** `waveSampleAtColumn` (PR #165) took `scrollX` and added it to `col * colW`, but the column index from `waveFirstColumn` is already in content space (the scroll was added there). The renderer draws a column at `col * colW - scrollX`. At scroll 0 both agree (the demo harness, the host render tool and the unit tests all used 0), but scrolled, each column read the clip at twice its real position: past the clip's end, both ends of the column clamp to the same sample, the renderer skips it. Only the scrim and the centre line were left, which is the screenshot (no baseline pixel at all). The peaks, the cache, the decode and the media-check gating were never involved (a synthetic AAC clip draws correctly on the OPPO at scroll 0). The function no longer takes the scroll.
+**Cause:** `waveSampleAtColumn` (PR #165) took `scrollX` and added it to `col * colW`, but the column index from `waveFirstColumn` is already in content space (the scroll was added there). The renderer draws a column at `col * colW - scrollX`. At scroll 0 both agree (the demo harness, the host render tool and the unit tests all used 0), but scrolled, each column read the clip at twice its real position: past the clip's end, both ends of the column clamp to the same sample, the renderer skips it. Only the scrim and the centre line were left, which is the screenshot (no baseline pixel at all). The peaks, the cache, the decode and the media-check gating were never involved (a synthetic AAC clip draws correctly on the test phone at scroll 0). The function no longer takes the scroll.
 **Explicit states (CLAUDE.md principle 6):** the canvas asks the waveform service for a state, not just peaks (`audio/wave_state.h`): *loading* (a faint steady centre line, no animation), *ready* (the envelope), *silent* (decoded, all zero: the flat baseline, deliberately drawn), *failed* (a dashed line across the strip; the clip stays usable), and nothing for an asset nobody requested a waveform for. Peaks that cannot be drawn (sample rate 0, no frames, no level) are *failed*, never silent, and a cache file like that is rejected and rebuilt. **Why:** a flat line used to mean five different things.
 **Log:** tag `uv_wave`, INFO, one line per asset and state change (`asset=<key> requested|ready|silent|failed`, and for peaks rate, channels (0 from the cache), duration_ms, peak_max, levels, source=cache|decode; failures carry the status code). **Alternative rejected:** a Kotlin-side state in `EditorState`: the failure happens in the worker and only the renderer needs it.
 **Not verified:** nothing was changed on the owner's phone; the fix is proved by the host tests and by arithmetic on the owner's zoom (the old formula gives 0 drawable columns at his scroll). Not yet seen on a device with scrolled footage.
@@ -1944,7 +1944,7 @@ a constant-quality mode (rejected: MediaCodec CQ is not reliable across devices,
 
 ## HDR proxies keep their colours, and the preview says when it shows a proxy (2026-10-16)
 
-- **Why.** On the owner's OPPO the HDR HLG project looked dim and flat one day after it looked right. Nothing about the colour path had
+- **Why.** On the owner's test phone the HDR HLG project looked dim and flat one day after it looked right. Nothing about the colour path had
   changed between versions; the preview was showing a 720p SDR proxy (the log of the opened file said `video/avc 1280x720 transfer=3`)
   of the Dolby Vision original, because proxies were on. By design an HDR source got an SDR stand-in, which the HLG project lifts to
   reference white: a different picture with the label still saying "HDR HLG". Two faults: the stand-in lost the colours, and nothing
@@ -2037,8 +2037,8 @@ a constant-quality mode (rejected: MediaCodec CQ is not reliable across devices,
 
 - **Owner decision.** The editor is mature enough for an official release and for maintenance mode; no release candidates ("lo de las rcs no me
   gusta"). 1.0.0 is the code of 0.5.13 with the maintenance documents (`CHANGELOG.md`, `SECURITY.md`, the support policy in `docs/RELEASE.md`).
-- **What was not done.** The device regression run (`qa-smoke.sh`) needs a suffixed debug build installed on a phone; the OPPO only gets signed
-  releases, the Pixel is off limits, the MatePad was not attached. Instead the signed 0.5.13 was smoke-tested by hand on the OPPO (log row in
+- **What was not done.** The device regression run (`qa-smoke.sh`) needs a suffixed debug build installed on a phone; the test phone only gets signed
+  releases, the reference phone is off limits, the tablet was not attached. Instead the signed 0.5.13 was smoke-tested by hand on the test phone (log row in
   `docs/RELEASE.md`). The Spanish translation of the tray, library, captions, titles, guide and lower-layer errors (stages 3 to 5) is still open
   and ships in a later `1.x.0`; English is the fallback for every missing string.
 
@@ -2181,7 +2181,7 @@ gap: letting go over the timeline where the drop cancels (a lane of the wrong ki
 `TrayViewModelTest`, `TrayDragControllerTest`, `EditorViewModelTest`.
 
 ## 2026-12-08 · Proxies are made in pieces and pause for playback; thumbnails yield to playback
-On a Pixel 9 Pro Fold a 14-minute 4K60 HEVC clip never got its proxy (stuck at 9 %) and playback stalled right after a cut. Measured on the device: the
+On a foldable test phone a 14-minute 4K60 HEVC clip never got its proxy (stuck at 9 %) and playback stalled right after a cut. Measured on the device: the
 engine makes a 720p proxy of 4K60 at about 110 frames/s, so that clip needs about 8 minutes without interruption, and every postponement (low memory, an
 export) threw the work away. A cut changes which filmstrip tiles are wanted, and the thumbnail worker opened a second hardware decoder of the same 4K file,
 starving the preview for about a second. Now: a proxy is a series of 20 s pieces (`ProxyChunks`), each a finished file, joined without re-encoding
@@ -2245,7 +2245,7 @@ design leaned on the person to do the right thing instead of making the wrong th
 **Chosen:** without a headset, headphones or Bluetooth output the timeline is silent from the count-in to the end of the take (`MonitorOutput`, `timelineSilenced`,
 `EditorAudio.setSilenced`); the capture thread has audio priority and a buffer of at least a second. **Guards:** `VoiceOverControllerTest`, `MonitorOutputTest`,
 `MutedSnapshotTest` and `VoiceCaptureGuardTest` keep the logic and its wiring; `scripts/qa/check-take.py` measures a real take for a burst at the start and for
-gaps (its selftest proves it fails on both, and it fails on the old takes of the Pixel and passes on a new one); `docs/RELEASE.md` step 7 now has a capture
+gaps (its selftest proves it fails on both, and it fails on the old takes of the reference phone and passes on a new one); `docs/RELEASE.md` step 7 now has a capture
 matrix: phone microphone with the speaker, a headset, a USB microphone, each pulled and checked, and an untested setup is written down as untested.
 **Not solved, said plainly:** the cut was not reproduced, and the audio priority and buffer are the likely fix, not a measured one; a Bluetooth microphone is limited
 by Android to a low sample rate; the first seam after a pause starts the microphone slightly before the timeline's sound is heard.
@@ -2256,7 +2256,7 @@ by Android to a low sample rate; the first seam after a pause starts the microph
 not copy: the output buffer is the memory of the input buffer. `AndroidPcmDecoder::pump` queued every input buffer the codec handed back before reading any output, so the second block of the file was written over
 the memory the first output still pointed at. The audio came out as blocks 4, 5, 6, 3, 7, 8, 9, 7, 8, 9... (found by logging the first sample of every block going in and coming out). AAC copies while decoding, which is why
 every earlier audio test, all AAC, passed. **Chosen:** for the raw codec only, one input in flight at a time (`rawPassthrough_`, `inFlight_`), with a fall-back that feeds again if an output never comes; other codecs are fed
-as before. **Guard:** `VoiceTakePlaybackInstrumentedTest` renders a WAV with a pitch that changes every 100 ms and checks which part of the file is heard when; it failed on the Pixel before the change and passes after.
+as before. **Guard:** `VoiceTakePlaybackInstrumentedTest` renders a WAV with a pitch that changes every 100 ms and checks which part of the file is heard when; it failed on the reference phone before the change and passes after.
 **Why it took so long:** the recorder, the placement and the clip were checked first and were fine; the take's WAV had no repeated data (checked sample by sample), and only rendering the clip through the mixer showed
 the fault. The first useful step was an export analysis, not a recording analysis. **Not covered:** this check is not in `qa-smoke.sh` (no instrumentation there); 24-bit and float WAV also go through the raw codec and
 take the same path, but were not tested.
