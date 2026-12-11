@@ -14,7 +14,7 @@ Licensed under [GPL-3.0](LICENSE). Third-party components are listed in [THIRD_P
 <p align="center"><sub>Screenshots use synthetic test clips.</sub></p>
 
 > **Status: 1.0, maintained.** Every work package of the plan is implemented and covered by automated tests (about 2,000 JVM tests and
-> 13 native host test programs, run in CI). The last releases were smoke-tested on a real phone (OPPO Find X9 Ultra, Android 16); the
+> 13 native host test programs, run in CI). The last releases were smoke-tested on a real phone (test phone, Android 16); the
 > checklist of what has still not been seen on a phone is the [Verification debt](PLAN.md#verification-debt) table in `PLAN.md`.
 > From 1.0 on, `1.0.x` releases only fix bugs and `1.x.0` releases add features without breaking saved projects
 > ([CHANGELOG.md](CHANGELOG.md), [SECURITY.md](SECURITY.md)). Report problems as GitHub issues.
@@ -51,14 +51,14 @@ Licensed under [GPL-3.0](LICENSE). Third-party components are listed in [THIRD_P
 | Photos and built-in stickers as still clips (import images, sticker picker) | Implemented and unit-tested; not yet seen on the device (EXIF orientation, HEIC, sticker art unverified) |
 | Social format presets, safe zones, upload presets | Implemented; not seen on the device |
 | Ruler markers, beat detection (from the waveform cache), snap to markers, "Cut to beat" | Implemented and unit-tested (detector on synthetic click tracks); not tried on real music or on the device |
-| Multilayer titles (text, shapes, pictures), imported fonts, in/out animation, shareable `.uvtitle` presets; the text templates are built on it | Layers, preview gestures, font import and animation seen on a Pixel 8; photo layers, export and the OPPO not yet |
+| Multilayer titles (text, shapes, pictures), imported fonts, in/out animation, shareable `.uvtitle` presets; the text templates are built on it | Layers, preview gestures, font import and animation seen on the reference phone; photo layers, export and the test phone not yet |
 | Captions: typed or imported from `.srt` / `.vtt`, 8 animated styles, restyle all (no speech recognition, fully offline) | Implemented and unit-tested; not yet seen on the device |
 | HDR: HLG project colour space, HEVC Main10 export | Implemented; not seen on an HDR display |
 | Export to MP4 (H.264 / HEVC + AAC), 4K60 HEVC at ~90 fps on the test phone | Verified with `ffprobe` on synthetic clips; cancel/share untested on device |
 
 Optional and off by default: a software-decoding fallback built on FFmpeg ([docs/ffmpeg-fallback.md](docs/ffmpeg-fallback.md); verified in CI only). Not done yet: Vulkan renderer, pitch-preserving time stretch. The roadmap lives in [PLAN.md](PLAN.md); the reasoning behind choices in [DECISIONS.md](DECISIONS.md).
 
-What has actually been seen working on a phone (the OPPO CPH2841 reference phone, plus a Pixel 8 used for debugging), and what has not,
+What has actually been seen working on a phone (the test phone reference phone, plus the reference phone used for debugging), and what has not,
 is spelled out per area in [PLAN.md](PLAN.md#verification-debt). Highlights: exports were checked with `ffprobe` (exact frame counts,
 4K60 HEVC at ~90 fps on the reference phone); the audio clock drifts under 0.4 ms in 55 s; scrolling and dragging in the editor were
 exercised by hand. Not built: the FFmpeg fallback (designed in [docs/ffmpeg-fallback.md](docs/ffmpeg-fallback.md)) and voice effects.
@@ -92,7 +92,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (overview), [SPECS.md](SPE
 
 ## Requirements
 
-- Android device with Android 12 or newer (minSdk 31); developed on a high-end phone (SM8850, Android 16).
+- Android device with Android 12 or newer (minSdk 31); developed on a high-end phone (flagship SoC, Android 16).
 - JDK 21, Android SDK with platform 37, NDK `29.0.14206865` and CMake `3.31.6`. Android Studio is not required.
 - `git`. `g++` (C++20) for the host-side native tests.
 

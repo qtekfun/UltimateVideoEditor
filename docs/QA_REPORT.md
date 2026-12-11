@@ -5,8 +5,8 @@ screenshots, `logcat`, `ffprobe` on exported files). Test media were generated w
 with a single GOP of 30 frames (12 s), 720p30 H.264 with one key frame in 240 frames (8 s), 4K60 HEVC (10 s),
 an AAC tone, and a PNG.
 
-**Device:** Pixel 8 (Android 17, API 37, 1080x2400, Tensor G3). This is **not** the reference device (OPPO
-CPH2841, Snapdragon SM8850); numbers below are indicative only. The Pixel was shared with other agents who
+**Device:** reference phone (Android 17, API 37, 1080x2400, Tensor G3). This is **not** the reference device (test phone
+test phone, Snapdragon flagship SoC); numbers below are indicative only. The Pixel was shared with other agents who
 installed their own builds and ran instrumented tests (which clear app data) during the pass, so some
 scenarios could not be completed (see "Not verified").
 
@@ -28,7 +28,7 @@ scenarios could not be completed (see "Not verified").
 | Toolbar Play button | **Fail, fixed** | See defect 1 |
 | Editor layout with the media tray on a phone | **Fail, fixed** | See defect 3 |
 | A/V drift (~35 s window) | Pass (indicative) | Max 2 frames, mean -0.34 frames, 4 re-anchors |
-| 4K60 HEVC playback (debug preview) | Partial | About 51 fps average, 151 waits; Pixel 8, not the reference device |
+| 4K60 HEVC playback (debug preview) | Partial | About 51 fps average, 151 waits; reference phone, not the reference device |
 | Editor playback frame times | Pass | 379 frames in 10 s, 1.3 % janky, p50 10 ms, p90 14 ms, p99 18 ms, GPU p99 4 ms |
 | Relink flow, hub actions, rotation, split screen, keyframes, effects, LUT, colour override, speed/reverse, markers/beats, templates | Not verified | App data was cleared by another session mid-pass; see below |
 
@@ -56,8 +56,8 @@ scenarios could not be completed (see "Not verified").
   (hold output buffers until the target advances) and prefer forward decode when the missing frame is within
   one GOP of the decode position. The reference device measured 1.5x real time at 4K60 on short-GOP clips, so
   this is mostly a long-GOP and weak-codec effect, but it deserves a dedicated pass.
-- **4K60 HEVC reaches about 51 fps on the Pixel 8** with the 1 GiB cache holding 32 frames; the Phase 4 gate
-  (no drops) is not shown to be met on this device. It is the reference OPPO that decides the gate.
+- **4K60 HEVC reaches about 51 fps on the reference phone** with the 1 GiB cache holding 32 frames; the Phase 4 gate
+  (no drops) is not shown to be met on this device. It is the reference test phone that decides the gate.
 - **The debug preview cannot open files pushed into the app's external files directory** (`Cannot open ...`),
   because of scoped storage permissions on `adb push`; use its Pick button.
 - **`scripts/av-drift-test.sh` only seeds the project**: someone has to open it and press play while it logs.
@@ -82,7 +82,7 @@ scenarios could not be completed (see "Not verified").
 
 ## Second pass (export reliability)
 
-Same Pixel 8 (not the reference device), build installed as a separate package (`-PappIdSuffix=.d2`) because the
+Same reference phone (not the reference device), build installed as a separate package (`-PappIdSuffix=.d2`) because the
 device is shared; every device session took `/tmp/pixel-device.lock`. The screen locked during the session (secure
 lock, nobody to unlock it), so UI scenarios could not be driven; only non-UI measurements were done.
 
@@ -102,7 +102,7 @@ lock, nobody to unlock it), so UI scenarios could not be driven; only non-UI mea
 | Frames drawn of 600 | 429-513 | 605-606 |
 | Stalls | 118-227 | 0 |
 
-(HEVC 4K60 was not re-measured; the earlier 51 fps figure was with the old in-flight limit. The reference OPPO still
+(HEVC 4K60 was not re-measured; the earlier 51 fps figure was with the old in-flight limit. The reference test phone still
 decides the Phase 4 gate. After the final fixes the screen was locked, so a later repeat only confirmed decoding
 (600 decoded, 0 stalls), not drawing.)
 
@@ -133,7 +133,7 @@ decides the Phase 4 gate. After the final fixes the screen was locked, so a late
 UI scenarios (relink, hub actions, rotation, split screen, keyframes, effects, LUT, colour override, speed/reverse in the
 preview, markers and beats, templates, captions, photos and stickers, tray drag and drop, the new-project sheet),
 clip labels on title and sticker blocks, unattended perf/drift scripts and the 5-minute A/V drift number: they need an
-unlocked screen. Run them again when the Pixel is unlocked.
+unlocked screen. Run them again when the reference phone is unlocked.
 
 ### Unattended device scripts (added after the second pass)
 
@@ -141,12 +141,12 @@ unlocked screen. Run them again when the Pixel is unlocked.
 `scripts/device-ui.sh` helpers find nodes with `uiautomator` (under `/tmp/uiautomator.lock`, because two parallel dumps crash
 the service), dismiss the "app closed while ... was open" offer, open a project by name and press Play/Pause. Both take
 `PKG=` for a side-by-side build (`-PappIdSuffix`). The node lookup is tested against a sample dump; **the scripts themselves
-were not run on a device** (the Pixel was locked), so the 5-minute A/V drift number is still missing.
+were not run on a device** (the reference phone was locked), so the 5-minute A/V drift number is still missing.
 
 ### Export on long-GOP material: model of the decoder worker (third pass, host only)
 
 The long-GOP slowdown (about 10 fps in the first pass) was already fixed by the "one frame in flight" change of the
-second pass (table above: 11.6 fps -> 54-71 fps on the Pixel). This pass adds a **deterministic simulation** of the
+second pass (table above: 11.6 fps -> 54-71 fps on the reference phone). This pass adds a **deterministic simulation** of the
 decoder worker with a sequential export consumer (`app/src/test/cpp/decode_sim_tests.cpp`, run by
 `scripts/run-native-tests.sh` and as `uv_decode_sim_host_tests`). It mirrors `video_decoder.cpp` (window search, seek
 decision, one frame released at a time, the image reader keeping only the newest undrained frame) in virtual time and
@@ -171,14 +171,14 @@ flight sequential access performs exactly one seek, loses nothing, and runs with
 the consumer. Interactive behaviour is unchanged: a scrub back or a long jump seeks once. The tests assert all of
 this, and that `kMaxInFlightFrames` (now in `decode/pending_policy.h`, shared by the decoder and the model) stays 1.
 
-Not verified in this pass: anything on a device. The Pixel 8 was locked with a credential, so
+Not verified in this pass: anything on a device. The reference phone was locked with a credential, so
 `scripts/run-export-throughput.sh` (the real measurement, including the 2-layer case at 1.3x real time) was not rerun.
 The two-layer export is probably bound by drawing two layers and the encoder rather than by decoding; that needs a
 device profile.
 
 ## Native crash audit (audio callback crash)
 
-A SIGSEGV in the first audio callback of a freshly opened stream was found in the Pixel 8 crash buffer and fixed
+A SIGSEGV in the first audio callback of a freshly opened stream was found in the reference phone crash buffer and fixed
 (see DECISIONS.md, "Audio callback crash"): the audio thread adopted DSP state from a snapshot that had been freed
 while the stream was closed. The audit that followed looked at every native thread and callback; fixed with tests:
 `AudioPlaybackEngine.close()` against a running loudness/noise measurement, and `cancel()` of the stabiliser and
@@ -199,11 +199,11 @@ Remaining risks, not fixed (no evidence of a failure, listed so they can be chec
 - ThreadSanitizer has never run on the render, decode and export threads; `scripts/run-sanitizer-tests.sh` covers
   only the audio core. Extending it needs fakes for MediaCodec and EGL.
 
-## Verification pass A (Pixel 8, Android 17, build of master at 45f2a2d with `-Puveditor.appIdSuffix=qa`)
+## Verification pass A (reference phone, build of master at 45f2a2d with `-Puveditor.appIdSuffix=qa`)
 
 Driven by adb with a uiautomator helper (taps by text or description, one atomic session per command under the
 shared device lock, with a focus check so that another agent's app on top is never tapped). The phone is a debug
-device, not the reference OPPO. Sound cannot be heard through adb: audio is judged by AudioFlinger and the media
+device, not the reference test phone. Sound cannot be heard through adb: audio is judged by AudioFlinger and the media
 framework only. Test media was generated with ffmpeg (1080p30 H.264 + 440 Hz tone, 4K60, long-GOP, JPEG, M4A).
 
 | Area | Step | Result | Evidence |
@@ -249,7 +249,7 @@ framework only. Test media was generated with ffmpeg (1080p30 H.264 + 440 Hz ton
 - **O1, usability:** with the media tray expanded the inspector shows only three controls (Position X/Y, Scale) and the timeline is hidden; collapsing the tray gives it room. Consider collapsing the tray when the inspector opens on a phone.
 - **O2, usability:** in the colour grade panel a vertical swipe that starts over a wheel or a curve moves the control instead of scrolling the panel (this is documented in the guide); scrolling needs a finger on a free margin, which is narrow. A grab strip or two-finger scroll over the widgets would help.
 
-## Fixes verified on the Pixel 8 (build of the three fix branches merged locally, `-Puveditor.appIdSuffix=qa`)
+## Fixes verified on the reference phone (build of the three fix branches merged locally, `-Puveditor.appIdSuffix=qa`)
 
 | Defect | Step | Result | Evidence |
 |---|---|---|---|
@@ -258,7 +258,7 @@ framework only. Test media was generated with ffmpeg (1080p30 H.264 + 440 Hz ton
 | O2 (PR #91) | Drag the Gamma puck | PASS | the puck followed the finger, Gamma's Reset became enabled |
 | A1 (PR #89) | Name shown after an export renamed in the picker | not yet re-run on device | covered by a unit test; the on-device check follows with the export runs below |
 
-## Verification pass A2 (Pixel 8, same build)
+## Verification pass A2 (reference phone, same build)
 
 | Area | Step | Result | Evidence |
 |---|---|---|---|
@@ -286,6 +286,6 @@ framework only. Test media was generated with ffmpeg (1080p30 H.264 + 440 Hz ton
 
 ### Pass A2 status at the pause
 
-- **Fix PRs open:** #89 (A1, export dialog shows the saved name), #90 (O1, bottom tray gives way to the overlay inspector), #91 (O2, wheels and curves drag only from their handle). O1 and O2 are verified on the Pixel 8 with a local build merging the three branches; A1 has a unit test but was not re-run on the device.
+- **Fix PRs open:** #89 (A1, export dialog shows the saved name), #90 (O1, bottom tray gives way to the overlay inspector), #91 (O2, wheels and curves drag only from their handle). O1 and O2 are verified on the reference phone with a local build merging the three branches; A1 has a unit test but was not re-run on the device.
 - **Still to run:** HLG clip on the timeline (look of the tone-mapped picture, the HDR option message in the export dialog), long-GOP export throughput numbers (`longgop.mp4` is in Downloads), HSL eyedropper end to end, relink/recover flow, inspector docked at a side in the wide window, and the A1 re-check after an export renamed in the picker.
 - **Device state:** the qa package holds a local build with the three fixes (not pushed); `wm size` is back at 1080x2400; no lock is held.

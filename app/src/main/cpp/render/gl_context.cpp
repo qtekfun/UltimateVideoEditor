@@ -54,7 +54,7 @@ Status EglContext::init(Error* error, bool recordable, bool tenBit) {
         EGLint numConfigs = 0;
         return eglChooseConfig(display_, configAttribs, &config_, 1, &numConfigs) && numConfigs >= 1;
     };
-    // A ten-bit RGBA1010102 config that is also flagged EGL_RECORDABLE_ANDROID is not offered by every GPU driver (the Pixel 8's
+    // A ten-bit RGBA1010102 config that is also flagged EGL_RECORDABLE_ANDROID is not offered by every GPU driver (the reference phone's
     // Mali has 1010102 window configs without the flag), yet a MediaCodec input surface takes them: the flag is a hint for older
     // YUV-conversion paths, so a ten-bit config without it is the second choice before giving up on HDR.
     tenBit_ = tenBit && (chooseConfig(10, 2, recordable) || (recordable && chooseConfig(10, 2, false)));

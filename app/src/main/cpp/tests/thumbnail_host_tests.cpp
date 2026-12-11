@@ -765,7 +765,7 @@ static void testServiceHoldsWhilePlaying() {
     CHECK(counts.opened.load() == 2);
 }
 
-// How much of a decoder buffer converting the visible picture reads. The defect: a Pixel 8 decodes a 640x360 HEVC file
+// How much of a decoder buffer converting the visible picture reads. The defect: the reference phone decodes a 640x360 HEVC file
 // into a 350720 byte buffer (stride 640, slice height 368, the chroma plane cut to the 180 visible rows); the check asked
 // for whole padded planes (353280 bytes) and every thumbnail of the file failed with CODEC_ERROR.
 void testYuvBytesNeeded() {

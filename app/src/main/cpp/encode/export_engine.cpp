@@ -491,7 +491,7 @@ public:
             }
             if (egl_.makeCurrentWindow(&e) != decode::Status::Ok) failDecode(e, "cannot bind the encoder surface");
             if (params.hdr) {
-                // ADATASPACE_BT2020_HLG (what the EGL colour-space attribute sets) is full range: the Pixel 8's encoder converts the RGB
+                // ADATASPACE_BT2020_HLG (what the EGL colour-space attribute sets) is full range: the reference phone's encoder converts the RGB
                 // frames with that range and tags the stream "pc" although the compositor writes limited-range-compatible HLG and the
                 // format asks for limited. The ITU variant is the same primaries and transfer with limited range.
                 ANativeWindow_setBuffersDataSpace(window, ADATASPACE_BT2020_ITU_HLG);

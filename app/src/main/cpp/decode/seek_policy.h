@@ -12,7 +12,7 @@ constexpr int64_t kMaxForwardSkipFrames = 120;  // decode forward instead of see
 /**
  * How many frames short of its declared length a stream may end before that counts as a read error rather than the end
  * of the file: one second, or 2% of the clip when that is more. A container length is not exact (trailing audio, rounding),
- * but a clip that stops at 18 s of 28.7 s (an MP4 reader hitting unreadable data, seen on a Pixel 8) is cut short.
+ * but a clip that stops at 18 s of 28.7 s (an MP4 reader hitting unreadable data, seen on the reference phone) is cut short.
  */
 inline int64_t earlyEndToleranceFrames(Rational fps, int64_t declaredFrames) {
     const int64_t second = fps.den > 0 ? (fps.num + fps.den - 1) / fps.den : 60;

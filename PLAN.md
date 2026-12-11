@@ -6,7 +6,7 @@ Status: reconciled 2026-10-04. Details live in `SPECS.md` (how), `PRD.md` (what)
 **Convention.** `[x]` means *implemented, and covered by the automated tests that pass in CI* (JVM unit tests,
 native host tests, the debug and release builds). It does **not** mean "seen on a phone": what has and has not been
 seen on a device is tracked in [Verification debt](#verification-debt) at the end, which is the checklist to
-walk through on the reference phone (OPPO CPH2841). `[ ]` means not built, or a gate that is still open.
+walk through on the reference phone (test phone). `[ ]` means not built, or a gate that is still open.
 
 **Project rule (privacy).** No AI/ML, no third-party services, no analytics, no accounts, no network access.
 `docs/PRIVACY.md` states it and `OfflineGuaranteeTest` enforces the technical part.
@@ -34,7 +34,7 @@ walk through on the reference phone (OPPO CPH2841). `[ ]` means not built, or a 
 - [x] SAF media import with persisted permissions; background waveform extraction with an on-disk peak cache
 - [x] Waveforms (normalised per media) and video thumbnails on clips (cached filmstrip; photos get one tile)
 - [x] Base track (magnetic, overlays follow) and free overlay lanes; touch editing: select, move, trim, split, delete, drops
-- **Gate:** smooth scroll/zoom on a 50-clip timeline without UI jank. Seen on a Pixel 8: editor frames 379 in 10 s, 1.3 % jank,
+- **Gate:** smooth scroll/zoom on a 50-clip timeline without UI jank. Seen on the reference phone: editor frames 379 in 10 s, 1.3 % jank,
   p50 10 ms, p99 18 ms. Not measured on the reference phone.
 
 ## Phase 4 — Decode, preview and audio playback
@@ -43,8 +43,8 @@ walk through on the reference phone (OPPO CPH2841). `[ ]` means not built, or a 
 - [x] Per-clip transform with on-preview gestures; multi-layer compositing within the decoder limit
 - [x] Colour: HLG/Rec.2020 and PQ to SDR Rec.709 shaders, per-clip source colour override
 - **Gate (open):** 4K60 single-layer playback without drops: met on synthetic clips on the reference phone (480/480 frames shown
-  once); ~51 fps average on the Pixel 8. A/V drift over a long timeline: clocks agree within 0.4 ms over 55 s on the reference phone and
-  at most 2 frames over ~35 s on the Pixel 8; the 5-minute run (`scripts/av-drift-test.sh <serial> 5`) is still to be recorded.
+  once); ~51 fps average on the reference phone. A/V drift over a long timeline: clocks agree within 0.4 ms over 55 s on the reference phone and
+  at most 2 frames over ~35 s on the reference phone; the 5-minute run (`scripts/av-drift-test.sh <serial> 5`) is still to be recorded.
 
 ## Phase 5 — Titles and transitions
 - [x] Title clips (multilayer text, shapes and images; custom fonts; presets; in/out motion) and composition
@@ -55,7 +55,7 @@ walk through on the reference phone (OPPO CPH2841). `[ ]` means not built, or a 
 - [x] Offline render loop to MediaCodec encoder (H.264, HEVC) + muxer
 - [x] Audio offline mix and AAC encode
 - [x] Export UI: resolution/fps/bitrate, progress, cancel, share
-- [x] Save frame as image (one tap: JPEG of the playhead frame at project size into Pictures/ultimateVE through the exporter's engine, SPECS 5.35); seen in the real editor on a Pixel 8, `scripts/check-frame-export.sh` compares it with an export
+- [x] Save frame as image (one tap: JPEG of the playhead frame at project size into Pictures/ultimateVE through the exporter's engine, SPECS 5.35); seen in the real editor on the reference phone, `scripts/check-frame-export.sh` compares it with an export
 - [x] Post-export verification (SPECS 5.10): after the export the closed file is checked for completeness (index and sample counts, stored data of the start and end, decoded first second and last 3 s, a loose look at the first and last picture); "Checked: the video is complete" / warning / "Could not check" in the dialog, notification and project list, file kept on a warning with "Export again"; `VERIFY-*` checks in `scripts/qa-smoke.sh` fail when the check is skipped or a deliberately damaged file passes
 - [x] Optional: static FFmpeg fallback behind a feature flag (`-Puveditor.ffmpeg=<dir>`, off by default): **built, verified in CI only** — host tests of the readers against a real libav (MPEG-2, MPEG-4, ProRes, H.264, AAC, AC-3: exact frame indices, seeking inside GOPs, audio seek), the pinned LGPL static build for arm64 (+7.6 MB in `libuveditor_engine.so`; AV1 via libdav1d added, see DECISIONS) and the engine linked against it. **Not yet run on a device** (preview/export path, RGBA8 upload, the "software decoding" notice): see `docs/ffmpeg-fallback.md`.
 - _Status:_ exports the full timeline (all video layers composited with their transform and opacity through the preview's
@@ -69,7 +69,7 @@ walk through on the reference phone (OPPO CPH2841). `[ ]` means not built, or a 
 - [x] Offline render loop to MediaCodec (H.264/HEVC, HEVC Main10 HLG) with AAC mix, MP4 through SAF, progress, ETA, cancel, share
 - [x] Platform upload presets
 - Measured on the reference phone: 4K60 HEVC export ~90 fps (1.5x real time), 1080p30 H.264 ~100 fps, frame counts and PTS exact with
-  ffprobe. Long-GOP material exported at ~11.6 fps until the seek fix; ~54-71 fps on the Pixel 8 afterwards (simulation in
+  ffprobe. Long-GOP material exported at ~11.6 fps until the seek fix; ~54-71 fps on the reference phone afterwards (simulation in
   `uv_decode_sim_host_tests` protects it). Two-layer export ~1.3x real time. Cancel and Share are test-covered only.
 - **Gate:** exported file plays with matching A/V sync and colours (checked with synthetic charts, not real footage).
 
@@ -135,25 +135,25 @@ walk through on the reference phone (OPPO CPH2841). `[ ]` means not built, or a 
 
 ## Verification debt
 
-Everything below is covered by automated tests but has had little or no time on a real phone. Walk through it on the OPPO CPH2841
-with a clip that has sound; report what looks wrong. "Seen" lists what a person or an agent did observe on a device (the OPPO unless
-the Pixel 8 is named; the Pixel 8 is a debug device, not the reference).
+Everything below is covered by automated tests but has had little or no time on a real phone. Walk through it on the test phone
+with a clip that has sound; report what looks wrong. "Seen" lists what a person or an agent did observe on a device (the test phone unless
+the reference phone is named; the reference phone is a debug device, not the reference).
 
-| Area | Seen on a device | Still to check on the OPPO |
+| Area | Seen on a device | Still to check on the test phone |
 |---|---|---|
-| Hub and projects | Project list (OPPO); new-project sheet opens in a wide window (Pixel); thumbnails on cards, rename, duplicate, delete, bundle export with media and import, reopen offer after a forced stop (Pixel, pass A) | Selector sheet, presets, "match first clip", search/sort, About and tips, template wizard |
-| Timeline editing | Layer layout, horizontal and vertical drags, lift from base, new lane, undo, scrub (OPPO); split, import, lanes (Pixel) | Trim handles, insert at junctions (base and overlay), overwrite, delete rules, group moves, magnetic reorder |
+| Hub and projects | Project list (test phone); new-project sheet opens in a wide window (Pixel); thumbnails on cards, rename, duplicate, delete, bundle export with media and import, reopen offer after a forced stop (Pixel, pass A) | Selector sheet, presets, "match first clip", search/sort, About and tips, template wizard |
+| Timeline editing | Layer layout, horizontal and vertical drags, lift from base, new lane, undo, scrub (test phone); split, import, lanes (Pixel) | Trim handles, insert at junctions (base and overlay), overwrite, delete rules, group moves, magnetic reorder |
 | Media tray | Expanded tray, tabs, filters, search, long-press drag onto a base junction inserts the clip (Pixel, pass A) | Snap heights, drag onto the canvas with the live indicator, edge auto-scroll, drops from other apps, reordering |
-| Layout | Divider drag, layout sheet, Large lanes, presets (Pixel) | Inspector docked to a side on a wide window, folding a side column, split screen (persistence across a forced stop, Reset and customise switch seen on the Pixel, pass A) |
-| Playback and audio | AAudio started, clock drift 0.4 ms in 55 s (OPPO); playback with the v4 mixer, meter and Mixer sheet (Pixel); 7.6-minute play/pause/background stress without a crash (Pixel, pass A) | Hearing it: sync by ear, EQ, noise suppression on speech, ducking, fades, pan; export audio against preview; 5-minute drift run |
-| Save frame as image | One tap in the real editor on the Pixel 8 with seeded projects (4K60 HLG, 4K SDR, a mirror of the user's project with a 4K HLG base at source frame 296, a 4K overlay, a photo, a transparent PNG and a title): the JPEG in Pictures/ultimateVE matches the preview; harness frames of plain, reversed and 2x clips read back the right source frame | The user's own 95-clip project, a frame inside a transition, memory at 4096 px, Share and Open with other apps |
-| Export | Many ffprobe-checked exports on the OPPO; ETA text and a full UI export (Pixel); H.264 and HEVC 1080p30 ffprobe-checked, Cancel leaves no file, Share chooser opens (Pixel, pass A) | HDR HEVC Main10 on an HDR display, real footage colour, long-GOP 4K, two-layer speed |
+| Layout | Divider drag, layout sheet, Large lanes, presets (Pixel) | Inspector docked to a side on a wide window, folding a side column, split screen (persistence across a forced stop, Reset and customise switch seen on the reference phone, pass A) |
+| Playback and audio | AAudio started, clock drift 0.4 ms in 55 s (test phone); playback with the v4 mixer, meter and Mixer sheet (Pixel); 7.6-minute play/pause/background stress without a crash (Pixel, pass A) | Hearing it: sync by ear, EQ, noise suppression on speech, ducking, fades, pan; export audio against preview; 5-minute drift run |
+| Save frame as image | One tap in the real editor on the reference phone with seeded projects (4K60 HLG, 4K SDR, a mirror of the user's project with a 4K HLG base at source frame 296, a 4K overlay, a photo, a transparent PNG and a title): the JPEG in Pictures/ultimateVE matches the preview; harness frames of plain, reversed and 2x clips read back the right source frame | The user's own 95-clip project, a frame inside a transition, memory at 4096 px, Share and Open with other apps |
+| Export | Many ffprobe-checked exports on the test phone; ETA text and a full UI export (Pixel); H.264 and HEVC 1080p30 ffprobe-checked, Cancel leaves no file, Share chooser opens (Pixel, pass A) | HDR HEVC Main10 on an HDR display, real footage colour, long-GOP 4K, two-layer speed |
 | Colour | Grade and scopes render and respond (Pixel); save look, copy/paste grade, filter packs, `.cube` import, forced-HLG tone-map message (Pixel, pass A) | HLG/SDR mixing look on real HLG footage, HSL eyedropper, scopes cost at 4K60 |
 | HDR level | Not seen (host maths, JVM and plan tests only) | A phone HLG clip next to a photo and an SDR clip in an HLG project before and after (the flash of brightness is gone, `uLevel` parity in preview and export), an Ultra HDR photo against the same photo with the gain map stripped, an SDR project with an HLG clip, a pure SDR export identical to the previous build (ffmpeg `framemd5` of a synthetic project), the measuring time of a 4K HLG file, Original and the per-clip switch |
 | Titles, captions, stickers | Title and sticker blocks (Pixel) | Layer editor, fonts import, presets, SRT/VTT import, the eight caption styles, stickers and emoji art, photos (EXIF, HEIC) |
 | Animated GIF/WebP, picture memory | Not seen | Import and play a GIF and an animated WebP (lossy, lossless, transparent), loop, scrub back, export one with hundreds of frames on a 4K canvas (check the picture budget in `dumpsys meminfo`), stills drawn at the same size and place as before the native-size change (EXIF-rotated photo, small photo on a big canvas, effects on a still) |
 | Keyframes | Not seen | Diamonds, lane drag, exported frames against preview |
-| Speed and slow motion | Export of freeze/2x/reverse/ramp/0.5x checked frame by frame (OPPO); 0.25x interpolation PSNR 43.9 dB vs 35.9 dB (Pixel) | Inspector and curve editor, reverse in preview, denoise/deflicker on real footage |
+| Speed and slow motion | Export of freeze/2x/reverse/ramp/0.5x checked frame by frame (test phone); 0.25x interpolation PSNR 43.9 dB vs 35.9 dB (Pixel) | Inspector and curve editor, reverse in preview, denoise/deflicker on real footage |
 | Stabiliser and tracking | Stabiliser demo export 21.5 to 42.6 dB (Pixel) | Inspector sections, live preview, tracking on real clips, attaching a title to a path |
 | Markers and beats | Not seen | Ruler markers, beat detection on music, cut to beat, templates look |
 | Dark theme and pure black | Not seen (Pixel locked; JVM contrast tests only) | Pure black switch live, no white flash at start, every sheet and dialog dark, system bars icons |

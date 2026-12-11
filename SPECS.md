@@ -572,7 +572,7 @@ Per-clip source colour: each video clip may override how its source is read (`Au
   Edits to a copied sample (nothing else is touched): (1) the first picture of each copied run, a CRA, becomes a BLA_N_LP (NAL type in the
   header byte, `no_output_of_prior_pics_flag` cleared), (2) Dolby Vision RPU NAL units (type 62) are removed, (3) VPS/SPS/PPS are put in
   front of the first picture of every run and of every encoded key frame ("hybrid" layout: two `hvc1` sample entries, one for the encoder's
-  stream and one per distinct source configuration, and the sets also in-band; measured on the Pixel 8 decoder: either alone breaks playback).
+  stream and one per distinct source configuration, and the sets also in-band; measured on the reference phone decoder: either alone breaks playback).
   Audio is mixed and encoded as before. The file is written by our own MP4 writer (moov at the end like AMediaMuxer's, `co64`, `ctts` with an
   edit list for the reorder delay, `colr`, track matrix) because AMediaMuxer cannot write several sample entries. After writing, the sink
   checks the frame count, the moov position and a CRC of every 150th sample read back; any failure (or anything unexpected while copying)
@@ -1283,7 +1283,7 @@ with a `tracks` array and `attributes.appVersion` is a standalone `.lfarchive`. 
   `ZipReader` (own reader over `RandomAccess`: end record, zip64 record and locator, central directory, stored and deflated entries,
   sizes from the directory so data descriptors work; in the app `ProjectTransferIO.openSeekable` gives positional reads on the picked
   document's own descriptor via `FileInputStream(fd).channel`). Re-opening `/proc/self/fd/N` by path (what `java.util.zip.ZipFile` does)
-  fails with EACCES on a Downloads file served through FUSE (seen on a Pixel 8), so nothing is ever re-opened by path. A source that
+  fails with EACCES on a Downloads file served through FUSE (seen on the reference phone), so nothing is ever re-opened by path. A source that
   cannot seek falls back to the stream reader. A multi-gigabyte package is never loaded in memory and only the wanted
   entries are copied, 1 MB at a time, with `ImportProgress` and a cancel check between steps. Entry names are matched to clips by file
   name (last path part, ignoring case); the file name is the leaf of `attributes.originalFilename`, or `attributes.title` when that
@@ -1327,7 +1327,7 @@ with a `tracks` array and `attributes.appVersion` is a standalone `.lfarchive`. 
 | Footage by file name | Both packages: every used name is a zip entry (60 of 61 by `originalFilename`, 61 with the `title` fallback) | Verified |
 | `audioVolume` 0 = silent | 20 overlay clips with 0 whose sound was removed | Verified for 0; the dB scale of other values is inferred (linear gain) |
 | `videoAlpha`, `audioPan` | Default values only in the samples | Inferred (0 to 1 and -1 to 1) |
-| Rotation (`videoRotation`, radians, and `videoOrientation`) | A clip whose file has a 180 degree rotation tag (ffprobe) has videoRotation = pi; portrait clips carry +90/-90. Importing pi as a 180 degree turn showed the picture upside down on a Pixel 8, because the decoder already applies the tag | LumaFusion stores the file orientation here: never imported (a turn added in LumaFusion is lost; a caution line says so) |
+| Rotation (`videoRotation`, radians, and `videoOrientation`) | A clip whose file has a 180 degree rotation tag (ffprobe) has videoRotation = pi; portrait clips carry +90/-90. Importing pi as a 180 degree turn showed the picture upside down on the reference phone, because the decoder already applies the tag | LumaFusion stores the file orientation here: never imported (a turn added in LumaFusion is lost; a caution line says so) |
 | Scale relative to the fitted frame; x position = value x canvas width / 2 | Split-screen layouts (0.472, +-0.52 and +-0.55): only half-canvas units keep the 4K clips inside the 3840 canvas; values of 0 for y | Inferred. Left/right sign and the y direction are not verified, so a clip with a vertical offset is reported and keeps its default pose |
 | Title layer rectangle (origin top left, y down, in `frameSize` pixels), point size as a fraction of the frame height, `alignment` 1 = centre | Lower thirds sit at y 1600 to 2040 of 2160 and are centred; 178.125 pt on 2160 | Inferred |
 | Reversed, speed, transitions, markers, keyframes, effects values, ducking | Present in neither sample (no values to compare) | Reported, never guessed |
@@ -2414,7 +2414,7 @@ CI job uploads the artifacts.
 
 ### 9.11 Cross-cutting requirements for every package
 
-- Device verification list in the PR body (what was seen on the OPPO CPH2841, what was not).
+- Device verification list in the PR body (what was seen on the test phone, what was not).
 - Performance budget: no new per-frame allocations on hot paths; state that changes per playhead tick stays
   out of the big editor state; measure with the existing frame-time logs when touching render or timeline.
 - Memory: new caches are bounded and registered with the existing budget logic.
@@ -2773,7 +2773,7 @@ strictness; see DECISIONS.md, "Privacy").
 - *Export table:* an entry is `frame | (mixPermille << 44)`; plain frames keep the old encoding.
 - *Speed curve editor:* `SpeedCurveModel` (pure) and `SpeedCurveEditor` (Compose): integer-frame points, drag, add, remove,
   smooth or hold per point, presets.
-- *Measured on a Pixel 8* (`scripts/check-slowmo-export.sh`, `check-repair-export.sh`; 60 fps synthetic texture scrolling
+- *Measured on the reference phone* (`scripts/check-slowmo-export.sh`, `check-repair-export.sh`; 60 fps synthetic texture scrolling
   diagonally, 0.25x, ground truth rendered at 240 fps): frame repetition PSNR 35.9 dB, SSIM 0.982, judder 1.71; interpolation
   PSNR 43.9 dB, SSIM 0.991, judder 0.13; export 1.55 s against 1.76 s for 60 frames at 720p. Noisy clip with +-6 % flicker: PSNR
   to the clean clip 24.8 dB (luma) without repair and 29.7 dB with it; frame-to-frame mean-luma step 28.0 down to 9.2 (clean

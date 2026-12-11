@@ -18,7 +18,7 @@ Shaders are GLSL ES 3.20 strings in `render/shaders.h`, each mirrored by a CPU r
 
 ## What measured numbers say
 
-From the preview-performance work on the reference device (OPPO CPH2841, Snapdragon 8 Elite class): the render thread spends
+From the preview-performance work on the reference device (test phone, Snapdragon 8 Elite class): the render thread spends
 about **0.2 ms on the blit, 0.15 ms drawing and 0.5 ms on swap per frame** at 4K60, against a 16.6 ms budget. Dropped frames were
 a cache-policy problem (fixed in PR #6), not a GLES-overhead problem. CPU cost of the renderer is therefore ~5% of a frame
 budget; there is little left to win by lowering driver overhead, which is Vulkan's main advantage.

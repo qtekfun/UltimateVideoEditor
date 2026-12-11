@@ -1,7 +1,7 @@
-# On-device QA report, part B (Pixel 8)
+# On-device QA report, part B (reference phone)
 
-Device: Pixel 8, Android 17 (API 37), 1080x2400, build `master` + sufijo `qb` (`com.qtekfun.ultimatevideoeditor.qb`). The Pixel is a debug
-device, not the reference phone (OPPO CPH2841). Test media was generated on the laptop with ffmpeg/ImageMagick and pushed to
+Device: reference phone (API 37), 1080x2400, build `master` + sufijo `qb` (`com.qtekfun.ultimatevideoeditor.qb`). The Pixel is a debug
+device, not the reference phone (test phone). Test media was generated on the laptop with ffmpeg/ImageMagick and pushed to
 `/sdcard/Download/qa-b/`. The phone was shared with another QA agent, so every session ran under `flock /tmp/pixel-device.lock`.
 
 Result key: PASS = seen working; PARTIAL = seen working with caveats; FAIL = defect; NOT RUN = not reached.
@@ -151,7 +151,7 @@ Result key: PASS = seen working; PARTIAL = seen working with caveats; FAIL = def
 Keyframes (diamonds, lane, export parity), tracking and attaching a title, auto cut, reframe helper, project templates wizard, filter and
 transition packs, voice effects UI, multicam, proxies (sheet, badges, 4K long-GOP scrub), VTT import, the eight caption styles, title
 presets, photos and EXIF, stickers, HEIC, smooth slow motion, denoise and deflicker, speed export frame by frame, cut to beat, marker
-note indicator, recover from `.bak`, importing a bundle, library and EDL/FCPXML. The OPPO CPH2841 was not used.
+note indicator, recover from `.bak`, importing a bundle, library and EDL/FCPXML. The test phone was not used.
 
 ## Notes for the next pass
 

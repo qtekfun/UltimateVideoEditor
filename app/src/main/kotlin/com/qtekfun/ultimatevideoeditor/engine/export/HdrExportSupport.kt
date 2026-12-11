@@ -35,7 +35,7 @@ class MediaCodecHdrExportSupport : HdrExportSupport {
             setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_HLG)
             setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_LIMITED)
             // The exporter always sets these two (encode/export_engine.cpp setVideoFormat). Leaving them out is not neutral: the
-            // Pixel 8's c2.exynos.hevc.encoder rejects a format without a key-frame interval with an empty IllegalArgumentException
+            // reference phone's c2.exynos.hevc.encoder rejects a format without a key-frame interval with an empty IllegalArgumentException
             // at every size, which made this probe say "no HDR" on a device that encodes 4K60 HLG.
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
             setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR)
@@ -53,7 +53,7 @@ class MediaCodecHdrExportSupport : HdrExportSupport {
     }
 
     /**
-     * The capability list is not enough: the Huawei MatePad's hisi HEVC encoder lists Main10 but its `configureCodec`
+     * The capability list is not enough: the tablet's hisi HEVC encoder lists Main10 but its `configureCodec`
      * fails (-38) at any size, which used to leave an HDR option that could only end in "the encoder rejected the settings".
      * Configuring the encoder once, without starting it, tells the truth.
      */

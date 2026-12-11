@@ -21,7 +21,7 @@ how to add a feature safely) before writing code. Privacy is a hard rule: no AI,
   - `scripts/run-native-tests.sh` (host-built C++ tests for cache/time/colour math, needs only g++)
   - `scripts/qa-smoke.sh <serial> [--quick]` (device regression runner on synthetic media, suffixed `qa` build: `docs/QA.md`)
 - Reference device is physical over wireless adb. Several adb transports can appear for the same
-  device, so always pass `adb -s <serial>`; for Gradle use `ANDROID_SERIAL=<serial> ./gradlew :app:connectedDebugAndroidTest` (otherwise the install fails). The screen must be unlocked to view the UI. Parallel agents share the same phone: build with `-Puveditor.appIdSuffix=<name>` to install next to the others (separate data), and run device sessions under `flock /tmp/pixel-device.lock`; installs of the same package overwrite each other; check `dumpsys window | grep mCurrentFocus` before any `input tap`. Device: OPPO CPH2841, SM8850, Android 16, 11 GB RAM.
+  device, so always pass `adb -s <serial>`; for Gradle use `ANDROID_SERIAL=<serial> ./gradlew :app:connectedDebugAndroidTest` (otherwise the install fails). The screen must be unlocked to view the UI. Parallel agents share the same phone: build with `-Puveditor.appIdSuffix=<name>` to install next to the others (separate data), and run device sessions under `flock /tmp/pixel-device.lock`; installs of the same package overwrite each other; check `dumpsys window | grep mCurrentFocus` before any `input tap`. Device: test phone, flagship SoC, Android 16, 11 GB RAM.
 
 ## Engineering principles
 1. **UI/engine isolation.** Compose never draws timeline clips and never touches decode. Only
@@ -124,7 +124,7 @@ builds. It also checks a plain 1x clip frame for frame (`plain_*` outputs) and p
   Shared phone rules: suffixed build only (`-Puveditor.appIdSuffix=qa`), `flock /tmp/pixel-device.lock`, never the unsuffixed app.
 
 ## Huawei tablet installs
-`scripts/huawei-install.sh <apk> [serial]` installs on the MatePad and presses EMUI's install confirmations (clickable
+`scripts/huawei-install.sh <apk> [serial]` installs on the tablet and presses EMUI's install confirmations (clickable
 installer buttons only; it never bypasses security or a secure lock, exit 4 when locked). See docs/HUAWEI_TABLET.md.
 
 ## Conventions

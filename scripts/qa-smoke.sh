@@ -66,9 +66,15 @@ if [ "$(adb_ get-state 2>/dev/null)" != "device" ]; then
 fi
 model="$(adb_ shell getprop ro.product.model | tr -d '\r')"
 maker="$(adb_ shell getprop ro.product.manufacturer | tr -d '\r')"
-case "$model $maker $serial" in
-    *CPH2841*|*PGEM10*|*OPPO*|*oppo*|*Oppo*) echo "refusing: $model ($maker) is not a test device for this runner" >&2; exit 2 ;;
-esac
+# Phones this runner must never touch (a personal phone): shell glob patterns, one per line, matched against "model maker serial".
+# The list lives outside the repository so it names no device; without it the runner refuses to start.
+protected="${QA_PROTECTED_DEVICES:-$HOME/.config/ultimateve/protected-devices}"
+[ -r "$protected" ] || { echo "no protected-device list at $protected (one glob per line; see docs/QA.md)" >&2; exit 2; }
+while IFS= read -r pattern; do
+    case "$pattern" in ''|'#'*) continue ;; esac
+    # shellcheck disable=SC2254 # the line is a glob on purpose
+    case "$model $maker $serial" in $pattern) echo "refusing: $model ($maker) is on the protected-device list" >&2; exit 2 ;; esac
+done < "$protected"
 lock="${QA_LOCK:-/tmp/pixel-device.lock}"
 case "$maker" in HUAWEI|Huawei|huawei) lock="${QA_LOCK:-/tmp/tablet-device.lock}" ;; esac
 exec 9> "$lock"
@@ -157,7 +163,7 @@ need_files() {
             || adb_ shell "cat $dev/$id.json | run-as $pkg sh -c 'mkdir -p files/projects/$id && cat > files/projects/$id/project.json'"
     done
     # A fresh QA install shows the first-run tips over the Projects screen, which hid the overflow menu and the project list from
-    # every UI check (Pixel 8, 1.8.6). Mark them seen, as tapping Skip does; the app reads it at start.
+    # every UI check (reference phone, 1.8.6). Mark them seen, as tapping Skip does; the app reads it at start.
     if ! adb_ shell "run-as $pkg cat shared_prefs/onboarding.xml" 2>/dev/null | grep -q 'name="tipsSeen" value="true"'; then
         adb_ shell am force-stop "$pkg"
         adb_ shell "run-as $pkg sh -c 'mkdir -p shared_prefs && echo \"<?xml version=\\\"1.0\\\" encoding=\\\"utf-8\\\" standalone=\\\"yes\\\" ?><map><boolean name=\\\"tipsSeen\\\" value=\\\"true\\\" /></map>\" > shared_prefs/onboarding.xml'"
@@ -605,11 +611,11 @@ p = json.load(sys.stdin)
 print(" ".join("%s:%d" % (c["id"], c["timelineStartFrame"]) for t in p["tracks"] for c in t["clips"]))'
 }
 # Lane centres above the bottom of the timeline canvas, in dp: the lanes sit on the bottom (an empty audio lane, the base, the
-# overlay). Measured on a Pixel 8 with 1.8.6 (canvas [0,1181][1080,2211] at 420 dpi: overlay centre 1675, base 1855); the empty
+# overlay). Measured on the reference phone with 1.8.6 (canvas [0,1181][1080,2211] at 420 dpi: overlay centre 1675, base 1855); the empty
 # audio lane grew taller since the first values (104 and 170 dp), so every drag landed below its clip.
 OVERLAY_LANE_DP=204
 # During a drag from the tray (tray at half height) a "new lane" row is added on top for the whole drag and pushes every lane
-# down by one; the lowest lanes are then partly below the canvas. Measured on the same Pixel 8 mid-drag: base centre 30 dp and
+# down by one; the lowest lanes are then partly below the canvas. Measured on the same reference phone mid-drag: base centre 30 dp and
 # overlay centre 96 dp above the canvas bottom (the earlier values put the drop in the new-lane row: a new track, not an insert).
 TRAY_BASE_LANE_DP=30
 TRAY_OVERLAY_LANE_DP=96

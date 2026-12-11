@@ -295,11 +295,11 @@ Spanish "analizar" as "realizar" and "brillante" as "guiante"; small made the fe
 than this laptop's 4-thread run (higher memory latency, throttling; ARM NEON dotprod/i8mm helps quantised matmuls). Published phone
 numbers I found are thin: a third-party write-up (MVP Factory, **[unverified, secondary source]**) reports whisper-tiny q8_0 about 118 ms
 and base q8_0 about 275 ms per 1-second chunk on a modern Android phone (RTF 0.12 and 0.28); a whisper.cpp issue discussion for a Pixel
-6a reports RTF about 0.6 CPU-only. I found **no authoritative published Pixel 8 (Tensor G3) or Snapdragon 8 Elite numbers** for
+6a reports RTF about 0.6 CPU-only. I found **no authoritative published reference phone (Tensor G3) or Snapdragon 8 Elite numbers** for
 whisper.cpp; the whisper.cpp benchmark thread I fetched (issue #89) contains only desktop, Raspberry Pi 4 and iPhone 13 mini figures.
 So for a 12-minute video (720 s):
 
-| Model | Laptop, measured/scaled | Pixel 8 / SD 8 Elite class [estimate] | MatePad (older Kirin) [estimate] |
+| Model | Laptop, measured/scaled | reference phone / SD 8 Elite class [estimate] | tablet (older Kirin) [estimate] |
 |---|---|---|---|
 | tiny q5_1 | ~35 s | 1-2 min | 2-4 min |
 | base q5_1 | ~65 s | **2-4 min** | 4-8 min |
@@ -329,7 +329,7 @@ recognizer does not support this feature, it opens the mic": support is up to th
 **RECORD_AUDIO permission**, contradicting the "no microphone permission" promise and the permission allow-list; (2) the model and
 service belong to a third party (Google app; language packs are downloaded by it, using the network, outside our control), which is a
 "third-party service" in the owner's terms; (3) availability varies by OEM and is absent on Huawei devices without Google services
-(the MatePad); (4) behaviour of file input, accuracy and long-file limits are not specified or testable by us. **Verdict: no.**
+(the tablet); (4) behaviour of file input, accuracy and long-file limits are not specified or testable by us. **Verdict: no.**
 
 **Delivery of the model without the app using the network**
 
@@ -343,7 +343,7 @@ service belong to a third party (Google app; language packs are downloaded by it
 **Technical build notes**: NDK r28+ aligns native libraries for **16 KB pages** by default (Google Play requires 16 KB support for
 apps targeting Android 15+ from 2025-11-01; verified in the Android Developers blog and secondary sources); whisper.cpp builds with
 that. ggml's ARM path wants `dotprod`/`fp16` (the old build used `armv8.2-a+dotprod+fp16`); `i8mm` helps on newer cores but is not
-available on all (Kirin on the MatePad: **[unverified]**), so it needs a runtime check or a second variant. Contributors need the
+available on all (Kirin on the tablet: **[unverified]**), so it needs a runtime check or a second variant. Contributors need the
 submodule or FetchContent. Build time was about +2 min before. Long file: whisper processes in 30 s windows; a 12-min file is fine in
 chunks; memory stays under 0.5 GB for small. Spanish quality is the real constraint: **tiny is unusable for Spanish (26 % WER on clean
 synthetic speech), base is borderline (11 %), small is the minimum for good Spanish** (5.7 %), and it costs 181 MB and about 0.3 RTF.
@@ -471,7 +471,7 @@ safety form (declare "data shared: audio").
 `OfflineGuaranteeTest` document today (nothing to relax), it contains the "AI" risk in a package that can be absent, and it also
 solves the APK-size problem for the offline model. A is the weakest on the owner's own priority. B is a sound fallback if the
 add-on proves too awkward (for example if Android's binding rules or Huawei's EMUI restrict cross-app binding **[unverified on the
-MatePad]**), but doubles the release work and splits users. Exact rule changes: A: PRIVACY.md network section, test allow-list and the
+tablet]**), but doubles the release work and splits users. Exact rule changes: A: PRIVACY.md network section, test allow-list and the
 two scans; B: both, but only for the `online` flavour; C: none for the main app, but a new DECISIONS entry that the main project may
 **talk to** an add-on through an explicit-component interface, and a new `docs/PRIVACY_ADDON.md` plus the add-on's own tests (its
 manifest must allow-list its own permissions: the offline add-on none, the online add-on exactly INTERNET).
@@ -516,7 +516,7 @@ manifest must allow-list its own permissions: the offline add-on none, the onlin
 - **Possible offline? Yes.** Engine: **whisper.cpp (MIT) with Whisper small q5_1 (181 MB) for Spanish and English**, base q5_1
   (57 MB) as a faster/lower-quality choice; tiny is not acceptable for Spanish.
 - **Cost**: APK size 0 in the main app if it lives in the add-on (add-on APK roughly 3-5 MB engine **[estimate]** plus the model);
-  time for a 12-minute video about 3.6 min on my laptop for small, 6-14 min on a flagship phone, 15-30 min on the MatePad
+  time for a 12-minute video about 3.6 min on my laptop for small, 6-14 min on a flagship phone, 15-30 min on the tablet
   **[estimate]**; RAM about 0.5 GB; battery: noticeable (CPU flat out), a one-off per video.
 - **Quality expectation**: clean voice at normal speed: about 5-10 % word error rate with small (measured on synthetic speech, so
   optimistic; real phone-review audio with wind and music will be worse, perhaps 10-15 %); always needs a proof-read; word timing
@@ -543,7 +543,7 @@ default add-on offline.
 4. Should speech recognition have **word-level** timing (needed for karaoke/word-pop) or is phrase-level enough?
 5. Distribution of the add-on: same Play listing family, GitHub only, or F-Droid? (Affects signing and testing.)
 6. Do you want the owner-facing priority to be text effects first (rank 1) and the speech work later?
-7. Which phones must the speech add-on work on: the OPPO/Pixel class only, or also the Huawei MatePad (slower; Google services absent)?
+7. Which phones must the speech add-on work on: the test phone/Pixel class only, or also the tablet (slower; Google services absent)?
 8. Will you accept the cost of two repos/artifacts (architecture C), or would you rather take flavours (B)?
 9. Original text-effect presets: any style preferences or channel branding to match?
 

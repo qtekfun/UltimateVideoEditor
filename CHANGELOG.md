@@ -3,6 +3,25 @@
 Format: newest first. `1.0.x` releases only fix bugs; `1.x.0` releases add features and never break saved projects (older files load,
 and fields added later are optional in the project JSON). The detail behind each decision is in `DECISIONS.md`.
 
+## 1.8.8
+
+- **Pick and move a picture on the preview.** Tap a photo, screenshot, sticker or the video of a lane above on the preview:
+  it is selected and marked with its outline, and dragging moves it (pinch scales it, twist turns it). A tap where nothing is
+  drawn lets go of it.
+- **The Appearance panel shows its clip.** Opening a clip's appearance panel, or choosing another clip with it open, moves the
+  playhead onto that clip when the preview was not showing it, so changes to its position or size are seen as they are made.
+- **Longer animated titles stay on screen.** Lengthening a title with an in or out animation (or a photo or sticker with one)
+  kept the out animation at the old end, so the title vanished early and the added time showed nothing. The animation now
+  moves with the edge you drag, at either end, and shortening keeps it whole.
+- **One place for titles.** "Add a title" and "Titles and text templates" are one **Titles** button, which opens the Titles tab:
+  a plain title first, then the animated templates and your presets. A customised toolbar keeps a visible Titles button if it
+  showed either of the old ones.
+- **An export left in the background no longer freezes.** When the system took the video encoder back for another app while
+  ultimateVE was in the background, the export stopped at its last percentage for good and only forcing the app to stop ended
+  it. It now ends with an error that says so, and you can export again.
+- **Pictures are no longer reported missing by mistake.** A picture opened through a path, or from an app that does not say
+  what kind of file it shares, was read as a video, failed and was shown as a missing file. The file name now decides.
+
 ## 1.8.7
 
 - **No more black or frozen preview with phone video.** Videos recorded at a variable frame rate have frames missing from the
@@ -10,8 +29,8 @@ and fields added later are optional in the project JSON). The detail behind each
   black. Now a missing or late frame shows the nearest picture already decoded, and the exact one replaces it when it arrives. A
   decoder that stops delivering is restarted after a second. A clip whose file failed to open is tried again instead of staying
   hidden until the editor is reopened.
-- **Thumbnails of HEVC clips on Pixel phones.** The timeline filmstrip of some HEVC videos stayed empty with a "No filmstrip"
-  message on a Pixel 8. It shows now.
+- **Thumbnails of HEVC clips on some phones.** The timeline filmstrip of some HEVC videos stayed empty with a "No filmstrip"
+  message on the reference phone. It shows now.
 
 ## 1.8.6
 

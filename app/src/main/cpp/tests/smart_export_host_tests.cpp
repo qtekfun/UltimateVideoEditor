@@ -49,7 +49,7 @@ std::vector<uint8_t> hex(const char* s) {
     return out;
 }
 
-// Real parameter sets: an iPhone 4K60 HLG clip (High tier, level 5.1, two sub-layers) and the Pixel 8 HEVC encoder's output.
+// Real parameter sets: an iPhone 4K60 HLG clip (High tier, level 5.1, two sub-layers) and the reference phone HEVC encoder's output.
 const char* kIphoneSps = "420102222000000300b000000300000300990000a001e020021c4d8815e49165535091209008";
 const char* kPixelSps = "42010102200000030000030000030000030099a001e020021c4da2d2bb04bb9a848904815c50a4";
 
