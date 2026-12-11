@@ -44,7 +44,6 @@ internal fun ToolbarItem.icon(): ImageVector = when (this) {
     ToolbarItem.TITLE -> EditorIcons.Title
     ToolbarItem.CAPTIONS -> EditorIcons.Captions
     ToolbarItem.STICKERS -> EditorIcons.Sticker
-    ToolbarItem.TEMPLATES -> EditorIcons.TextTemplate
     ToolbarItem.QUICK_EDITS -> EditorIcons.Silence
     ToolbarItem.LIBRARY -> EditorIcons.Library
     ToolbarItem.PROXY -> EditorIcons.Proxy

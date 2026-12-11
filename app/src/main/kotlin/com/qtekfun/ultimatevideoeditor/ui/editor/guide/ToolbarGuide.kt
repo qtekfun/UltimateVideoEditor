@@ -85,7 +85,6 @@ internal object ToolbarGuide {
         GuideEntry("title", GuideSection.ADD, EditorIcons.Title, R.string.g_title_name, R.string.g_title_help, 0),
         GuideEntry("captions", GuideSection.ADD, EditorIcons.Captions, R.string.g_captions_name, R.string.g_captions_help, 0),
         GuideEntry("stickers", GuideSection.ADD, EditorIcons.Sticker, R.string.g_stickers_name, R.string.g_stickers_help, 0),
-        GuideEntry("templates", GuideSection.ADD, EditorIcons.TextTemplate, R.string.g_templates_name, R.string.g_templates_help, 0),
         GuideEntry("flag-list", GuideSection.ADD, EditorIcons.FlagList, R.string.g_flag_list_name, R.string.g_flag_list_help, 0),
         GuideEntry("drop-mode-button", GuideSection.EDIT, EditorIcons.DropMode, R.string.g_drop_mode_button_name, R.string.g_drop_mode_button_help, 0),
         GuideEntry("marker", GuideSection.ADD, EditorIcons.Flag, R.string.g_marker_name, R.string.g_marker_help, 0),

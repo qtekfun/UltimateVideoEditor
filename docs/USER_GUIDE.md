@@ -203,10 +203,9 @@ Every icon also has a text description: long press it to see its name, or use a 
 | 🔊 | Clip volume | Opens a small slider for the volume of the **selected clips only** (not the whole track: the mixer does that), with **Mute** and **Reset to 0 dB**. The value is set when you lift your finger, as one undo step. It works on audio clips and on video clips that still carry their own sound; select several to set them all at once. The same volume is in the clip panel (**Adjust clip**). |
 | 🗑 | Delete | Deletes the selected clip. On the base track the gap closes and overlays over the removed part are trimmed or removed; on other tracks a gap is left. The playhead then goes to where the deleted clip started, so after cutting and deleting the left part it sits on the join. |
 | →← | Close gap before clip | Slides an overlay or audio clip back to the end of the previous one. Disabled on the base track, which does it automatically. |
-| T | Add a title | Adds a text title at the playhead. |
+| T | Titles | Opens the Titles tab of the media tray: a plain title or an animated text template at the playhead. |
 | CC | Captions | Opens the captions sheet: type captions, import a `.srt` / `.vtt` file, choose a style and restyle all captions. |
 | ☺ | Stickers | Opens the media tray on the **Stickers** tab (built-in shapes and emoji). |
-| Tt | Titles and templates | Opens the media tray on the **Titles** tab (lower third, pop title, slide-in headline, subtitle bar). |
 | ⇄ | Transition | Adds a transition (a crossfade to start with) between the selected clip and the next one; choose its look in Adjust clip. |
 | ≡ (sliders) | Adjust clip | Opens the inspector for the selected clip. |
 | ▭ (canvas) | Canvas format | Changes aspect ratio and resolution of the project. |
@@ -230,7 +229,7 @@ The tray keeps everything you can add in one place. On a phone it sits under the
 up or down, or use the arrow button, to switch between collapsed, half and full height. On a tablet it is a
 panel on the left.
 
-- **Tabs**: **Media** (videos and photos of the project), **Stickers**, **Titles** (text templates),
+- **Tabs**: **Media** (videos and photos of the project), **Stickers**, **Titles** (a plain title, the animated text templates and your presets),
   **Audio** (audio files of the project) and **Folders** (see below).
 - **Media and Audio tabs**: one row of controls at the top: **+** (Import: adds files to the tray without putting them on the
   timeline), a search box, and on the Media tab **Filter** (All, Video, Photos, Unused; the icon is coloured while a filter hides files)

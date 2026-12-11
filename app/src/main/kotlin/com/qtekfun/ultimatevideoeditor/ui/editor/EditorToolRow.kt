@@ -99,10 +99,9 @@ internal fun EditorToolRow(
             ToolbarItem.CLOSE_GAP -> ToolButton(EditorIcons.CloseGap, stringResource(R.string.ed_2a_close_gap_before_clip_the), enabled = hasSelection && !state.selectedClipOnBase) {
                 onIntent(EditorIntent.RippleAppendSelected); after()
             }
-            ToolbarItem.TITLE -> ToolButton(EditorIcons.Title, stringResource(R.string.ed_2a_add_a_title_at_the)) { onIntent(EditorIntent.AddTitle); after() }
+            ToolbarItem.TITLE -> ToolButton(EditorIcons.Title, stringResource(R.string.ed_2a_titles_and_text_templates_open)) { onOpenTray(TrayTab.TEMPLATES); after() }
             ToolbarItem.CAPTIONS -> ToolButton(EditorIcons.Captions, stringResource(R.string.ed_2a_captions_type_them_or_import)) { onCaptions(); after() }
             ToolbarItem.STICKERS -> ToolButton(EditorIcons.Sticker, stringResource(R.string.ed_2a_stickers_open_the_media_tray)) { onOpenTray(TrayTab.STICKERS); after() }
-            ToolbarItem.TEMPLATES -> ToolButton(EditorIcons.TextTemplate, stringResource(R.string.ed_2a_titles_and_text_templates_open)) { onOpenTray(TrayTab.TEMPLATES); after() }
             ToolbarItem.QUICK_EDITS -> QuickEditMenu(state, onIntent)
             ToolbarItem.LIBRARY -> LibraryButton(onIntent)
             ToolbarItem.PROXY -> ToolButton(EditorIcons.Proxy, stringResource(R.string.ed_2a_proxy_media_small_copies_for)) {

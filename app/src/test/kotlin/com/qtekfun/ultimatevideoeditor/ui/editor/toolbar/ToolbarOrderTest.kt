@@ -158,4 +158,16 @@ class ToolbarOrderTest {
         assertTrue(ToolbarOrder.DEFAULT.isDefault)
         assertTrue(ToolbarOrder.DEFAULT.withHidden(ToolbarItem.PROXY, true).withHidden(ToolbarItem.PROXY, false).isDefault)
     }
+
+    @Test
+    fun `the old templates button became the titles button and stays visible if either was`() {
+        val visibleTemplates = ToolbarOrder.parse("import,split,delete,-title,templates")
+        assertTrue(ToolbarItem.TITLE in visibleTemplates.order)
+        assertFalse(visibleTemplates.isHidden(ToolbarItem.TITLE))
+        assertEquals(1, visibleTemplates.order.count { it == ToolbarItem.TITLE })
+
+        val bothHidden = ToolbarOrder.parse("import,split,delete,-title,-templates")
+        assertTrue(bothHidden.isHidden(ToolbarItem.TITLE))
+        assertEquals(ToolbarItem.TITLE, ToolbarItem.byId("templates"))
+    }
 }
