@@ -3,6 +3,20 @@
 Format: newest first. `1.0.x` releases only fix bugs; `1.x.0` releases add features and never break saved projects (older files load,
 and fields added later are optional in the project JSON). The detail behind each decision is in `DECISIONS.md`.
 
+## 1.8.8
+
+- **Pick and move a picture on the preview.** Tap a photo, screenshot, sticker or the video of a lane above on the preview:
+  it is selected and marked with its outline, and dragging moves it (pinch scales it, twist turns it). A tap where nothing is
+  drawn lets go of it.
+- **The Appearance panel shows its clip.** Opening a clip's appearance panel, or choosing another clip with it open, moves the
+  playhead onto that clip when the preview was not showing it, so changes to its position or size are seen as they are made.
+- **Longer animated titles stay on screen.** Lengthening a title with an in or out animation (or a photo or sticker with one)
+  kept the out animation at the old end, so the title vanished early and the added time showed nothing. The animation now
+  moves with the edge you drag, at either end, and shortening keeps it whole.
+- **One place for titles.** "Add a title" and "Titles and text templates" are one **Titles** button, which opens the Titles tab:
+  a plain title first, then the animated templates and your presets. A customised toolbar keeps a visible Titles button if it
+  showed either of the old ones.
+
 ## 1.8.7
 
 - **No more black or frozen preview with phone video.** Videos recorded at a variable frame rate have frames missing from the
