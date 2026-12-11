@@ -203,7 +203,7 @@ class GroupOpsTest {
     fun `paste attributes skips what a clip cannot take and fails when nothing applies`() {
         val title = clip("ti", 0, 30, asset = null).copy(title = TitleContent("Hi"))
         val t = timeline(
-            track("t1", title, type = TrackType.TITLE),
+            track("t1", title, type = TrackType.VIDEO),
             track("a1", clip("m", 0, 100), type = TrackType.AUDIO),
             track("v1", clip("a", 0, 100)),
         )

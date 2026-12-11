@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.qtekfun.ultimatevideoeditor.engine.timeline.EngineStatus
 import com.qtekfun.ultimatevideoeditor.engine.timeline.HitKind
 import com.qtekfun.ultimatevideoeditor.engine.timeline.SnapshotClip
+import com.qtekfun.ultimatevideoeditor.engine.timeline.SnapshotClipKind
 import com.qtekfun.ultimatevideoeditor.engine.timeline.SnapshotTrackType
 import com.qtekfun.ultimatevideoeditor.engine.timeline.TimelineEngine
 import com.qtekfun.ultimatevideoeditor.engine.timeline.TimelineHit
@@ -120,7 +121,7 @@ class TimelineDemoActivity : ComponentActivity() {
 
     private fun buildDemoSnapshot(selected: Long): TimelineSnapshot {
         val order = listOf(
-            SnapshotTrackType.TITLE, SnapshotTrackType.VIDEO, SnapshotTrackType.VIDEO,
+            SnapshotTrackType.VIDEO, SnapshotTrackType.VIDEO, SnapshotTrackType.VIDEO,
             SnapshotTrackType.AUDIO, SnapshotTrackType.AUDIO,
         )
         val tracks = List(intent.getIntExtra("lanes", order.size).coerceIn(1, 40)) { order[it % order.size] }
@@ -131,7 +132,7 @@ class TimelineDemoActivity : ComponentActivity() {
             var cursor = if (track % 2 == 0) 0L else 45L
             repeat(12) { i ->
                 val duration = 90L + ((i * 37 + track * 53) % 8) * 30L
-                val isMedia = tracks[track] != SnapshotTrackType.TITLE
+                val isMedia = track != 0 // the top lane holds titles
                 clips += SnapshotClip(
                     clipKey = ++key,
                     trackIndex = track,
@@ -142,6 +143,7 @@ class TimelineDemoActivity : ComponentActivity() {
                     sourceFpsNum = 30,
                     sourceFpsDen = 1,
                     selected = key == selected,
+                    kind = if (isMedia) SnapshotClipKind.DEFAULT else SnapshotClipKind.TITLE,
                 )
                 cursor += duration + if (i % 4 == 3) 60L else 0L
             }

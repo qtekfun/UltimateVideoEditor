@@ -41,7 +41,7 @@ object BuiltInTemplates {
         val transitions = (0 until 4).map { Transition("montage-t$it", "slot-clip${it + 1}", "slot-clip${it + 2}", 8, TransitionType.SLIDE, TransitionDirection.UP) }
         val timeline = Timeline(
             tracks = listOf(
-                Track("track-t1", TrackType.TITLE, listOf(title("montage-title", "My story", 6, 72))), // i18n-ok: a sample title
+                Track("track-t1", TrackType.VIDEO, listOf(title("montage-title", "My story", 6, 72))), // i18n-ok: a sample title
                 base,
                 Track("track-a1", TrackType.AUDIO, listOf(TemplateBuilder.slotClip(music, 0))),
             ),
@@ -73,7 +73,7 @@ object BuiltInTemplates {
         )
         val timeline = Timeline(
             tracks = listOf(
-                Track("track-t1", TrackType.TITLE, listOf(title("intro-title", "Your title", 12, 90), title("outro-title", "Thanks for watching", 432, 90))), // i18n-ok: sample titles
+                Track("track-t1", TrackType.VIDEO, listOf(title("intro-title", "Your title", 12, 90), title("outro-title", "Thanks for watching", 432, 90))), // i18n-ok: sample titles
                 base,
             ),
             transitions = listOf(

@@ -145,7 +145,7 @@ class PreviewScenesTest {
     fun `titles are layers without media above the video of lower tracks`() {
         val title = Clip("T", null, FrameIndex(10), FrameIndex(0), FrameIndex(60), title = TitleContent("Hi"))
         val tl = timeline(
-            track("t1", title, type = TrackType.TITLE),
+            track("t1", title, type = TrackType.VIDEO),
             track("v1", clip("c", 0, 200, asset = "a1")),
         )
 
@@ -160,7 +160,7 @@ class PreviewScenesTest {
     @Test
     fun `a title alone still shows over a gap`() {
         val title = Clip("T", null, FrameIndex(10), FrameIndex(0), FrameIndex(60), title = TitleContent("Hi"))
-        val tl = timeline(track("t1", title, type = TrackType.TITLE), track("v1"))
+        val tl = timeline(track("t1", title, type = TrackType.VIDEO), track("v1"))
 
         assertEquals(1, requests(tl, 20).size)
         assertTrue(requests(tl, 100).isEmpty())
@@ -181,7 +181,7 @@ class PreviewScenesTest {
     fun `transitions between titles fade the text`() {
         fun title(id: String, start: Long, text: String) =
             Clip(id, null, FrameIndex(start), FrameIndex(0), FrameIndex(60), title = TitleContent(text))
-        val base = timeline(track("t1", title("T1", 0, "one"), title("T2", 60, "two"), type = TrackType.TITLE))
+        val base = timeline(track("t1", title("T1", 0, "one"), title("T2", 60, "two"), type = TrackType.VIDEO))
         val tl = TimelineOps.addTransition(base, Transition("x", "T1", "T2", 20)).getOrFail()
 
         val layers = requests(tl, 60)

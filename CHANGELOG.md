@@ -3,6 +3,15 @@
 Format: newest first. `1.0.x` releases only fix bugs; `1.x.0` releases add features and never break saved projects (older files load,
 and fields added later are optional in the project JSON). The detail behind each decision is in `DECISIONS.md`.
 
+## Unreleased
+
+- **Titles are clips like any other.** There are only visual (V) and audio (A) lanes now: titles, captions, stickers, photos and
+  videos share the V lanes, many per lane, and the lane order alone decides what is drawn on top, so a lane of titles can be moved
+  below a lane of video and a title can be dragged to any V lane. A new title or sticker goes to a free spot (the selected lane, or the
+  highest one with room) instead of adding a lane each time or cutting what was there: twelve titles at different times share one lane.
+  Projects made with older versions open with their title lanes turned into V lanes in the same place, so nothing moves; LumaFusion
+  projects keep each title on its own lane.
+
 ## 1.8.8
 
 - **Pick and move a picture on the preview.** Tap a photo, screenshot, sticker or the video of a lane above on the preview:

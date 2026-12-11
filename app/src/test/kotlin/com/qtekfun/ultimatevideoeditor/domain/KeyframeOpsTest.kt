@@ -190,7 +190,7 @@ class KeyframeOpsTest {
 
     @Test
     fun `titles can be animated too`() {
-        val titleTrack = Track("t1", TrackType.TITLE, listOf(Clip("ti", null, f(0), f(0), f(60), title = TitleContent("Hi"))))
+        val titleTrack = Track("t1", TrackType.VIDEO, listOf(Clip("ti", null, f(0), f(0), f(60), title = TitleContent("Hi"))))
         val t = TimelineOps.setKeyframe(Timeline(listOf(titleTrack)), "ti", key(30, 100.0)).getOrFail()
 
         assertEquals(listOf(30L), t.track("t1")!!.clip("ti")!!.keyframes.map { it.frame })

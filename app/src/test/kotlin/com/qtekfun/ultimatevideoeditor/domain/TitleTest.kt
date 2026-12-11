@@ -20,7 +20,7 @@ class TitleTest {
 
     private fun titles(vararg clips: Clip) = timeline(
         track("v1", clip("c1", 0, 100)),
-        track("t1", *clips, type = TrackType.TITLE),
+        track("t1", *clips, type = TrackType.VIDEO),
     )
 
     @Test
@@ -32,15 +32,20 @@ class TitleTest {
     }
 
     @Test
-    fun `a title cannot go on a video track`() {
-        val error = TimelineOps.overwrite(titles(), "v1", titleClip("T1", 200, 40)).errorOrFail()
+    fun `titles and media share the visual lanes`() {
+        // A title on the lane of a video clip, after it, and a media clip on the lane that holds titles.
+        val withTitle = TimelineOps.overwrite(titles(), "v1", titleClip("T9", 200, 40)).getOrFail()
+        val withMedia = TimelineOps.overwrite(withTitle, "t1", clip("x", 300, 10)).getOrFail()
 
-        assertTrue(error is EditError.InvalidClip)
+        assertEquals("T9", withMedia.track("v1")!!.clips.last().id)
+        assertEquals("x", withMedia.track("t1")!!.clips.last().id)
+        assertTrue(withMedia.invariantViolations().isEmpty())
     }
 
     @Test
-    fun `a media clip cannot go on a title track`() {
-        val error = TimelineOps.overwrite(titles(), "t1", clip("x", 0, 10)).errorOrFail()
+    fun `a title cannot go on an audio track`() {
+        val t = timeline(track("v1", clip("c1", 0, 100)), track("a1", type = TrackType.AUDIO))
+        val error = TimelineOps.overwrite(t, "a1", titleClip("T1", 0, 10)).errorOrFail()
 
         assertTrue(error is EditError.InvalidClip)
     }
@@ -122,9 +127,9 @@ class TitleTest {
 
     @Test
     fun `the invariant check flags a mismatched title`() {
-        val broken = timeline(track("t1", clip("m", 0, 10), type = TrackType.TITLE))
+        val broken = timeline(track("v1", clip("m", 0, 10)), track("a1", titleClip("T1", 0, 10), type = TrackType.AUDIO))
 
-        assertTrue(broken.invariantViolations().any { "no title" in it })
+        assertTrue(broken.invariantViolations().any { "not on a video track" in it })
         assertNull(titles().invariantViolations().firstOrNull())
     }
 }

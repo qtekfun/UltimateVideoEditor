@@ -25,7 +25,7 @@ struct TrackSnapshot {
 };
 
 // What a block is, for its colour (version 8; older snapshots are all Default, which follows the lane type).
-enum class ClipKind : int32_t { Default = 0, Image = 1, Sticker = 2, Multicam = 3 };
+enum class ClipKind : int32_t { Default = 0, Image = 1, Sticker = 2, Multicam = 3, Title = 4 };
 constexpr int32_t kClipKindShift = 4;
 constexpr int32_t kClipKindMask = 7;
 // Further per-clip flag bits, spare before and read from any version (an older snapshot has them zero): bit 7 = the clip's

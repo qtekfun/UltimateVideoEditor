@@ -68,7 +68,7 @@ class ExportPlanTransitionTest {
         fun title(id: String, start: Long, text: String) =
             Clip(id, null, FrameIndex(start), FrameIndex(0), FrameIndex(30), title = TitleContent(text))
         val tl = timeline(
-            track("t1", title("T1", 0, "one"), title("T2", 40, "two"), title("T3", 80, "one"), type = TrackType.TITLE),
+            track("t1", title("T1", 0, "one"), title("T2", 40, "two"), title("T3", 80, "one"), type = TrackType.VIDEO),
             track("v1", clip("c", 0, 120, asset = "a")),
         )
 
@@ -84,7 +84,7 @@ class ExportPlanTransitionTest {
     @Test
     fun `a project of titles alone can be exported`() {
         val title = Clip("T", null, FrameIndex(0), FrameIndex(0), FrameIndex(60), title = TitleContent("hi"))
-        val plan = buildExportPlan(timeline(track("t1", title, type = TrackType.TITLE)), emptyList(), fps)
+        val plan = buildExportPlan(timeline(track("t1", title, type = TrackType.VIDEO)), emptyList(), fps)
 
         assertNotNull(plan)
         assertEquals(60L, plan!!.projectFrames)

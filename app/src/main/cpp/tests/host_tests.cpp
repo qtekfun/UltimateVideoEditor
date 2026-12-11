@@ -537,11 +537,15 @@ static void testClipKinds() {
     sticker.kind = timeline::ClipKind::Sticker;
     auto multi = clip(3, 0, 20, 10);
     multi.kind = timeline::ClipKind::Multicam;
-    auto buf = makeSnapshot(1, {photo, sticker, multi, clip(4, 0, 30, 10)});
+    // Titles share the video lanes, so a title is told apart by its kind, not by its lane.
+    auto title = clip(6, 0, 40, 10);
+    title.kind = timeline::ClipKind::Title;
+    auto buf = makeSnapshot(1, {photo, sticker, multi, clip(4, 0, 30, 10), title});
     timeline::TimelineSnapshot s;
     CHECK(timeline::parseSnapshot(buf.b.data(), buf.b.size(), &s) == core::Status::Ok);
     CHECK(s.clips[0].kind == timeline::ClipKind::Image && s.clips[1].kind == timeline::ClipKind::Sticker);
     CHECK(s.clips[2].kind == timeline::ClipKind::Multicam && s.clips[3].kind == timeline::ClipKind::Default);
+    CHECK(s.clips[4].kind == timeline::ClipKind::Title);
     // The kind bits do not disturb the other flags, and an older snapshot has no kinds.
     auto selected = clip(5, 0, 0, 10);
     selected.selected = true;

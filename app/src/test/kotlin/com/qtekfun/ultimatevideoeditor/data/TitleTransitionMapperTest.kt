@@ -1,5 +1,7 @@
 package com.qtekfun.ultimatevideoeditor.data
 
+import com.qtekfun.ultimatevideoeditor.domain.ClipDeletion
+import com.qtekfun.ultimatevideoeditor.domain.TrackType
 import com.qtekfun.ultimatevideoeditor.data.model.ClipDto
 import com.qtekfun.ultimatevideoeditor.data.model.ProjectDto
 import com.qtekfun.ultimatevideoeditor.data.model.ProjectSettingsDto
@@ -49,7 +51,7 @@ class TitleTransitionMapperTest {
     @Test
     fun `titles round trip with colour alignment and style`() {
         val title = TitleDto("Hello", sizeFraction = 0.12, color = "#80FF0000", alignment = "right", bold = true)
-        val dto = project(listOf(videoTrack, TrackDto("t", "title", 1, listOf(titleClip("T1", 10, title)))))
+        val dto = project(listOf(videoTrack, TrackDto("t", "video", 1, listOf(titleClip("T1", 10, title)))))
 
         val timeline = TimelineMapper.toTimeline(dto)
         val content = timeline.track("t")!!.clip("T1")!!.title!!
@@ -62,7 +64,7 @@ class TitleTransitionMapperTest {
     fun `the title outline flag round trips and defaults to off`() {
         val outlined = TitleDto("Caption", outline = true)
         val plain = TitleDto("Plain")
-        val dto = project(listOf(videoTrack, TrackDto("t", "title", 1, listOf(titleClip("T1", 0, outlined), titleClip("T2", 50, plain)))))
+        val dto = project(listOf(videoTrack, TrackDto("t", "video", 1, listOf(titleClip("T1", 0, outlined), titleClip("T2", 50, plain)))))
 
         val timeline = TimelineMapper.toTimeline(dto)
 
@@ -87,7 +89,7 @@ class TitleTransitionMapperTest {
     fun `json survives a full encode and decode`() {
         val title = TitleDto("Caption")
         val dto = project(
-            listOf(videoTrack, TrackDto("t", "title", 1, listOf(titleClip("T1", 0, title)))),
+            listOf(videoTrack, TrackDto("t", "video", 1, listOf(titleClip("T1", 0, title)))),
             listOf(TransitionDto("x", "crossfade", "A", "B", 8)),
         )
 
@@ -134,9 +136,31 @@ class TitleTransitionMapperTest {
     }
 
     @Test
-    fun `a title clip on a video track is reported as corrupt`() {
-        val dto = project(listOf(TrackDto("v", "video", 0, listOf(titleClip("T1", 0, TitleDto("x"))))))
+    fun `a title clip on an audio track is reported as corrupt`() {
+        val dto = project(listOf(videoTrack, TrackDto("a", "audio", 1, listOf(titleClip("T1", 0, TitleDto("x"))))))
 
         assertThrows(ProjectError.Corrupt::class.java) { TimelineMapper.toTimeline(dto) }
+    }
+
+    @Test
+    fun `a title lane of an old project loads as a video lane in the same place and is saved as one`() {
+        val old = project(
+            listOf(
+                TrackDto("t1", "title", 0, listOf(titleClip("T1", 0, TitleDto("Top")), titleClip("T2", 200, TitleDto("Later")))),
+                TrackDto("t2", "title", 1, listOf(titleClip("T3", 0, TitleDto("Under")))),
+                videoTrack.copy(order = 2),
+            ),
+        )
+
+        val timeline = TimelineMapper.toTimeline(old)
+
+        assertEquals(listOf("t1", "t2", "v"), timeline.tracks.map { it.id })
+        assertTrue(timeline.tracks.all { it.type == TrackType.VIDEO })
+        assertEquals("v", ClipDeletion.baseTrack(timeline)?.id) // the old base stays the base: the title lanes were above it
+        assertEquals(listOf("T1", "T2"), timeline.track("t1")!!.clips.map { it.id })
+        assertEquals("Under", timeline.track("t2")!!.clip("T3")!!.title!!.text)
+        assertTrue(timeline.invariantViolations().isEmpty())
+        val saved = TimelineMapper.toDto(old, timeline, old.mediaLibrary).tracks
+        assertEquals(listOf("video", "video", "video"), saved.map { it.type })
     }
 }

@@ -34,7 +34,7 @@ class StabiliseTest {
     @Test
     fun `only a clip that plays a video file can be stabilised`() {
         assertTrue(TimelineOps.setStabilise(scene(), "m", Stabilise()).errorOrFail() is EditError.InvalidClip)
-        val title = timeline(track("t1", clip("t", 0, 50, asset = null).copy(title = TitleContent("Hi")), type = TrackType.TITLE))
+        val title = timeline(track("t1", clip("t", 0, 50, asset = null).copy(title = TitleContent("Hi")), type = TrackType.VIDEO))
         assertTrue(TimelineOps.setStabilise(title, "t", Stabilise()).errorOrFail() is EditError.InvalidClip)
         val still = timeline(track("v1", clip("p", 0, 50).copy(still = StillKind.PHOTO)))
         assertTrue(TimelineOps.setStabilise(still, "p", Stabilise()).errorOrFail() is EditError.InvalidClip)

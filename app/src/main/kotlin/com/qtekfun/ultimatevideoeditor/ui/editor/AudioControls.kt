@@ -380,12 +380,11 @@ internal fun mixerTrackLabel(timeline: Timeline, track: Track): String {
     return when (track.type) {
         TrackType.VIDEO -> "V${sameType.size - at}"
         TrackType.AUDIO -> "A${at + 1}"
-        TrackType.TITLE -> "T${at + 1}"
     }
 }
 
-/** Tracks that can carry sound: video tracks (embedded audio) and audio tracks. */
-internal fun mixerTracks(timeline: Timeline): List<Track> = timeline.tracks.filter { it.type != TrackType.TITLE }
+/** Tracks that can carry sound: every lane (video lanes bring their clips' embedded audio). */
+internal fun mixerTracks(timeline: Timeline): List<Track> = timeline.tracks
 
 /**
  * The track mixer: volume, mute, solo, role (voice or music, for ducking) and a bus compressor

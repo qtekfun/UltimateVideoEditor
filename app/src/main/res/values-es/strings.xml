@@ -1339,7 +1339,6 @@
     <string name="ed_vm_now_follows_lost">Ahora sigue %1$s: %2$s fotogramas clave (perdido en %3$s fotogramas; en ellos mantiene la última posición)</string>
     <string name="ed_vm_track_type_video">vídeo</string>
     <string name="ed_vm_track_type_audio">audio</string>
-    <string name="ed_vm_track_type_title">título</string>
     <string name="ed_vm_relinked_with_notes">Se vinculó de nuevo %1$s. %2$s</string>
     <plurals name="ed_vm_removed_unused">
         <item quantity="one">Se quitó %d archivo sin usar de la biblioteca (los archivos en sí no se tocan)</item>

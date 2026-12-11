@@ -47,7 +47,6 @@ object MissingMedia {
                 if (base == null) "V?" else "V$fromBase"
             }
             TrackType.AUDIO -> "A${timeline.tracks.take(trackIndex + 1).count { it.type == TrackType.AUDIO }}"
-            TrackType.TITLE -> "T${timeline.tracks.take(trackIndex + 1).count { it.type == TrackType.TITLE }}"
         }
     }
 

@@ -121,7 +121,7 @@ class TransitionTest {
     @Test
     fun `titles can crossfade without any media handle`() {
         fun title(id: String, start: Long) = Clip(id, null, f(start), f(0), f(30), title = TitleContent("x"))
-        val titles = timeline(track("t1", title("T1", 0), title("T2", 30), type = TrackType.TITLE))
+        val titles = timeline(track("t1", title("T1", 0), title("T2", 30), type = TrackType.VIDEO))
 
         val result = TimelineOps.addTransition(titles, Transition("x", "T1", "T2", 12)).getOrFail()
 

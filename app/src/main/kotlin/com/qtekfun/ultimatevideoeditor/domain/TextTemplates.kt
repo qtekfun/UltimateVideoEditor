@@ -156,15 +156,15 @@ object TextTemplates {
 
     fun find(id: String): TextTemplate? = all.firstOrNull { it.id == id }
 
-    /** Ids a template needs: its clip and one title lane, used when no free lane exists. */
+    /** Ids a template needs: its clip and one lane, used when no free lane exists. */
     fun idCount(@Suppress("UNUSED_PARAMETER") template: TextTemplate): Int = 2
 }
 
 /**
- * Puts a text template on the timeline as one edit: a single title clip on a title lane. A lane is
- * reused only when it is free over the template's range, otherwise a new one is added above, so
- * nothing the user already placed is overwritten. [ids] come from the caller (the clip, then a spare
- * lane id) so applying is deterministic.
+ * Puts a text template on the timeline as one edit: a single title clip on a video lane, chosen by
+ * [LaneOps.placeOnFreeLane] (the [preferredTrackId] lane when free, else the first free overlay, else a new
+ * lane on top), so nothing the user already placed is overwritten. [ids] come from the caller (the clip,
+ * then a spare lane id) so applying is deterministic.
  */
 data class AddTextTemplate(
     val templateId: String,
@@ -176,6 +176,7 @@ data class AddTextTemplate(
     val canvasHeight: Int,
     val fps: FrameRate,
     val ids: List<String>,
+    val preferredTrackId: String? = null,
 ) : EditCommand {
 
     /** A built-in template by id. */
@@ -201,7 +202,6 @@ data class AddTextTemplate(
         }
         val clipId = ids[0]
         val laneId = ids[1]
-        val end = start + durationFrames
         val edgeFrames = fps.microsToFrames((template.edgeSeconds * 1_000_000.0).toLong()).coerceAtLeast(1)
         val clip = Clip(
             id = clipId,
@@ -212,15 +212,9 @@ data class AddTextTemplate(
             title = template.content(text),
             keyframes = TitleMotion.keyframes(ClipTransform.IDENTITY, durationFrames, canvasWidth, canvasHeight, template.intro, template.outro, edgeFrames),
         )
-        var current = timeline
-        val base = ClipDeletion.baseTrack(timeline)
-        val target = timeline.tracks.firstOrNull { track ->
-            track.type == TrackType.TITLE && track.id != base?.id && track.clips.none { it.timelineStart < end && it.timelineEnd > start }
-        }?.id ?: run {
-            val added = TimelineOps.addTrack(current, Track(laneId, TrackType.TITLE), 0)
-            current = (added as? EditResult.Success)?.value ?: return added
-            laneId
+        return when (val placed = LaneOps.placeOnFreeLane(timeline, clip, preferredTrackId, laneId)) {
+            is EditResult.Success -> EditResult.Success(placed.value.first)
+            is EditResult.Failure -> placed
         }
-        return TimelineOps.overwrite(current, target, clip)
     }
 }

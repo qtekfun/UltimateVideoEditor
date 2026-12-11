@@ -89,6 +89,7 @@ Color clipColor(const TimelineTheme& th, TrackType t, ClipKind kind = ClipKind::
         case ClipKind::Image: return th.clipImage;
         case ClipKind::Sticker: return th.clipSticker;
         case ClipKind::Multicam: return th.clipMulticam;
+        case ClipKind::Title: return th.clipTitle;  // titles share the video lanes, so the clip says what it is
         case ClipKind::Default: break;
     }
     switch (t) {
@@ -107,8 +108,8 @@ constexpr int kTextClassBold = 2;
 
 // The size class of a clip's label: a title's text and a sticker's name sit in the body of the block, the name of a media
 // clip in its header strip. Kotlin applies the same rule when it makes the bitmaps (labelNeeds in TimelineText.kt).
-int labelClassOf(const TimelineSnapshot& snap, const ClipSnapshot& c) {
-    const bool body = snap.tracks[static_cast<size_t>(c.trackIndex)].type == TrackType::Title || c.kind == ClipKind::Sticker;
+int labelClassOf(const TimelineSnapshot& /*snap*/, const ClipSnapshot& c) {
+    const bool body = c.kind == ClipKind::Title || c.kind == ClipKind::Sticker;
     return body ? kTextClassLabel : kTextClassSmall;
 }
 

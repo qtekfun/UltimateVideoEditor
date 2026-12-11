@@ -202,10 +202,10 @@ fun Timeline.renderClips(): List<RenderClip> {
             result += RenderClip(
                 clipId = clip.id,
                 trackId = track.id,
-                kind = when (track.type) {
-                    TrackType.VIDEO -> RenderKind.VIDEO
-                    TrackType.TITLE -> RenderKind.TITLE
-                    TrackType.AUDIO -> RenderKind.AUDIO
+                kind = when {
+                    track.type == TrackType.AUDIO -> RenderKind.AUDIO
+                    clip.title != null -> RenderKind.TITLE
+                    else -> RenderKind.VIDEO
                 },
                 layer = layer,
                 lane = lane,

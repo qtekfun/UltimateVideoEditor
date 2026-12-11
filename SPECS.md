@@ -595,7 +595,7 @@ Per-clip source colour: each video clip may override how its source is read (`Au
   animated styles work on any caption. `CaptionPlanner` (grouping timed words into cues) stays for sources that
   carry word times.
 - Captions are ordinary title clips (ids start with `caption-`, `outline = true` so they read over any footage). An
-  imported file goes on a new title track on top (`AddCaptions`, one undo step; one track per file, so languages stay
+  imported file goes on a new visual lane on top (`AddCaptions`, one undo step; one track per file, so languages stay
   apart); typed captions go on the existing caption track (`AddCaptionsToTrack`, overwriting what they cover) or
   start one. Eight styles set size, colour, position, chunking and animation: Classic, Bold, Pop, Impact and the
   animated Karaoke, Word pop, Typewriter and Bounce (section 5.16); "Restyle" applies a style and colours to every
@@ -830,9 +830,16 @@ as the aim, choose the nearest marker after its start (a tie goes to the earlier
 only grow as far as its media; titles and stills freely), and trim its end there with `MagneticBase.trim`, so later base clips ripple and
 overlays follow. A clip with no reachable marker is left alone. The first clip keeps its start; every cut between the clips lands on a marker.
 
+**Lane kinds** (decided 2026-12). There are two: `TrackType.VIDEO` (visual: video, photos, stickers, titles, captions) and
+`TrackType.AUDIO`. A title is a visual clip like any other and may sit on any visual lane, the base included; what a clip is comes from
+the clip (`title`, `still`), not from its lane (`RenderPlan` kind, timeline `SnapshotClipKind.TITLE` for the colour and label size). The
+old `"title"` lane type in a project file loads as a video lane in the same place and is saved as `"video"` (`TimelineMapper`), so old
+projects, bundles and templates convert on open without moving anything.
+
 **Text templates** (`TextTemplates`, `AddTextTemplate`, one undo step). Since WP-T a template is a multilayer title preset (section 5.26):
-one title clip on a title lane (a lane is reused only when it is free over the template's range, otherwise a new one is added above;
-never the base, so nothing is overwritten), whose layers are a bar shape and the text, with an in and out `MotionPreset` turned into
+one title clip on a visual lane chosen by `LaneOps.placeOnFreeLane` (the selected lane when it is free over the template's range, else
+the topmost free overlay, else a new lane on top; never the base, so nothing is overwritten; plain titles and stickers use the same rule
+through `PlaceOnFreeLane`), whose layers are a bar shape and the text, with an in and out `MotionPreset` turned into
 ordinary clip keyframes (`TitleMotion`), so preview and export are identical for free. The text typed in the tray goes into the first text
 layer. Built in: Lower third, Pop title, Slide-in headline, Subtitle bar. (Before WP-T a template was two clips: a text clip and a solid
 bar sticker on an overlay lane, each with its own keyframes; the bar stickers `shape:bar-dark` / `shape:bar-accent` are no longer used.)
@@ -1310,7 +1317,7 @@ with a `tracks` array and `attributes.appVersion` is a standalone `.lfarchive`. 
   time touch in frames, a start inside the previous clip trims the previous one and a clip that would start before the previous one
   started is left out. Source in = `round(sourceRange.start)`, source out = in + timeline length (1x). Lanes: the anchor track is the base
   (last video track); other video tracks are overlays above it ordered by `trackOffset` (highest on top); audio tracks follow ordered by
-  offset; title clips go to title tracks above all video. Clip ids are `clip-N`, assets `asset-N` per distinct `assetID`.
+  offset; title clips stay on the lane they had (a title on an audio lane, which cannot hold one, gets a visual lane on top). Clip ids are `clip-N`, assets `asset-N` per distinct `assetID`.
 - *Mapped.* Cuts, lanes and times; photos (`assetType` 2) as `photo` still clips of image assets; titles (`assetType` 4) as layered
   titles (text layer: text, size = `pointSize / frameHeight`, colour, alignment 0/1/2 = left/centre/right, `bold`/`italic` from the
   font name, opacity; rectangle layer: size, fill, opacity; offsets from the layer rectangle's centre in the title frame); clip

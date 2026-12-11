@@ -124,7 +124,7 @@ class TitleTransitionViewModelTest {
         h.vm.onIntent(EditorIntent.AddTitle)
 
         val timeline = h.state.timeline
-        assertEquals(TrackType.TITLE, timeline.tracks.first().type)
+        assertEquals(TrackType.VIDEO, timeline.tracks.first().type)
         val clip = timeline.tracks.first().clips.single()
         assertEquals(FrameIndex(40), clip.timelineStart)
         assertEquals(90, clip.durationFrames) // three seconds at 30 fps
@@ -135,15 +135,54 @@ class TitleTransitionViewModelTest {
     }
 
     @Test
-    fun `a second title reuses the title track`() = runTest(dispatcher) {
+    fun `a second title reuses the lane of the first`() = runTest(dispatcher) {
         val h = harness()
         h.vm.onIntent(EditorIntent.AddTitle)
         h.vm.onIntent(EditorIntent.SetPlayhead(200))
 
         h.vm.onIntent(EditorIntent.AddTitle)
 
-        assertEquals(1, h.state.timeline.tracks.count { it.type == TrackType.TITLE })
+        assertEquals(2, h.state.timeline.tracks.count { it.type == TrackType.VIDEO }) // the titles' lane and the base
         assertEquals(2, h.state.timeline.tracks.first().clips.size)
+    }
+
+    @Test
+    fun `twelve titles at different times share one lane, and only overlapping ones take another`() = runTest(dispatcher) {
+        val h = harness()
+        val lanesBefore = h.state.timeline.tracks.size
+        repeat(12) { i ->
+            h.vm.onIntent(EditorIntent.SetPlayhead(i * 100L))
+            h.vm.onIntent(EditorIntent.AddTitle)
+        }
+        val timeline = h.state.timeline
+        assertEquals(lanesBefore + 1, timeline.tracks.size)
+        assertEquals(12, timeline.tracks.first().clips.count { it.title != null })
+
+        // A title where one already is goes to a free lane instead of cutting it.
+        h.vm.onIntent(EditorIntent.SetPlayhead(10))
+        h.vm.onIntent(EditorIntent.AddTitle)
+        assertEquals(lanesBefore + 2, h.state.timeline.tracks.size)
+        assertEquals(12, h.state.timeline.tracks[1].clips.count { it.title != null })
+        assertTrue(h.state.timeline.invariantViolations().isEmpty())
+    }
+
+    @Test
+    fun `a new title goes to the selected lane when it is free there, never onto the base`() = runTest(dispatcher) {
+        val h = harness()
+        h.vm.onIntent(EditorIntent.AddTitle) // lane L1 at frame 0
+        h.vm.onIntent(EditorIntent.SetPlayhead(10))
+        h.vm.onIntent(EditorIntent.AddTitle) // overlaps: lane L2 on top
+        val top = h.state.timeline.tracks.first().id
+        val second = h.state.timeline.tracks[1].id
+        h.select("c1") // a clip on the base: the base is never chosen for a title
+        h.vm.onIntent(EditorIntent.SetPlayhead(400))
+        h.vm.onIntent(EditorIntent.AddTitle)
+        assertEquals(top, h.state.timeline.trackOfClip(h.state.selectedClipId!!)?.id) // the topmost free lane
+        h.vm.onIntent(EditorIntent.TapTimeline(TimelineHit(HitKind.EMPTY_TRACK, 1, -1, 0))) // select the second lane
+        h.vm.onIntent(EditorIntent.SetPlayhead(600))
+        h.vm.onIntent(EditorIntent.AddTitle)
+        assertEquals(second, h.state.timeline.trackOfClip(h.state.selectedClipId!!)?.id)
+        assertTrue(h.state.timeline.invariantViolations().isEmpty())
     }
 
     @Test
@@ -230,17 +269,18 @@ class TitleTransitionViewModelTest {
     }
 
     @Test
-    fun `the last title track can be removed once empty`() = runTest(dispatcher) {
+    fun `the lane a title made can be removed once empty`() = runTest(dispatcher) {
         val h = harness()
         h.vm.onIntent(EditorIntent.AddTitle)
         h.vm.onIntent(EditorIntent.RippleDeleteSelected)
-        val titleTrack = h.state.timeline.tracks.first { it.type == TrackType.TITLE }
+        val titleTrack = h.state.timeline.tracks.first()
         h.vm.onIntent(EditorIntent.TapTimeline(TimelineHit(HitKind.EMPTY_TRACK, 0, -1, 0)))
 
         h.vm.onIntent(EditorIntent.RemoveSelectedTrack)
 
         assertTrue(titleTrack.clips.isEmpty())
-        assertTrue(h.state.timeline.tracks.none { it.type == TrackType.TITLE })
+        assertTrue(h.state.timeline.tracks.none { it.id == titleTrack.id })
+        assertEquals(1, h.state.timeline.tracks.count { it.type == TrackType.VIDEO }) // the base stays
     }
 
     // --- transitions ---------------------------------------------------------------------------
@@ -433,7 +473,7 @@ class TitleTransitionViewModelTest {
         h.vm.onIntent(EditorIntent.EndTitleEdit(commit = true))
         advanceTimeBy(600)
 
-        val saved = h.store.saved.last().tracks.first { it.type == "title" }.clips.single().title
+        val saved = h.store.saved.last().tracks.flatMap { it.clips }.single { it.title != null }.title
         assertEquals(TitleDto("Saved", 0.1, "#FF00FF00", "right", true), saved)
     }
 

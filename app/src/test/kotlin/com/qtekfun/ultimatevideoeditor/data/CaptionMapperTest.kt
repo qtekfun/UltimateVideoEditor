@@ -27,7 +27,7 @@ class CaptionMapperTest {
         tracks = listOf(
             TrackDto(
                 "t",
-                "title",
+                "video",
                 0,
                 listOf(ClipDto(id = "caption-1", assetId = null, timelineStartFrame = 30, sourceInFrame = 0, sourceOutFrame = 45, title = title)),
             ),

@@ -22,7 +22,6 @@ internal class LaneHandler(
      * tracks go at the bottom. Track order is display order, top to bottom.
      */
     fun addTrack(type: TrackType) {
-        if (type == TrackType.TITLE) return
         val tracks = history.timeline.tracks
         val index = if (type == TrackType.VIDEO) tracks.indexOfFirst { it.type == TrackType.VIDEO }.takeIf { it >= 0 } ?: 0 else tracks.size
         val prefix = if (type == TrackType.VIDEO) "track-v" else "track-a"
@@ -86,7 +85,7 @@ internal class LaneHandler(
             emit(EditorEffect.ShowMessage(UiText.res(R.string.ed_vm_tap_a_track_to_select)))
             return
         }
-        if (track.type != TrackType.TITLE && history.timeline.tracks.count { it.type == track.type } <= 1) {
+        if (history.timeline.tracks.count { it.type == track.type } <= 1) {
             emit(EditorEffect.ShowMessage(UiText.res(R.string.ed_vm_keep_at_least_one_track, UiText.res(track.type.nameRes()))))
             return
         }

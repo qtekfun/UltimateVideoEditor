@@ -77,7 +77,7 @@ class TextTemplateTest {
         // Another template later in time reuses the lane.
         val later = add("subtitle-bar", start = 120, length = 90, ids = listOf("t2", "tl2")).apply(first).getOrFail()
         assertEquals(2, later.tracks.size)
-        assertEquals(2, later.tracks.first { it.type == TrackType.TITLE }.clips.size)
+        assertEquals(2, later.tracks.first { it.type == TrackType.VIDEO }.clips.size)
         // One that overlaps the first needs a fresh lane, so the first one's clips are untouched.
         val clash = add("subtitle-bar", start = 30, length = 90, ids = listOf("t3", "tl3")).apply(later).getOrFail()
         assertEquals(3, clash.tracks.size)
@@ -86,7 +86,7 @@ class TextTemplateTest {
 
     @Test
     fun `the base is never used as a template lane`() {
-        val t = timeline(track("t0", type = TrackType.TITLE), track("v1", clip("a", 0, 600)))
+        val t = timeline(track("t0", type = TrackType.VIDEO), track("v1", clip("a", 0, 600)))
         val result = add("subtitle-bar", ids = listOf("c", "l")).apply(t).getOrFail()
         assertEquals(listOf("t0", "v1"), result.tracks.map { it.id })
         assertEquals(1, result.track("t0")!!.clips.size)

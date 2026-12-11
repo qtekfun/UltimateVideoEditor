@@ -105,7 +105,7 @@ class EffectsTest {
     @Test
     fun `title clips can carry effects`() {
         val title = clip("t", 0, 50, asset = null).copy(title = TitleContent("hello"))
-        val t = timeline(track("t1", title, type = TrackType.TITLE))
+        val t = timeline(track("t1", title, type = TrackType.VIDEO))
 
         val result = TimelineOps.addEffect(t, "t", effect("e", EffectType.VIGNETTE)).getOrFail()
         assertEquals(1, result.track("t1")!!.clip("t")!!.fx.effects.size)

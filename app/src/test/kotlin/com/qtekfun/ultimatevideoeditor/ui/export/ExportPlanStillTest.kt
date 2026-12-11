@@ -59,7 +59,7 @@ class ExportPlanStillTest {
     fun `titles and stills never share a key`() {
         val title = Clip("t", null, FrameIndex(0), FrameIndex.ZERO, FrameIndex(30), title = TitleContent("Hi"))
         val tl = timeline(
-            track("t1", title, type = TrackType.TITLE),
+            track("t1", title, type = TrackType.VIDEO),
             track("v2", still("s", 0, 30, StillKind.STICKER, "shape:star")),
             track("v1", clip("c", 0, 30, asset = "a1")),
         )

@@ -196,7 +196,7 @@ class SlowMotionTest {
     @Test
     fun `titles cannot be interpolated and unknown clips fail`() {
         val title = Clip("t", null, f(0), f(0), f(30), title = TitleContent("hi"))
-        val withTitle = timeline(Track("t1", TrackType.TITLE, listOf(title)))
+        val withTitle = timeline(Track("t1", TrackType.VIDEO, listOf(title)))
         assertTrue(TimelineOps.setSmoothSlowMo(withTitle, "t", true).errorOrFail() is EditError.InvalidSpeed)
         assertEquals(EditError.ClipNotFound("zz"), TimelineOps.setSmoothSlowMo(base, "zz", true).errorOrFail())
     }

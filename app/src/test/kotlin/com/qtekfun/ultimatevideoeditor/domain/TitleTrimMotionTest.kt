@@ -12,7 +12,7 @@ class TitleTrimMotionTest {
     private fun animated(intro: MotionPreset = MotionPreset.FADE, outro: MotionPreset = MotionPreset.FADE): Timeline {
         val keys = TitleMotion.keyframes(rest, 60, 1920, 1080, intro, outro, 12)
         val title = clip("t", 100, 60, asset = null).copy(title = TitleContent("Hello"), keyframes = keys)
-        return timeline(track("t1", title, type = TrackType.TITLE))
+        return timeline(track("t1", title, type = TrackType.VIDEO))
     }
 
     private fun Timeline.title(): Clip = checkNotNull(track("t1")?.clip("t"))

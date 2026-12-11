@@ -22,7 +22,7 @@ class ClipVolumeTest {
         val timeline = timeline(
             track("v1", clip("video", 0, 100, asset = "withSound"), detached, clip("mute-file", 150, 50, asset = "silent")),
             track("a1", clip("audio", 0, 100, asset = "withSound"), type = TrackType.AUDIO),
-            track("t1", clip("title", 0, 100, asset = null), type = TrackType.TITLE),
+            track("t1", clip("title", 0, 100, asset = null), type = TrackType.VIDEO),
         )
 
         val ids = listOf("video", "detached", "mute-file", "audio", "title", "gone")

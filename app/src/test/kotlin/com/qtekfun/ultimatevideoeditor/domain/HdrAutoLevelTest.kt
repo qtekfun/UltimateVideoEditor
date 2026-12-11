@@ -100,7 +100,7 @@ class HdrAutoLevelTest {
     @Test
     fun `only a video clip with media has an HDR level`() {
         val t = timeline(
-            track("t1", clip("title", 0, 50, asset = null).copy(title = TitleContent("Hi")), type = TrackType.TITLE),
+            track("t1", clip("title", 0, 50, asset = null).copy(title = TitleContent("Hi")), type = TrackType.VIDEO),
             track("a1", clip("m", 0, 50), type = TrackType.AUDIO),
         )
         assertTrue(TimelineOps.setHdrAutoLevel(t, "title", true).errorOrFail() is EditError.InvalidClip)

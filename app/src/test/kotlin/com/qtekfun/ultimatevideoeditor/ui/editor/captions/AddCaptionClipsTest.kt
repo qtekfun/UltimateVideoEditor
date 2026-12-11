@@ -92,7 +92,7 @@ class AddCaptionClipsTest {
     }
 
     @Test
-    fun `captions land on a new title track on top, selected, and one undo removes them`() = runTest(dispatcher) {
+    fun `captions land on a new lane on top, selected, and one undo removes them`() = runTest(dispatcher) {
         val vm = viewModel()
         val before = vm.state.value.timeline
 
@@ -100,7 +100,7 @@ class AddCaptionClipsTest {
 
         val state = vm.state.value
         val top = state.timeline.tracks.first()
-        assertEquals(TrackType.TITLE, top.type)
+        assertEquals(TrackType.VIDEO, top.type)
         assertEquals(listOf("Hello there.", "General Kenobi."), top.clips.map { it.title?.text })
         assertEquals(top.id, state.selectedTrackId)
         assertEquals(top.clips.first().id, state.selectedClipId)
@@ -115,12 +115,13 @@ class AddCaptionClipsTest {
     fun `existing titles are left alone because captions get their own track`() = runTest(dispatcher) {
         val vm = viewModel()
         vm.onIntent(EditorIntent.AddTitle)
-        val titleTrackBefore = vm.state.value.timeline.tracks.first { it.type == TrackType.TITLE }
+        val titleTrackBefore = vm.state.value.timeline.tracks.first { it.type == TrackType.VIDEO }
 
         vm.onIntent(EditorIntent.AddCaptionClips(captionClips()))
 
-        val titleTracks = vm.state.value.timeline.tracks.filter { it.type == TrackType.TITLE }
-        assertEquals(2, titleTracks.size)
+        // Visual lanes: the captions' own lane, the title's lane (untouched) and the base.
+        val titleTracks = vm.state.value.timeline.tracks.filter { it.type == TrackType.VIDEO }
+        assertEquals(3, titleTracks.size)
         assertTrue(titleTracks.any { it == titleTrackBefore })
         assertTrue(vm.state.value.timeline.invariantViolations().isEmpty())
     }
@@ -161,7 +162,7 @@ class AddCaptionClipsTest {
 
         vm.onIntent(EditorIntent.AddCaptionClips(typed, intoExistingTrack = true))
         val tracks = vm.state.value.timeline.tracks
-        assertEquals(1, tracks.count { it.type == TrackType.TITLE })
+        assertEquals(2, tracks.count { it.type == TrackType.VIDEO }) // the caption lane and the base
         assertEquals(3, tracks.first { it.id == captionTrackId }.clips.size)
         assertTrue(vm.state.value.timeline.invariantViolations().isEmpty())
 
@@ -169,7 +170,7 @@ class AddCaptionClipsTest {
         assertEquals(2, vm.state.value.timeline.tracks.first { it.id == captionTrackId }.clips.size)
 
         vm.onIntent(EditorIntent.AddCaptionClips(typed, intoExistingTrack = false))
-        assertEquals(2, vm.state.value.timeline.tracks.count { it.type == TrackType.TITLE })
+        assertEquals(3, vm.state.value.timeline.tracks.count { it.type == TrackType.VIDEO })
     }
 
     @Test
@@ -180,8 +181,8 @@ class AddCaptionClipsTest {
 
         vm.onIntent(EditorIntent.AddCaptionClips(typed, intoExistingTrack = true))
 
-        val titleTracks = vm.state.value.timeline.tracks.filter { it.type == TrackType.TITLE }
-        assertEquals(2, titleTracks.size)
+        val titleTracks = vm.state.value.timeline.tracks.filter { it.type == TrackType.VIDEO }
+        assertEquals(3, titleTracks.size) // captions, the title's lane, the base
         assertEquals(1, titleTracks.count { track -> track.clips.any { it.id.startsWith("caption-") } })
         assertTrue(vm.state.value.timeline.invariantViolations().isEmpty())
     }

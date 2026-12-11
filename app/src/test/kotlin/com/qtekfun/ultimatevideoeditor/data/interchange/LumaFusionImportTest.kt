@@ -348,7 +348,7 @@ class LumaFusionImportTest {
     }
 
     @Test
-    fun `a lower third title becomes a layered title track above the video`() {
+    fun `a lower third title becomes a layered title on its lane above the video`() {
         val json = LfFixture.archive(
             resolution = "[3840,2160]",
             tracks = listOf(
@@ -357,7 +357,8 @@ class LumaFusionImportTest {
             ),
         )
         val c = convert(json)
-        assertEquals(listOf("title", "video", "video"), c.project.tracks.map { it.type })
+        // The title keeps its LumaFusion lane (the overlay above the base): titles are visual clips like any other.
+        assertEquals(listOf("video", "video"), c.project.tracks.map { it.type })
         val clip = c.project.tracks.first().clips.single()
         assertNull(clip.assetId)
         assertEquals(60L, clip.timelineStartFrame)

@@ -116,13 +116,11 @@ object Fcpxml {
         private fun parentOf(items: List<Item>, frame: Long): Item =
             items.firstOrNull { frame >= it.start && frame < it.end } ?: if (frame < items.first().start) items.first() else items.last()
 
-        /** Lane numbers: overlays count up from the base, titles above them, audio below counting down. */
+        /** Lane numbers: visual lanes (titles included) count up from the base, audio below counting down. */
         private fun laneMap(base: Track?): Map<String, Int> {
             val map = HashMap<String, Int>()
             val videos = timeline.tracks.filter { it.type == TrackType.VIDEO && it.id != base?.id }.reversed()
             videos.forEachIndexed { i, t -> map[t.id] = i + 1 }
-            val titles = timeline.tracks.filter { it.type == TrackType.TITLE }
-            titles.forEachIndexed { i, t -> map[t.id] = videos.size + 1 + i }
             timeline.tracks.filter { it.type == TrackType.AUDIO }.forEachIndexed { i, t -> map[t.id] = -(i + 1) }
             return map
         }

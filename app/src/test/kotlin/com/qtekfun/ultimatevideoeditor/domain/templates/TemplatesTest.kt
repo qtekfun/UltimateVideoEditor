@@ -211,7 +211,7 @@ class TemplatesTest {
         val m = Clip("m", "sm", FrameIndex(0), FrameIndex(0), FrameIndex(100))
         val timeline = Timeline(
             tracks = listOf(
-                Track("tt", TrackType.TITLE, listOf(t)),
+                Track("tt", TrackType.VIDEO, listOf(t)),
                 Track("v", TrackType.VIDEO, listOf(a, b)),
                 Track("au", TrackType.AUDIO, listOf(m)),
             ),

@@ -3,7 +3,7 @@ package com.qtekfun.ultimatevideoeditor.engine.timeline
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-enum class SnapshotTrackType(val code: Int) { VIDEO(0), AUDIO(1), TITLE(2) }
+enum class SnapshotTrackType(val code: Int) { VIDEO(0), AUDIO(1) }
 
 data class SnapshotClip(
     val clipKey: Long,
@@ -31,7 +31,7 @@ data class SnapshotClip(
 )
 
 /** What a clip block is, so the canvas can colour it; [DEFAULT] follows the lane type (video, audio, title). */
-enum class SnapshotClipKind(val code: Int) { DEFAULT(0), IMAGE(1), STICKER(2), MULTICAM(3) }
+enum class SnapshotClipKind(val code: Int) { DEFAULT(0), IMAGE(1), STICKER(2), MULTICAM(3), TITLE(4) }
 
 /**
  * A transition drawn across the cut at [cutFrame] on [trackIndex], from `cutFrame - preFrames` to

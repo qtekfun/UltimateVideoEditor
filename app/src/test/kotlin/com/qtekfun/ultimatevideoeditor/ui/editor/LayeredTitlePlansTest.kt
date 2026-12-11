@@ -37,7 +37,7 @@ class LayeredTitlePlansTest {
     )
 
     private fun titled(content: com.qtekfun.ultimatevideoeditor.domain.TitleContent = layered) = timeline(
-        track("t1", Clip("title", null, FrameIndex(0), FrameIndex.ZERO, FrameIndex(90), title = content), type = TrackType.TITLE),
+        track("t1", Clip("title", null, FrameIndex(0), FrameIndex.ZERO, FrameIndex(90), title = content), type = TrackType.VIDEO),
         track("v1", clip("a", 0, 200)),
     )
 

@@ -13,7 +13,7 @@ data class RestyleCaptions(val style: CaptionStyle, val canvasHeight: Int) : Edi
     override fun apply(timeline: Timeline): EditResult<Timeline> {
         var changed = 0
         val tracks = timeline.tracks.map { track ->
-            if (track.type != TrackType.TITLE) return@map track
+            if (track.type != TrackType.VIDEO) return@map track
             track.withClips(
                 track.clips.map { clip ->
                     if (clip.id.startsWith(CAPTION_ID_PREFIX) && clip.title != null) {

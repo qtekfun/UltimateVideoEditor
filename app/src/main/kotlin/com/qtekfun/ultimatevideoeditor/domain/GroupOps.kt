@@ -516,7 +516,7 @@ object GroupOps {
                     }
                     applied++
                 }
-                if (AttributeKind.AUDIO in kinds && hasSound(clip, member.track)) {
+                if (AttributeKind.AUDIO in kinds && hasSound(clip)) {
                     current = when (val r = TimelineOps.setGain(current, id, attributes.gainDb)) {
                         is EditResult.Success -> r.value
                         is EditResult.Failure -> return@andThen r
@@ -538,7 +538,7 @@ object GroupOps {
             if (applied == 0) unavailable(UiText.res(R.string.ge_no_attributes)) else EditResult.Success(current)
         }
 
-    private fun hasSound(clip: Clip, track: Track): Boolean = clip.hasMedia && track.type != TrackType.TITLE
+    private fun hasSound(clip: Clip): Boolean = clip.hasMedia
 
     /** Sets the speed of every selected clip that has media: `num/den` times normal, ripple per the base rules. */
     fun setSpeed(timeline: Timeline, ids: Collection<String>, num: Long, den: Long): EditResult<Timeline> =
@@ -558,7 +558,7 @@ object GroupOps {
     /** Sets the audio gain in dB of every selected clip that has sound. */
     fun setGain(timeline: Timeline, ids: Collection<String>, gainDb: Double): EditResult<Timeline> =
         members(timeline, ids).andThen { sel ->
-            val targets = sel.filter { hasSound(it.clip, it.track) }
+            val targets = sel.filter { hasSound(it.clip) }
             if (targets.isEmpty()) return@andThen unavailable(UiText.res(R.string.ge_no_sound))
             var current = timeline
             for (member in targets) {

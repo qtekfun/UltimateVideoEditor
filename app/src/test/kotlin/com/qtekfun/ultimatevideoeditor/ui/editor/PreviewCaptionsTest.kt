@@ -20,7 +20,7 @@ class PreviewCaptionsTest {
     private val words = listOf(TitleWord("Say", 0, 10), TitleWord("it", 10, 20), TitleWord("loud", 20, 35))
 
     private fun requestsAt(title: TitleContent, frame: Long) = previewRequestsAt(
-        timeline(track("t1", clip("caption-a", 100, 60, asset = null).copy(title = title), type = TrackType.TITLE)),
+        timeline(track("t1", clip("caption-a", 100, 60, asset = null).copy(title = title), type = TrackType.VIDEO)),
         emptyList(),
         fps,
         FrameIndex(frame),
