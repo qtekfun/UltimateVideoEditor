@@ -63,7 +63,7 @@ private:
     bool have(int64_t frame);  // mu_ held
     AHardwareBuffer* acquireBuffer();
     void reclaimLocked();
-    void reportError(Status code, const std::string& message);
+    void stop(Status code, const std::string& message);  // reports the error and idles until shutdown
 
     std::unique_ptr<SoftwareVideoReader> reader_;
     AssetInfo info_;
