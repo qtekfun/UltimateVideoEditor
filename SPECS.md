@@ -396,6 +396,10 @@ role (`HubTopBar`, `HubCards` with `ContinueCard` and `StorageCard`, `HubList` w
   (`IVideoDecoder::recover`, as the export does), at most once per that interval; only an exact frame resets the clock,
   so a moving playhead cannot hide a stalled decoder. Logged as `preview watchdog:`.
 - A clip whose file fails to open is tried again after 2 s, then 4, 8… up to 60 s (`OpenRetry`); the error is shown once.
+- **A decoder that stops** (a codec error it cannot come back from, such as the system taking the codec for another app) reports
+  `Status::DecoderStopped`; `recover()` cannot help it. `EditorPreview.restartDecoder` closes the asset, so the other layers are
+  drawn without it, and opens it again: at once and silently the first time, after 2, 4, 8… 60 s and with a message when it stops
+  again within 30 s (`OpenRetry.stopped`).
 
 ### 5.5 Colour
 - Project colour space: `Rec709-SDR` (default) or `Rec2020-HLG` (HDR), chosen in New project and in the

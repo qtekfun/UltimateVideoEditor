@@ -19,6 +19,7 @@ enum class Status : int {
     OutOfMemory = 7,
     NotFound = 8,
     InvalidState = 9,
+    DecoderStopped = 10,  // preview only: the decoder of an open asset gave up and must be opened again (see previewError)
 };
 
 struct Error {
@@ -27,7 +28,17 @@ struct Error {
     // The preview's key of the asset whose decoder reported this, or -1 when the error belongs to no asset. Lets Kotlin
     // tell which file went away when a drive is pulled while it is open.
     int64_t asset = -1;
+    // The decoder that reported this will never produce another frame: only closing and opening the asset brings it back.
+    bool decoderStopped = false;
 };
+
+// What the preview tells Kotlin about an error of the decoder of [asset]. A stopped decoder gets a code of its own, because the
+// editor has to act on it (open the asset again) while any other decoder error is only shown.
+inline Error previewError(Error e, int64_t asset) {
+    e.asset = asset;
+    if (e.decoderStopped) e.code = Status::DecoderStopped;
+    return e;
+}
 
 // Minimal expected-like result (C++20 has no std::expected).
 template <typename T>
