@@ -158,9 +158,12 @@ std::string FfmpegDecoder::describe() const {
     return buf;
 }
 
-void FfmpegDecoder::reportError(Status code, const std::string& message) {
-    UV_LOGE("software decoder: %s", message.c_str());
-    if (callbacks_.onError) callbacks_.onError(Error{code, message});
+void FfmpegDecoder::stop(Status code, const std::string& message) {
+    failed_ = true;
+    UV_LOGE("software decoder stopped: %s", message.c_str());
+    Error error{code, message};
+    error.decoderStopped = true;
+    if (callbacks_.onError) callbacks_.onError(error);
 }
 
 bool FfmpegDecoder::have(int64_t frame) {
@@ -258,8 +261,7 @@ bool FfmpegDecoder::step() {
     std::string error;
     if (plan.step == Step::Seek) {
         if (!reader_->seek(plan.missing, &error)) {
-            failed_ = true;
-            reportError(Status::CodecError, "seek failed at frame " + std::to_string(plan.missing) + ": " + error);
+            stop(Status::CodecError, "seek failed at frame " + std::to_string(plan.missing) + ": " + error);
             return false;
         }
         std::lock_guard<std::mutex> lock(mu_);
@@ -280,8 +282,7 @@ bool FfmpegDecoder::step() {
         int64_t frame = 0;
         const ReadStatus status = reader_->decode(&frame, &error);
         if (status == ReadStatus::Failed) {
-            failed_ = true;
-            reportError(Status::CodecError, "decode failed near frame " + std::to_string(plan.missing) + ": " + error);
+            stop(Status::CodecError, "decode failed near frame " + std::to_string(plan.missing) + ": " + error);
             return false;
         }
         if (status == ReadStatus::EndOfStream) {
@@ -320,8 +321,7 @@ bool FfmpegDecoder::step() {
                     std::lock_guard<std::mutex> lock(mu_);
                     if (stop_) return true;
                 }
-                reportError(Status::OutOfMemory, "no buffer for a software-decoded frame");
-                failed_ = true;
+                stop(Status::OutOfMemory, "no buffer for a software-decoded frame");
                 return false;
             }
             AHardwareBuffer_Desc desc{};
@@ -332,8 +332,7 @@ bool FfmpegDecoder::step() {
                     std::lock_guard<std::mutex> lock(mu_);
                     free_.push_back(buffer);
                 }
-                failed_ = true;
-                reportError(Status::CodecError, "cannot map a frame buffer for writing");
+                stop(Status::CodecError, "cannot map a frame buffer for writing");
                 return false;
             }
             const bool converted = reader_->convertRgba(static_cast<uint8_t*>(address), static_cast<int32_t>(desc.stride * 4), &error);
@@ -343,8 +342,7 @@ bool FfmpegDecoder::step() {
                     std::lock_guard<std::mutex> lock(mu_);
                     free_.push_back(buffer);
                 }
-                failed_ = true;
-                reportError(Status::CodecError, "colour conversion failed: " + error);
+                stop(Status::CodecError, "colour conversion failed: " + error);
                 return false;
             }
             {

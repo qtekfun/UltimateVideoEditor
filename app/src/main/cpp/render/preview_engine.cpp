@@ -266,9 +266,7 @@ Result<AssetInfo> PreviewEngine::openAsset(uint32_t assetId, int fd, decode::Rat
     callbacks.onImageAvailable = [this, assetId] { thread_->post([this, assetId] { drain(assetId); }); };
     callbacks.isCached = [this, assetId](int64_t frame) { return cache_.contains(FrameKey{assetId, frame}); };
     callbacks.onError = [this, assetId](const Error& e) {
-        Error tagged = e;
-        tagged.asset = static_cast<int64_t>(assetId);
-        report(tagged);
+        report(decode::previewError(e, static_cast<int64_t>(assetId)));
     };
 
     auto opened = decode::openVideoDecoder(fd, fpsOverride, std::move(callbacks));
