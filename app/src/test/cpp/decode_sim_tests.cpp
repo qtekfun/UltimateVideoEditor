@@ -599,10 +599,24 @@ void errorsCarryTheirAsset() {
     CHECK(tagged.code == uv::decode::Status::IoError && tagged.message == "seek failed");
 }
 
+// A decoder that gave up is told apart from one that only reported something: the editor opens the first again. It used to be
+// reported like any other error and left open, which kept the whole preview black until the app was restarted (docs/QA.md, D30).
+void aStoppedDecoderIsToldApart() {
+    using uv::decode::Status;
+    uv::decode::Error stopped{Status::CodecError, "dequeue failed"};
+    stopped.decoderStopped = true;
+    const uv::decode::Error seen = uv::decode::previewError(stopped, 4);
+    CHECK(seen.code == Status::DecoderStopped && seen.asset == 4 && seen.message == "dequeue failed");
+    CHECK(static_cast<int>(Status::DecoderStopped) == 10);  // PreviewErrorCode.DecoderStopped in Kotlin
+    const uv::decode::Error running = uv::decode::previewError(uv::decode::Error{Status::IoError, "stream ends early"}, 4);
+    CHECK(running.code == Status::IoError && running.asset == 4);
+}
+
 }  // namespace
 
 int main() {
     errorsCarryTheirAsset();
+    aStoppedDecoderIsToldApart();
     sequentialLongGopIsOneSeekAndNearIdeal();
     sequentialShortGopIsOneSeek();
     decodeBoundAndDrawBoundBothNearIdeal();

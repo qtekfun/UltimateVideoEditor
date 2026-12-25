@@ -188,6 +188,17 @@ class MediaLossViewModelTest {
     }
 
     @Test
+    fun `a decoder being replaced says nothing while its file is readable`() = runTest(dispatcher) {
+        val h = harness()
+
+        h.vm.onIntent(EditorIntent.MediaFailureReported(h.vm.assetKey("a1"), null))
+        advanceUntilIdle()
+
+        assertTrue(h.state.missingMedia.isEmpty())
+        assertTrue(h.messages.isEmpty())
+    }
+
+    @Test
     fun `a failure that names no known file is shown as it is and marks nothing`() = runTest(dispatcher) {
         val h = harness()
 
