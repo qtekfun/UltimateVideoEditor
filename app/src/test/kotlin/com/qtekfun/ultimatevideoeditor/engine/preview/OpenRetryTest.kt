@@ -32,4 +32,53 @@ class OpenRetryTest {
         assertNull(retry.nextRetryInMs(0))
         assertTrue("after a success a new failure is reported again", retry.failed(1, 10))
     }
+
+    @Test
+    fun `a decoder that stopped is replaced at once and without a message`() {
+        val retry = OpenRetry(firstWaitMs = 1_000, maxWaitMs = 4_000, stableMs = 10_000)
+        retry.opened(4)
+        assertFalse(retry.stopped(4, 100_000))
+        assertTrue(retry.mayOpen(4, 100_000))
+        retry.opened(4)
+        assertNull(retry.nextRetryInMs(100_000))
+        assertFalse("it ran well for a while: a new stop starts over", retry.stopped(4, 200_000))
+        assertTrue(retry.mayOpen(4, 200_000))
+    }
+
+    @Test
+    fun `a decoder that keeps stopping after each reopen waits longer and is reported`() {
+        val retry = OpenRetry(firstWaitMs = 1_000, maxWaitMs = 4_000, stableMs = 10_000)
+        retry.stopped(4, 0)
+        retry.opened(4)
+        assertTrue(retry.stopped(4, 100))
+        assertFalse(retry.mayOpen(4, 1_099))
+        assertTrue(retry.mayOpen(4, 1_100))
+        retry.opened(4)
+        assertTrue(retry.stopped(4, 1_200))
+        assertFalse(retry.mayOpen(4, 3_199))
+        assertTrue("it is never given up", retry.mayOpen(4, 3_200))
+        assertTrue("other assets are not held back", retry.mayOpen(5, 1_200))
+    }
+
+    @Test
+    fun `a reopen that fails after a stop is reported and retried`() {
+        val retry = OpenRetry(firstWaitMs = 1_000, maxWaitMs = 4_000, stableMs = 10_000)
+        retry.stopped(4, 0)
+        assertTrue(retry.failed(4, 10))
+        assertFalse(retry.mayOpen(4, 1_009))
+        assertTrue(retry.mayOpen(4, 1_010))
+    }
+
+    @Test
+    fun `a retry that is due but not taken does not hide the wait of another asset`() {
+        val retry = OpenRetry(firstWaitMs = 1_000, maxWaitMs = 4_000, stableMs = 10_000)
+        retry.stopped(4, 0)  // its clip is off screen: due, but nobody opens it
+        retry.failed(5, 500)
+        assertEquals(1_000L, retry.nextRetryInMs(500))
+    }
+
+    @Test
+    fun `the native code for a stopped decoder is understood`() {
+        assertEquals(PreviewErrorCode.DecoderStopped, PreviewErrorCode.fromValue(10))
+    }
 }

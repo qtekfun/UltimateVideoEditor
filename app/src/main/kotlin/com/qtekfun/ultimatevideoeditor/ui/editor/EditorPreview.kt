@@ -26,6 +26,7 @@ import com.qtekfun.ultimatevideoeditor.engine.preview.OpenRetry
 import com.qtekfun.ultimatevideoeditor.engine.preview.Pressure
 import com.qtekfun.ultimatevideoeditor.proxy.ProxyManager
 import com.qtekfun.ultimatevideoeditor.engine.preview.PreviewEngine
+import com.qtekfun.ultimatevideoeditor.engine.preview.PreviewErrorCode
 import com.qtekfun.ultimatevideoeditor.engine.preview.PreviewException
 import com.qtekfun.ultimatevideoeditor.engine.preview.PreviewLayer
 import com.qtekfun.ultimatevideoeditor.engine.title.AndroidTitleRasterizer
@@ -116,8 +117,11 @@ class EditorPreview(
     private val onProxyFailed: (assetId: String) -> Unit = {},
     /** An asset was opened by the software (FFmpeg) decoder; [proxyAdvised] when it is too heavy for real time. */
     private val onSoftwareDecoding: (proxyAdvised: Boolean) -> Unit = {},
-    /** A decoder failed on the asset with this native key (an I/O or codec error mid-way); null reports it through [onError]. */
-    private val onAssetFailure: ((assetKey: Long, message: String) -> Unit)? = null,
+    /**
+     * A decoder failed on the asset with this native key (an I/O or codec error mid-way); null reports it through [onError].
+     * A null message: the decoder is being replaced, so there is something to say only if the file itself is gone.
+     */
+    private val onAssetFailure: ((assetKey: Long, message: String?) -> Unit)? = null,
     private val onError: (String) -> Unit,
 ) : AutoCloseable {
 
@@ -127,8 +131,9 @@ class EditorPreview(
     val engine: PreviewEngine? = try {
         PreviewEngine.create(cacheBudgetBytes = memory.cacheBudgetBytes) { e ->
             main.post {
-                val message = context.getString(R.string.s5_preview_error, e.message.orEmpty())
-                if (e.hasAsset && onAssetFailure != null) onAssetFailure.invoke(e.assetKey, message) else onError(message)
+                val restarting = e.hasAsset && e.errorCode == PreviewErrorCode.DecoderStopped && restartDecoder(e.assetKey.toInt())
+                val message = if (restarting) null else context.getString(R.string.s5_preview_error, e.message.orEmpty())
+                if (e.hasAsset && onAssetFailure != null) onAssetFailure.invoke(e.assetKey, message) else message?.let(onError)
             }
         }
     } catch (e: PreviewException) {
@@ -177,9 +182,15 @@ class EditorPreview(
     /** The file each open asset was opened from: a proxy switched on or off, or finished, reopens the asset. */
     private val openUris = HashMap<Int, String>()
     private val opening = HashSet<Int>()
+
+    /** Assets whose decoder stopped before their opening was noted here: closed again as soon as it is. */
+    private val stoppedWhileOpening = HashSet<Int>()
     // Assets that failed to open are tried again after a growing wait (a passing cause must not hide the clip for the session).
     private val openRetry = OpenRetry()
-    private val retryOpen = Runnable { if (!following) latest?.let(::show) }
+    private val retryOpen = Runnable {
+        if (!following) latest?.let(::show)
+        scheduleRetry(SystemClock.uptimeMillis())  // others may wait longer
+    }
     private var latest: PreviewScene? = null
 
     // Displayed size of each open video (rotation applied) and of each uploaded photo or sticker, in canvas pixels for
@@ -507,6 +518,36 @@ class EditorPreview(
         if (!following) latest?.let(::show)
     }
 
+    /**
+     * The decoder of [key] gave up (it broke, or the system took the codec back for another app while the editor was in the
+     * background) and never decodes again: close it, so the other layers are drawn without it, and open a fresh one. Left open it kept
+     * the whole preview black, because the scene waits for a picture of every layer. Returns true when the restart needs no message:
+     * false for a decoder that stopped again shortly after a restart (the next one waits longer).
+     */
+    private fun restartDecoder(key: Int): Boolean {
+        val engine = engine ?: return true
+        if (key in opening) {
+            stoppedWhileOpening += key
+            return true
+        }
+        if (key !in open) return true  // closed meanwhile
+        val now = SystemClock.uptimeMillis()
+        val again = openRetry.stopped(key, now)
+        open -= key
+        openUris -= key
+        engine.closeAsset(key)
+        scheduleRetry(now)
+        // While following, the next tick opens it.
+        if (!following) latest?.let(::show)
+        return !again
+    }
+
+    private fun scheduleRetry(nowMs: Long) {
+        val wait = openRetry.nextRetryInMs(nowMs) ?: return
+        main.removeCallbacks(retryOpen)
+        main.postDelayed(retryOpen, wait)
+    }
+
     /** Marks [key] as the most recently shown asset. */
     private fun touch(key: Int) {
         open -= key
@@ -543,6 +584,7 @@ class EditorPreview(
                 context.getString(R.string.s5_clip_not_previewable, e.message.orEmpty())
             }
             opening -= key
+            val stopped = stoppedWhileOpening.remove(key)
             if (error != null) {
                 val proxyOf = request.proxyAssetId
                 if (proxyOf != null) {
@@ -551,10 +593,7 @@ class EditorPreview(
                     onProxyFailed(proxyOf)
                 } else {
                     if (openRetry.failed(key, SystemClock.uptimeMillis())) onError(error)
-                    openRetry.nextRetryInMs(SystemClock.uptimeMillis())?.let { wait ->
-                        main.removeCallbacks(retryOpen)
-                        main.postDelayed(retryOpen, wait)
-                    }
+                    scheduleRetry(SystemClock.uptimeMillis())
                 }
                 if (!following) latest?.let(::show)  // lower layers may now be shown without it
                 return@launch
@@ -563,6 +602,10 @@ class EditorPreview(
             openRetry.opened(key)
             softwareInfo?.let { onSoftwareDecoding(it.proxyAdvised) }
             openUris[key] = request.uri
+            if (stopped) {
+                restartDecoder(key)
+                return@launch
+            }
             // The playhead may have moved while the asset was opening. While following, the next
             // tick sees the changed set of ready layers and re-anchors by itself.
             if (!following) latest?.let(::show)

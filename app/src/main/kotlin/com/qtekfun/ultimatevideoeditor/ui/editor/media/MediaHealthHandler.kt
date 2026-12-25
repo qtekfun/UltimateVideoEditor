@@ -110,13 +110,14 @@ internal class MediaHealthHandler(
     /**
      * A decoder or the mixer failed on the file with native key [assetKey] (a preview decode error or a mixer fault): see
      * [EditorIntent.MediaFailureReported]. A vanished volume makes every decoder of its files fail within moments, and each file is
-     * reported once; later failures of a file that is already missing are expected and say nothing.
+     * reported once; later failures of a file that is already missing are expected and say nothing. A null [detail] means the
+     * preview is recovering by itself: only a file that is gone is worth a message.
      */
-    fun mediaFailureReported(assetKey: Long, detail: String) {
+    fun mediaFailureReported(assetKey: Long, detail: String?) {
         val id = if (assetKey < 0) null else assetKeys.idFor(assetKey % LANE_STRIDE)
         val asset = state.value.assets.firstOrNull { it.id == id }
         if (asset == null) {
-            emit(EditorEffect.ShowMessage(detail))
+            detail?.let { emit(EditorEffect.ShowMessage(it)) }
             return
         }
         if (asset.id in state.value.missingMedia || !lossChecks.add(asset.id)) return
@@ -129,7 +130,7 @@ internal class MediaHealthHandler(
                     e.problem
                 }
                 if (problem == null) {
-                    emit(EditorEffect.ShowMessage(detail))  // the file is fine: an ordinary decode error
+                    detail?.let { emit(EditorEffect.ShowMessage(it)) }  // the file is fine: an ordinary decode error
                     return@launch
                 }
                 if (asset.id in state.value.missingMedia || state.value.assets.none { it.id == asset.id }) return@launch

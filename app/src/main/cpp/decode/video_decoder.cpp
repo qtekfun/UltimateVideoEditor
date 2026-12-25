@@ -350,6 +350,15 @@ void VideoDecoder::reportError(Status code, const std::string& message) {
     if (callbacks_.onError) callbacks_.onError(Error{code, message});
 }
 
+void VideoDecoder::stop(Status code, const std::string& message) {
+    failed_ = true;
+    sharedFailed_.store(true);
+    UV_LOGE("decoder stopped, error %d: %s", static_cast<int>(code), message.c_str());
+    Error error{code, message};
+    error.decoderStopped = true;
+    if (callbacks_.onError) callbacks_.onError(error);
+}
+
 bool VideoDecoder::needsFrame(int64_t frame) {
     {
         std::lock_guard<std::mutex> lock(unavailableMu_);
@@ -435,15 +444,11 @@ void VideoDecoder::seekTo(int64_t frame) {
         sought = AMediaExtractor_seekTo(extractor_, ptsUs, AMEDIAEXTRACTOR_SEEK_PREVIOUS_SYNC);
     }
     if (sought != AMEDIA_OK) {
-        failed_ = true;
-        sharedFailed_.store(true);
-        reportError(Status::IoError, "AMediaExtractor_seekTo failed");
+        stop(Status::IoError, "AMediaExtractor_seekTo failed");
         return;
     }
     if (AMediaCodec_flush(codec_) != AMEDIA_OK) {
-        failed_ = true;
-        sharedFailed_.store(true);
-        reportError(Status::CodecError, "AMediaCodec_flush failed (" + describe() + ")");
+        stop(Status::CodecError, "AMediaCodec_flush failed (" + describe() + ")");
         return;
     }
     resubmitCodecConfig();
@@ -486,9 +491,7 @@ void VideoDecoder::pump(int64_t lo, int64_t hi) {
         }
         if (AMediaCodec_queueInputBuffer(codec_, static_cast<size_t>(index), 0, static_cast<size_t>(size),
                                          static_cast<uint64_t>(std::max<int64_t>(sampleTime, 0)), 0) != AMEDIA_OK) {
-            failed_ = true;
-            sharedFailed_.store(true);
-            reportError(Status::CodecError, "AMediaCodec_queueInputBuffer failed (" + describe() + ")");
+            stop(Status::CodecError, "AMediaCodec_queueInputBuffer failed (" + describe() + ")");
             return;
         }
     }
@@ -512,9 +515,7 @@ void VideoDecoder::pump(int64_t lo, int64_t hi) {
         return;
     }
     if (out < 0) {
-        failed_ = true;
-        sharedFailed_.store(true);
-        reportError(Status::CodecError,
+        stop(Status::CodecError,
                     "AMediaCodec_dequeueOutputBuffer failed (" + std::to_string(out) + "; " + describe() + ")");
         return;
     }

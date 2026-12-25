@@ -13,6 +13,9 @@ enum class PreviewErrorCode(val value: Int) {
     OutOfMemory(7),
     NotFound(8),
     InvalidState(9),
+
+    /** The decoder of an open asset gave up for good; the asset has to be closed and opened again. */
+    DecoderStopped(10),
     Unknown(-1),
     ;
 
