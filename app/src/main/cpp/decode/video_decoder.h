@@ -85,6 +85,8 @@ private:
     size_t inFlightCount();
     bool pendingExpired(int64_t releasedMs) const;
     void reportError(Status code, const std::string& message);
+    // An error the codec does not come back from (it broke, or the system took it for another app): idles until shutdown.
+    void stop(Status code, const std::string& message);
     int64_t ptsToFrame(int64_t ptsUs) const;
 
     AMediaExtractor* extractor_ = nullptr;
@@ -115,7 +117,7 @@ private:
     bool awaitingFirstOutput_ = false;
     bool decoderPrimed_ = false;     // false until the first seek/feed
     bool inputEos_ = false;
-    bool failed_ = false;            // unrecoverable codec error; worker idles until shutdown
+    bool failed_ = false;            // unrecoverable codec error, see stop()
     int64_t seekGoal_ = -1;          // frame we seeked for; -1 when satisfied
     int64_t lastFrame_ = 0;          // highest decodable frame
     mutable std::mutex unavailableMu_;  // unavailable_ is read by the render thread (isUnavailable)

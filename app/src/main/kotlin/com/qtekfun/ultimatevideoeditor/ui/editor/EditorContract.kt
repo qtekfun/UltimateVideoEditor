@@ -442,9 +442,9 @@ sealed interface EditorIntent : UiIntent {
     /**
      * A decoder or the mixer failed on the file with native key [assetKey] while the project was open ([detail] says how). The
      * editor asks the file system whether it is still readable: if not (a drive was pulled) the asset becomes missing at once,
-     * once per loss; if it is, [detail] is shown as an ordinary error.
+     * once per loss; if it is, [detail] is shown as an ordinary error (null: the preview is recovering by itself, say nothing).
      */
-    data class MediaFailureReported(val assetKey: Long, val detail: String) : EditorIntent
+    data class MediaFailureReported(val assetKey: Long, val detail: String?) : EditorIntent
 
     /** "Check again" in the Missing media dialog: verify the unreadable files and clear the flag of those that can be read now. */
     data object RecheckMissingMedia : EditorIntent
