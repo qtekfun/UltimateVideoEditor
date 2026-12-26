@@ -3,11 +3,14 @@
 Format: newest first. `1.0.x` releases only fix bugs; `1.x.0` releases add features and never break saved projects (older files load,
 and fields added later are optional in the project JSON). The detail behind each decision is in `DECISIONS.md`.
 
-## Unreleased
+## 1.8.11
 
 - **The preview comes back by itself after using another video app.** Android can take the video decoder away from the editor while
   another app (a camera or another editor) needs it. The preview then stayed black, with the sound playing, until the app was
   restarted. A decoder that stops is now replaced at once, and the other layers stay visible meanwhile.
+
+- **Shorter name on the home screen.** The icon on the home screen now says Video editor.
+  The app keeps its full name, ultimateVE, in the system settings and inside the app.
 
 ## 1.8.10
 
