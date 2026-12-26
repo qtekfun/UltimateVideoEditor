@@ -39,7 +39,8 @@ androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "a
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
 
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
-robolectric-android-all = { module = "org.robolectric:android-all-instrumented", version = "17-robolectric-16653203-i7" }
+# The Android image of the screenshot tests. It must be the one Robolectric uses for their `sdk = [36]` (Android 16), not the newest.
+robolectric-android-all = { module = "org.robolectric:android-all-instrumented", version = "16-robolectric-13921718-2-i7" }
 roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
 roborazzi-junit-rule = { module = "io.github.takahirom.roborazzi:roborazzi-junit-rule", version.ref = "roborazzi" }
