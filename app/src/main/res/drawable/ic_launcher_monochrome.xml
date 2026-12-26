@@ -1,23 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Themed-icon layer: the same shapes in one colour; the system tints it. Same geometry as the foreground. -->
+<!-- The launcher icon in one colour, for themed icons, which only keep the alpha. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#FF000000"
-        android:pathData="M34,35 L55,35 Q58,35 58,38 L58,40 Q58,43 55,43 L34,43 Q31,43 31,40 L31,38 Q31,35 34,35 Z" />
+        android:fillAlpha="0.6"
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M32.5,35L50.5,35Q51.33,35 52,35.15Q52.06,35.96 52.68,36.51L54.93,38.47Q55,38.95 55,39.5L55,41Q55,45.5 50.5,45.5L32.5,45.5Q28,45.5 28,41L28,39.5Q28,35 32.5,35Z" />
     <path
-        android:fillColor="#FF000000"
-        android:pathData="M43,48 L74,48 Q77,48 77,51 L77,53 Q77,56 74,56 L43,56 Q40,56 40,53 L40,51 Q40,48 43,48 Z" />
+        android:fillAlpha="0.6"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M41.5,49L56.5,49L56.5,59.5L41.5,59.5Q37,59.5 37,55L37,53.5Q37,49 41.5,49ZM67.5,59.5L67.5,49L74.5,49Q79,49 79,53.5L79,55Q79,59.5 74.5,59.5L67.5,59.5Z" />
     <path
-        android:fillColor="#FF000000"
-        android:pathData="M34,61 L67,61 Q70,61 70,64 L70,66 Q70,69 67,69 L34,69 Q31,69 31,66 L31,64 Q31,61 34,61 Z" />
+        android:fillAlpha="0.6"
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M34.5,63L55.5,63Q56.03,63 56.5,63.06L56.5,73.44Q56.03,73.5 55.5,73.5L34.5,73.5Q30,73.5 30,69L30,67.5Q30,63 34.5,63Z" />
     <path
-        android:fillColor="#FF000000"
-        android:pathData="M52,33 L56,33 L56,80 L52,80 Z" />
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M47,27 L61,27 L54,35 Z" />
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M56,29.5L68,29.5Q70,29.5 70,31.5L70,35L64.3,39.99L64.3,77Q64.3,79.3 62,79.3Q59.7,79.3 59.7,77L59.7,39.99L54,35L54,31.5Q54,29.5 56,29.5Z" />
 </vector>

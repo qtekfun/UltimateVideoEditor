@@ -3,6 +3,10 @@
 Format: newest first. `1.0.x` releases only fix bugs; `1.x.0` releases add features and never break saved projects (older files load,
 and fields added later are optional in the project JSON). The detail behind each decision is in `DECISIONS.md`.
 
+## 1.8.12
+
+- **New app icon.** In the style of the other apps of the suite.
+
 ## 1.8.11
 
 - **The preview comes back by itself after using another video app.** Android can take the video decoder away from the editor while
