@@ -1,0 +1,7 @@
+#
+# Accepted findings of tools/security/scan-deps.sh. Each one needs a reason and an end date:
+#
+#   [[IgnoredVulns]]
+#   id = "GHSA-..."
+#   ignoreUntil = 2027-03-01
+#   reason = "..."

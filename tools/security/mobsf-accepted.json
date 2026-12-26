@@ -1,0 +1,9 @@
+{
+  "high": {
+    "certificate: Missing Code Signing certificate": "CI scans the release build before it is signed; the release workflow signs it."
+  },
+  "permission": {
+    "android.permission.POST_NOTIFICATIONS": "Progress of the export.",
+    "android.permission.RECORD_AUDIO": "Voice-over recorded in the editor; asked for when recording."
+  }
+}
