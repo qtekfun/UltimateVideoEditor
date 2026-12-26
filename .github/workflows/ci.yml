@@ -4,6 +4,9 @@ on:
   push:
     branches: [master]
   pull_request:
+  # A vulnerability can be published without a change here.
+  schedule:
+    - cron: "35 4 * * 1"
 
 # A newer push to the same ref makes the older run pointless.
 concurrency:
@@ -103,3 +106,65 @@ jobs:
           path: app/build/reports/tests/
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Release APK and its libraries, for the apk-security job
+        run: |
+          ./gradlew assembleRelease
+          mkdir -p build/scan
+          ./gradlew -q :app:dependencies --configuration releaseRuntimeClasspath > build/scan/dependencies.txt
+          cp app/build/outputs/apk/release/app-release*.apk build/scan/app.apk
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk-to-scan
+          path: build/scan/
+          if-no-files-found: error
+          retention-days: 3
+
+  # After the build, over the very APK it made: nothing is compiled twice.
+  apk-security:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk-to-scan
+          path: build/scan
+
+      - name: Known vulnerabilities in the libraries
+        run: tools/security/scan-deps.sh build/scan/dependencies.txt
+
+      - name: Static analysis of the APK
+        if: ${{ !cancelled() }}
+        run: tools/security/scan-apk.sh build/scan/app.apk
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: security-reports
+          path: |
+            build/security/*.json
+            build/security/*.txt
+          if-no-files-found: ignore
+          retention-days: 7
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # gitleaks v8.30.1, by digest: every commit of the branch.
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo \
+            ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git --redact --verbose --no-banner /repo
