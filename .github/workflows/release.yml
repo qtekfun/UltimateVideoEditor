@@ -60,6 +60,15 @@ jobs:
             echo "::warning::UVEDITOR_KEYSTORE_BASE64 is not set; this manual build stays unsigned."
           fi
 
+      # Robolectric's Android jars, as the CI of master left them. Read only: nothing else could read
+      # a copy saved here. Without a copy, the tests download them.
+      - name: Restore Robolectric Android jars
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-${{ runner.os }}-
+
       # The unit tests include OfflineGuaranteeTest, so a release can never ship a network permission or tracker.
       - name: Tests, lint and release build
         env:
