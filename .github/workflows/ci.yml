@@ -86,6 +86,16 @@ jobs:
           APT=(-o Acquire::ForceIPv4=true -o Acquire::http::Timeout=20 -o Acquire::Retries=2)
           sudo apt-get "${APT[@]}" update -qq && sudo apt-get "${APT[@]}" install -y -qq ffmpeg
 
+      # Robolectric downloads its Android jars while the tests run, outside Gradle's cache, and Maven
+      # Central sometimes refuses them. A partial match is still useful: only what is missing gets
+      # downloaded.
+      - name: Cache Robolectric Android jars
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-${{ runner.os }}-
+
       - name: Unit tests and debug build
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --console=plain --max-workers=4
 
