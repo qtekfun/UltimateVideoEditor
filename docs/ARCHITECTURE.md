@@ -2,7 +2,7 @@
 
 A one-page tour for someone who is about to change the code. The authoritative detail lives in
 [SPECS.md](../SPECS.md) (section numbers are quoted below), the reasons for choices in
-[DECISIONS.md](../DECISIONS.md), the engineering rules in [CLAUDE.md](../CLAUDE.md).
+[DECISIONS.md](../DECISIONS.md).
 
 ## 1. The shape of the app
 

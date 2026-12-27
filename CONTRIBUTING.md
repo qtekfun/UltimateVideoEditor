@@ -1,7 +1,7 @@
 # Contributing
 
-Thanks for helping with ultimateVE. Read [CLAUDE.md](CLAUDE.md) first: it holds the engineering rules (UI/engine
-isolation, integer frame time, MVI, explicit errors) that every change must follow. Everything (code, comments,
+Thanks for helping with ultimateVE. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first. Every change must
+follow the engineering rules: UI/engine isolation, integer frame time, MVI and explicit errors. Everything (code, comments,
 commits, docs) is in English.
 
 ## Branches and pull requests

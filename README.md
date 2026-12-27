@@ -88,7 +88,7 @@ app/src/main/cpp/
 - **Zero-copy frames.** Decoded frames live in `AHardwareBuffer`s shared with the GPU, in an LRU cache with a strict byte budget.
 - **One render plan.** Preview, export and audio all consume `domain/RenderPlan.kt`, so what you see is what is exported.
 
-Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (overview), [SPECS.md](SPECS.md) (technical), [PRD.md](PRD.md) (product), [CLAUDE.md](CLAUDE.md) (engineering rules).
+Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (overview), [SPECS.md](SPECS.md) (technical), [PRD.md](PRD.md) (product).
 
 ## Requirements
 
