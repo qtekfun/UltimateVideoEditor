@@ -76,7 +76,7 @@ androidComponents {
 }
 
 android {
-    namespace = "com.qtekfun.ultimatevideoeditor"
+    namespace = "com.alforjadigital.ultimatevideoeditor"
     // Compose 1.13 (BOM 2026.11) is built against API 37.1 and refuses an older compileSdk.
     compileSdk {
         version = release(37) {
@@ -86,7 +86,7 @@ android {
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
-        applicationId = "com.qtekfun.ultimatevideoeditor"
+        applicationId = "com.alforjadigital.ultimatevideoeditor"
         // Debug-only helper for shared test devices: -PappIdSuffix=.mine installs next to the normal app.
         (findProperty("appIdSuffix") as String?)?.let { applicationIdSuffix = it }
         minSdk = 31

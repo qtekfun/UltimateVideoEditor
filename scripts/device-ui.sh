@@ -99,7 +99,7 @@ ui_force_english() {
 ui_launch() {
     ui_force_english
     adb_ shell am force-stop "$pkg"
-    adb_ shell am start -n "$pkg/com.qtekfun.ultimatevideoeditor.MainActivity" >/dev/null
+    adb_ shell am start -n "$pkg/com.alforjadigital.ultimatevideoeditor.MainActivity" >/dev/null
     sleep 3
 }
 

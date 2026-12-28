@@ -4,7 +4,7 @@
 #     --project NAME   project card in the hub              (default "Sample review")
 #     --file NAME      file name to save as                 (default "Sample review 4K.mp4")
 #     --dir DIR        folder on the phone's storage         (default /sdcard/Movies)
-#     --pkg PKG        package to drive                      (default com.qtekfun.ultimatevideoeditor)
+#     --pkg PKG        package to drive                      (default com.alforjadigital.ultimatevideoeditor)
 #     --frames N --seconds S   expected frame count / duration (default 42891 / 714.85)
 #     --attach         do not drive the UI: the export is already running (or finished); only poll and verify
 #     --verify-only    only pull and check the file that exists
@@ -20,7 +20,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 project="Sample review"
 fname="Sample review 4K.mp4"
 dir="/sdcard/Movies"
-pkg="com.qtekfun.ultimatevideoeditor"
+pkg="com.alforjadigital.ultimatevideoeditor"
 want_frames=42891
 want_seconds=714.85
 attach=0
@@ -145,7 +145,7 @@ drive_ui() {
         adb_ shell cmd locale set-app-locales "$pkg" --locales en > /dev/null 2>&1 || true
     fi
     if ! focus | grep -q "$pkg/"; then
-        adb_ shell am start -n "$pkg/com.qtekfun.ultimatevideoeditor.MainActivity" > /dev/null
+        adb_ shell am start -n "$pkg/com.alforjadigital.ultimatevideoeditor.MainActivity" > /dev/null
         sleep 3
     fi
     if ! focus | grep -q "$pkg/"; then echo "the app is not in the foreground: $(focus)" >&2; return 6; fi

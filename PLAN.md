@@ -12,7 +12,7 @@ walk through on the reference phone (test phone). `[ ]` means not built, or a ga
 `docs/PRIVACY.md` states it and `OfflineGuaranteeTest` enforces the technical part.
 
 ## Phase 0 — Scaffold
-- [x] Gradle Kotlin DSL project, version catalog, `com.qtekfun.ultimatevideoeditor`, minSdk 31, NDK/CMake from the command line
+- [x] Gradle Kotlin DSL project, version catalog, `com.alforjadigital.ultimatevideoeditor`, minSdk 31, NDK/CMake from the command line
 - [x] Jetpack Compose + Material 3 + Navigation, theme, edge-to-edge
 - [x] `uveditor_engine` shared library with JNI, MVI base contracts, `.gitignore`, GPL-3.0 licence, README
 - [x] Unit-test and instrumented smoke-test wiring; CI (`.github/workflows/ci.yml`)
@@ -115,7 +115,7 @@ walk through on the reference phone (test phone). `[ ]` means not built, or a ga
 - [x] Toolbar order editor with a More menu; the audio lane defaults to 1.5x height (SPECS 5.1, 5.36)
 - [x] Projects screen in library style (SPECS 4.2); bundle export and import as visible, cancellable jobs with real byte progress, watched by `ExportService` (SPECS 5.24)
 - [x] Missing media hardening: unplugged USB drives no longer crash (`MediaAccess`), local crash log of up to five reports, relink by scanning folders over several folders in one session (SPECS 4.1, 5.40)
-- [x] Package renamed to `com.qtekfun.ultimatevideoeditor` (docs/RELEASE.md); releases carry a gzipped R8 `mapping.txt.gz`; real-device export timings in `docs/BENCHMARKS.md`
+- [x] Package renamed to `com.alforjadigital.ultimatevideoeditor` (docs/RELEASE.md); releases carry a gzipped R8 `mapping.txt.gz`; real-device export timings in `docs/BENCHMARKS.md`
 - [x] HDR level: automatic dimming of HLG/PQ clips whose diffuse content is above 203 nit, per-project "HDR brightness" and per-clip switch, Ultra HDR photos in HDR projects (SPECS 5.44, DECISIONS "HDR level"); [ ] seen on a device (below)
 - [x] Languages (SPECS 5.43, `docs/TRANSLATING.md`, DECISIONS "Translations"), in stages: [x] 1 mechanism, guard tests, language picker, Projects screen, New project, About, export/backup/import dialogs, bars and notifications (Spanish); [ ] 2 editor toolbar, inspector and sheets ([x] 2a toolbar, menus, layout sheet, top bar, transport, selection bar; [x] 2b inspector, view-model messages, missing media and relink dialogs); [x] 3 tray, library, captions, titles; [x] 4 toolbar guide, onboarding, privacy statement (the online user guide and the website stay English); [x] 5 error messages of the lower layers. The allow-list `app/src/test/i18n/unmigrated.txt` is empty.
 - Removed from the plan by the privacy rule: ML cutout, subject-detecting reframe, neural voices, vocal isolation, speaker captions,
