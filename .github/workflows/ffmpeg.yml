@@ -27,7 +27,7 @@ permissions:
 jobs:
   host-tests:
     name: FFmpeg host tests
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, alforja]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,7 +43,7 @@ jobs:
   android-build:
     name: Build static FFmpeg (arm64)
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, alforja]
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -99,7 +99,7 @@ jobs:
   app-with-ffmpeg:
     name: Engine linked against FFmpeg
     needs: android-build
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, alforja]
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
