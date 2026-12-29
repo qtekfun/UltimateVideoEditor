@@ -3,6 +3,10 @@
 Format: newest first. `1.0.x` releases only fix bugs; `1.x.0` releases add features and never break saved projects (older files load,
 and fields added later are optional in the project JSON). The detail behind each decision is in `DECISIONS.md`.
 
+## 1.8.14
+
+- New package name: `com.alforjadigital.ultimatevideoeditor`. Android sees a new app: it installs next to the old one and does not take its data.
+
 ## 1.8.13
 
 - **The name in your language.** The name under the icon follows the phone's language: Editor de vídeo in Spanish.
