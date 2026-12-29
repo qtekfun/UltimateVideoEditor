@@ -1,4 +1,4 @@
-# Files under src/main/kotlin/com/qtekfun/ultimatevideoeditor that still have words typed into the code (English only for now).
+# Files under src/main/kotlin/com/alforjadigital/ultimatevideoeditor that still have words typed into the code (English only for now).
 # One path prefix per line, relative to that folder. HardCodedTextRatchetTest fails for any other file that has such words,
 # and fails for an entry that no longer has any. The list is EMPTY since the last translation stage: do not add to it.
 # A literal that is data and not words says so on its own line with `// i18n-ok: reason`.

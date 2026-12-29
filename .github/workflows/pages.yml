@@ -11,9 +11,9 @@ on:
     paths:
       - 'docs/**'
       - 'scripts/gen-site.py'
-      - 'app/src/main/kotlin/com/qtekfun/ultimatevideoeditor/ui/editor/EditorIcons.kt'
-      - 'app/src/main/kotlin/com/qtekfun/ultimatevideoeditor/ui/editor/SelectionBar.kt'
-      - 'app/src/main/kotlin/com/qtekfun/ultimatevideoeditor/ui/editor/guide/ToolbarGuide.kt'
+      - 'app/src/main/kotlin/com/alforjadigital/ultimatevideoeditor/ui/editor/EditorIcons.kt'
+      - 'app/src/main/kotlin/com/alforjadigital/ultimatevideoeditor/ui/editor/SelectionBar.kt'
+      - 'app/src/main/kotlin/com/alforjadigital/ultimatevideoeditor/ui/editor/guide/ToolbarGuide.kt'
       - '.github/workflows/pages.yml'
 
 permissions:
@@ -26,7 +26,8 @@ concurrency:
 jobs:
   build:
     name: Build the site
-    runs-on: ubuntu-latest
+    if: ${{ !github.event.repository.private }} # no Pages for private repositories in this plan
+    runs-on: [self-hosted, alforja]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -49,7 +50,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, alforja]
     timeout-minutes: 10
     permissions:
       pages: write

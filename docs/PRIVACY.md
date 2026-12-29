@@ -65,7 +65,7 @@ it) and unlinking a folder removes it from the list.
 ## How to verify it yourself
 
 1. Look at the manifest: `app/src/main/AndroidManifest.xml` declares only the five `uses-permission` entries above. In the built APK,
-   `aapt2 dump permissions app-debug.apk` lists those five and `com.qtekfun.ultimatevideoeditor.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`,
+   `aapt2 dump permissions app-debug.apk` lists those five and `com.alforjadigital.ultimatevideoeditor.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`,
    a private permission that AndroidX adds so the app's own broadcast receivers cannot be called from other apps; it
    grants access to nothing.
 2. On the phone: Settings > Apps > ultimateVE > Permissions shows at most Notifications and Microphone (the latter only once you have used the voice-over); in a firewall app or with

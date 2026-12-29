@@ -66,7 +66,7 @@ quita de la lista.
 ## Cómo comprobarlo tú mismo
 
 1. Mira el manifiesto: `app/src/main/AndroidManifest.xml` declara solo las cinco entradas `uses-permission` de arriba. En el APK
-   compilado, `aapt2 dump permissions app-debug.apk` lista esas cinco y `com.qtekfun.ultimatevideoeditor.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`,
+   compilado, `aapt2 dump permissions app-debug.apk` lista esas cinco y `com.alforjadigital.ultimatevideoeditor.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`,
    un permiso privado que AndroidX añade para que los receptores de difusión de la propia app no puedan ser llamados desde otras apps;
    no da acceso a nada.
 2. En el teléfono: Ajustes > Apps > ultimateVE > Permisos muestra como mucho Notificaciones y Micrófono (este último solo si has usado la voz en off); en una app cortafuegos o con

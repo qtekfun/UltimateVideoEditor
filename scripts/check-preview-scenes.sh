@@ -2,7 +2,7 @@
 # Plays synthetic scenes through the native preview (DebugPreviewActivity scene mode) and checks that no layer
 # freezes the preview: a variable frame rate clip with gaps (like phone video) used to stall every layer of
 # the scene and could leave the preview black (docs/QA.md, D24).
-#   PKG=com.qtekfun.ultimatevideoeditor.<suffix> scripts/check-preview-scenes.sh <adb-serial> [seconds]
+#   PKG=com.alforjadigital.ultimatevideoeditor.<suffix> scripts/check-preview-scenes.sh <adb-serial> [seconds]
 # Needs ffmpeg and a debug build installed with an id suffix. The clips are copied into the app's private
 # files and deleted at the end. Exit 0 when every scene passes.
 set -euo pipefail
@@ -33,7 +33,7 @@ for row in "vfr 30" "cfr60,vfr 60" "cfr60,cfr30 60"; do
     paths=$(echo "$1" | tr ',' '\n' | sed "s|.*|/data/data/$pkg/files/&.mp4|" | paste -sd,)
     adb -s "$serial" shell am force-stop "$pkg"
     adb -s "$serial" logcat -c
-    adb -s "$serial" shell am start -n "$pkg/com.qtekfun.ultimatevideoeditor.debug.DebugPreviewActivity" \
+    adb -s "$serial" shell am start -n "$pkg/com.alforjadigital.ultimatevideoeditor.debug.DebugPreviewActivity" \
         --es scene "$paths" --ei seconds "$secs" >/dev/null
     sleep $((secs + 5))
     line=$(adb -s "$serial" logcat -d -s UVPreviewDebug:* | grep "UVQA scene:" | tail -n 1 || true)
