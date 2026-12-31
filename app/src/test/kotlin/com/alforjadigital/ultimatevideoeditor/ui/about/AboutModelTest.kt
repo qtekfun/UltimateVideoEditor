@@ -84,7 +84,6 @@ class AboutModelTest {
         val snapshot = controller.snapshot()
         assertEquals("report text", snapshot.crashReport)
         assertEquals("0.1.0 (100)", snapshot.version.display)
-        assertEquals("https://github.com/qtekfun/UltimateVideoEditor", snapshot.repositoryUrl)
 
         controller.deleteCrashReport()
         assertNull(controller.snapshot().crashReport)

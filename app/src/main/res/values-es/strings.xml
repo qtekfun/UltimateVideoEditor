@@ -494,7 +494,6 @@
     <string name="about_engine_version">Motor v%1$s</string>
     <string name="about_licence">Licencia</string>
     <string name="about_licence_body">%1$s. Software libre: puedes redistribuirlo y modificarlo según los términos de la licencia, sin garantía.</string>
-    <string name="about_source_code">Código fuente: %1$s</string>
     <string name="about_full_licence">Texto completo de la licencia</string>
     <string name="about_privacy">Privacidad</string>
     <string name="about_privacy_body">Nada sale de tu dispositivo: sin permiso de red, sin cuentas, sin analíticas y sin servicio de informes de fallos.</string>
