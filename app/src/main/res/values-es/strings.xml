@@ -516,9 +516,6 @@
     <string name="about_help">Ayuda</string>
     <string name="about_toolbar_guide">Guía de la barra de herramientas</string>
     <string name="about_toolbar_guide_hint">Qué hace cada símbolo del editor. Forma parte de la app y funciona sin conexión.</string>
-    <string name="about_online_guide">Guía en línea</string>
-    <string name="about_online_guide_hint">Abre la guía de usuario completa en tu navegador (%1$s). La app sigue sin conexión: no carga nada, lo hace tu navegador.</string>
-    <string name="about_no_browser">No se encontró ningún navegador en este dispositivo.</string>
     <string name="about_show_tips">Mostrar los consejos de nuevo</string>
     <string name="about_tips_message">Los consejos aparecerán la próxima vez que abras la lista de proyectos.</string>
     <string name="about_unavailable">(no disponible)</string>

@@ -1,6 +1,6 @@
 // GoogleTest-free host tests for the audio playback core: time math, clock mapping, resampler,
 // clip buffer, snapshot parsing, mixer and the AudioCore state machine driven by a fake decoder.
-// Build/run: see tests/CMakeLists.txt (documented in CLAUDE.md).
+// Build/run: see tests/CMakeLists.txt.
 #include <atomic>
 #include <chrono>
 #include <cmath>

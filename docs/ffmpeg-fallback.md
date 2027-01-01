@@ -21,7 +21,7 @@ code (about 1,1 MB more for AV1, see below). Default builds, CI and APK size are
 ## How to enable it
 
 1. Get the static libraries. Do **not** build them on a small laptop (a minimal build is still a long compile): run the manual
-   workflow `FFmpeg fallback` on GitHub (`Actions` > `FFmpeg fallback` > `Run workflow`) and download the artifact
+   workflow `FFmpeg fallback` of this repository (`Actions` > `FFmpeg fallback` > `Run workflow`) and download the artifact
    `ffmpeg-android-arm64`. Or, on a machine with the NDK r29 and time: `scripts/build-ffmpeg-android.sh [output dir]`.
 2. Build the app against it:
 
@@ -61,7 +61,7 @@ older artifact without it still links, it just has no AV1).
 - **Demuxers:** mov, matroska, mpegts, mpegps, avi, asf, flv, ogg, mp3, wav, flac, aac, ac3, eac3, h264, hevc, m4v, mpegvideo,
   mxf, amr, rm, ivf, dts, yuv4mpegpipe. Parsers for the matching codecs (AV1 included).
 
-The workflow `.github/workflows/ffmpeg.yml` builds it (about a minute and a half on a runner), reports the sizes, uploads the
+The workflow `.forgejo/workflows/ffmpeg.yml` builds it (about a minute and a half on a runner), reports the sizes, uploads the
 libraries and headers as an artifact (nothing binary is committed), then compiles and links the engine against them.
 
 **Measured sizes (CI, stripped static libraries, arm64):**

@@ -1,0 +1,132 @@
+name: FFmpeg fallback
+
+# The software-decoding fallback is optional and off in the default build (docs/ffmpeg-fallback.md), so it is
+# not part of the CI: run this workflow by hand when the fallback changes.
+#   - host-tests: the readers against the distribution's libav;
+#   - android-build: builds the pinned minimal static LGPL FFmpeg for arm64 with the NDK and reports sizes;
+#   - app-with-ffmpeg (after the build): compiles and links the engine against it, proving the glue.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ffmpeg-${{ github.ref }}
+  cancel-in-progress: true
+
+# The machine of the runners is small and shared: this wins over gradle.properties.
+env:
+  GRADLE_OPTS: >-
+    -Dorg.gradle.jvmargs=-Xmx1792m -Dorg.gradle.workers.max=2 -Dorg.gradle.daemon=false
+    -Dorg.gradle.project.kotlin.compiler.execution.strategy=in-process
+
+jobs:
+  host-tests:
+    name: FFmpeg host tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install libav development files and the ffmpeg CLI
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq ffmpeg libavformat-dev libavcodec-dev libswscale-dev libswresample-dev libavutil-dev pkg-config
+
+      - name: Readers against a real libav
+        run: scripts/run-ffmpeg-host-tests.sh
+
+  android-build:
+    name: Build static FFmpeg (arm64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: https://github.com/actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Android SDK with the NDK
+        run: |
+          tools/ci/install-android-sdk.sh
+          echo "ANDROID_NDK_HOME=${ANDROID_HOME:-/opt/android-sdk}/ndk/29.0.14206865" >> "$GITHUB_ENV"
+
+      # dav1d (AV1) is built with meson and ninja; pkg-config lets FFmpeg's configure find it.
+      - name: Install the dav1d build tools
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq meson ninja-build pkg-config
+
+      - name: Build
+        run: scripts/build-ffmpeg-android.sh build/ffmpeg-android
+
+      - name: Report sizes
+        run: |
+          {
+            echo "### FFmpeg for arm64-v8a (static, stripped)"
+            echo '```'
+            cat build/ffmpeg-android/install/BUILDINFO.txt
+            echo
+            ls -l build/ffmpeg-android/install/lib/*.a | awk '{printf "%10d  %s\n", $5, $9}'
+            du -ch build/ffmpeg-android/install/lib/*.a | tail -1
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: https://code.forgejo.org/forgejo/upload-artifact@cb8afe72b42edc798abfb8fcb556cf660d894245 # v5
+        with:
+          name: ffmpeg-android-arm64
+          path: |
+            build/ffmpeg-android/install/include
+            build/ffmpeg-android/install/lib/*.a
+            build/ffmpeg-android/install/licenses
+            build/ffmpeg-android/install/BUILDINFO.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  app-with-ffmpeg:
+    name: Engine linked against FFmpeg
+    needs: android-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: https://github.com/actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Android SDK
+        run: tools/ci/install-android-sdk.sh
+
+      - uses: https://code.forgejo.org/forgejo/download-artifact@769f970437aa3291b13f35dc23fc87967d7fb19f # v7
+        with:
+          name: ffmpeg-android-arm64
+          path: ffmpeg-android
+
+      - name: Build the app with software decoding
+        run: ./gradlew :app:assembleDebug -Puveditor.ffmpeg="$GITHUB_WORKSPACE/ffmpeg-android"
+
+      - name: Report the engine size and check FFmpeg is inside
+        run: |
+          so="$(find app/build -name libuveditor_engine.so -path '*arm64-v8a*' | head -1)"
+          ls -l "$so"
+          NM="$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+          # FFmpeg's symbols are private (--exclude-libs); its decoder names are still in the binary.
+          strings -a "$so" | grep -m3 -E 'prores|mpeg2video|FFmpeg' || true
+          # The AV1 decoder (dav1d) must be inside, not just FFmpeg.
+          strings -a "$so" | grep -m1 -E 'libdav1d|dav1d' || { echo "dav1d is not in the engine" && exit 1; }
+          {
+            echo "### libuveditor_engine.so with FFmpeg"
+            echo '```'
+            ls -l "$so" | awk '{print $5 "  " $9}'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          "$NM" -D --defined-only "$so" | grep -c avcodec_ && echo "FFmpeg symbols leaked: check --exclude-libs" && exit 1 || true

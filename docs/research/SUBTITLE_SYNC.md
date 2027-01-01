@@ -225,7 +225,7 @@ text; (7) cue list sorted by confidence. Optional: a diagnostic overlay that sho
 ## 8. Privacy-rule change if the owner approves a local model (a description, not a decision)
 
 What currently forbids it: `DECISIONS.md` section "Privacy (user rule: no AI...)" (whisper.cpp removed, "no AI"), `docs/PRIVACY.md`
-(line "No AI or machine-learning features and no models, downloaded or bundled"), `CLAUDE.md` privacy rule, `OfflineGuaranteeTest`
+(line "No AI or machine-learning features and no models, downloaded or bundled"), the privacy rule of the project, `OfflineGuaranteeTest`
 (network permission, networking APIs, socket headers, analytics deps; it does **not** currently scan for model files, the model ban is
 policy only).
 
@@ -237,7 +237,7 @@ Edits for a *local-only* model (never online):
   licensed multilingual CTC; this was not verified here).
 - `docs/PRIVACY.md`: replace the "no models" bullet with "one optional on-device speech model; audio never leaves the phone; the model is
   delivered without the app ever using the network".
-- `CLAUDE.md`: privacy section and the Captions section ("there is no speech recognition") updated; `THIRD_PARTY_NOTICES.md`.
+- The project rules: privacy section and the Captions section ("there is no speech recognition") updated; `THIRD_PARTY_NOTICES.md`.
 - `OfflineGuaranteeTest`: keep every network check unchanged; add (a) an allow-list of model file names/hashes if a model is bundled, (b)
   a check that no model-download code exists. It must keep failing on INTERNET and on download APIs.
 - Delivery options (the owner decides): **(A) add-on app** `com.alforjadigital.ultimatevideoeditor.speech` holding the models and the engine,

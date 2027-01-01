@@ -68,7 +68,6 @@ fun AboutScreen(
     var confirmClear by remember { mutableStateOf(false) }
     var tipsMessage by remember { mutableStateOf(false) }
     var guideOpen by rememberSaveable { mutableStateOf(false) }
-    var browserMissing by remember { mutableStateOf(false) }
     val unavailable = stringResource(R.string.about_unavailable)
     val language = LocalConfiguration.current.locales[0].language
     // The statement is shipped in each language it has been translated to (docs/PRIVACY.<language>.md); the others read the English one.
@@ -223,12 +222,6 @@ fun AboutScreen(
             Section(stringResource(R.string.about_help)) {
                 OutlinedButton(onClick = { guideOpen = true }) { Text(stringResource(R.string.about_toolbar_guide)) }
                 Text(stringResource(R.string.about_toolbar_guide_hint), style = MaterialTheme.typography.bodySmall)
-                OutlinedButton(onClick = { browserMissing = !openOnlineGuide(context) }) { Text(stringResource(R.string.about_online_guide)) }
-                Text(
-                    stringResource(R.string.about_online_guide_hint, AboutController.ONLINE_GUIDE_URL),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                if (browserMissing) Text(stringResource(R.string.about_no_browser), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(onClick = { controller.showTipsAgain(); tipsMessage = true }) { Text(stringResource(R.string.about_show_tips)) }
                 if (tipsMessage) Text(stringResource(R.string.about_tips_message), style = MaterialTheme.typography.bodySmall)
             }
@@ -284,12 +277,4 @@ private fun copyToClipboard(context: Context, text: String) {
 private fun share(context: Context, text: String) {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
     context.startActivity(Intent.createChooser(send, context.getString(R.string.about_crash_share_title)))
-}
-
-/** Hands the guide's address to the browser (the user tapped for it); returns false when no app can open it. */
-private fun openOnlineGuide(context: Context): Boolean = try {
-    context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(AboutController.ONLINE_GUIDE_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    true
-} catch (e: android.content.ActivityNotFoundException) {
-    false
 }

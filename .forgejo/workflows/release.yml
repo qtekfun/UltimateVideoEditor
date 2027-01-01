@@ -1,0 +1,298 @@
+# SPDX-FileCopyrightText: 2026 UltimateVideoEditor contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Release (see docs/RELEASE.md).
+# - Tag vX.Y.Z (push): checks the tag against versionName, runs the checks, builds the
+#   unsigned APK, signs and verifies it in a job of its own (the only one that sees the key: no Gradle,
+#   plugin or library runs there) and publishes a release of this repository with the APK and its SHA-256.
+#   Then it sends the same version to internal testing in Google Play (docs/google-play.md).
+# - Manual dispatch: a dry run that builds and checks everything and publishes nothing.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+# The machine of the runners is small and shared: this wins over gradle.properties.
+env:
+  GRADLE_OPTS: >-
+    -Dorg.gradle.jvmargs=-Xmx1792m -Dorg.gradle.workers.max=2 -Dorg.gradle.daemon=false
+    -Dorg.gradle.project.kotlin.compiler.execution.strategy=in-process
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      publish: ${{ steps.v.outputs.publish }}
+      code: ${{ steps.code.outputs.code }}
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Version and mode
+        id: v
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          version=$(sed -n 's/^versionName=//p' gradle/version.properties)
+          test -n "$version" || { echo "::error::No versionName in gradle/version.properties"; exit 1; }
+          if [[ "$EVENT" == push && "$REF_TYPE" == tag ]]; then
+            publish=true
+            test "v$version" = "$GITHUB_REF_NAME" \
+              || { echo "::error::Tag $GITHUB_REF_NAME does not match versionName $version"; exit 1; }
+            grep -q "^## \[$version\]" CHANGELOG.md \
+              || { echo "::error::CHANGELOG.md has no section for $version"; exit 1; }
+          else
+            publish=false
+            echo "::notice::Dry run of $version: builds and checks everything, publishes nothing"
+          fi
+          { echo "version=$version"; echo "publish=$publish"; } >> "$GITHUB_OUTPUT"
+
+      - name: Release notes
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" {found=1; next} found && /^## \[/ {exit} found {print}' \
+            CHANGELOG.md > notes.md
+
+      - uses: https://github.com/actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: https://github.com/gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Android SDK
+        run: tools/ci/install-android-sdk.sh
+
+      # Unsigned: the signing secrets are not in this job.
+      - name: Check and build the release APK and the bundle for Google Play
+        run: ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease
+
+      # It turns a minified stack trace back into readable names: kept with the release. 60 MB of text, 4 MB packed.
+      - name: R8 mapping
+        run: gzip -9 -c app/build/outputs/mapping/release/mapping.txt > mapping.txt.gz
+
+      - name: Version code
+        id: code
+        run: |
+          code=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["elements"][0]["versionCode"])' \
+            < app/build/outputs/apk/release/output-metadata.json)
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - uses: https://code.forgejo.org/forgejo/upload-artifact@cb8afe72b42edc798abfb8fcb556cf660d894245 # v5
+        with:
+          name: unsigned-apk
+          path: |
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            notes.md
+            mapping.txt.gz
+          if-no-files-found: error
+          retention-days: 7
+
+      - uses: https://code.forgejo.org/forgejo/upload-artifact@cb8afe72b42edc798abfb8fcb556cf660d894245 # v5
+        with:
+          name: unsigned-bundle
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 7
+
+  # Only the Android SDK's own tools run here, next to the key.
+  sign:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/release
+            tools/ci
+
+      - uses: https://code.forgejo.org/forgejo/download-artifact@769f970437aa3291b13f35dc23fc87967d7fb19f # v7
+        with:
+          name: unsigned-apk
+          path: unsigned
+
+      - uses: https://github.com/actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Android SDK
+        run: tools/ci/install-android-sdk.sh
+
+      # --alignment-preserved: apksigner otherwise moves the entries, and a rebuild would no longer
+      # match (checked in the next step).
+      - name: Sign the APK
+        env:
+          UVEDITOR_KEYSTORE_BASE64: ${{ secrets.UVEDITOR_KEYSTORE_BASE64 }}
+          UVEDITOR_KEYSTORE_PASSWORD: ${{ secrets.UVEDITOR_KEYSTORE_PASSWORD }}
+          UVEDITOR_KEY_PASSWORD: ${{ secrets.UVEDITOR_KEY_PASSWORD }}
+          PUBLISH: ${{ needs.apk.outputs.publish }}
+        run: |
+          if [[ -z "$UVEDITOR_KEYSTORE_BASE64" ]]; then
+            if [[ "$PUBLISH" == true ]]; then
+              echo "::error::Missing signing secrets (UVEDITOR_KEYSTORE_BASE64, see docs/RELEASE.md)"; exit 1
+            fi
+            echo "::warning::Dry run without signing secrets: the APK is unsigned"; exit 0
+          fi
+          bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          work=$(mktemp -d)
+          keystore="$work/release.jks"
+          trap 'rm -rf "$work"' EXIT
+          (umask 077 && base64 -d <<< "$UVEDITOR_KEYSTORE_BASE64" > "$keystore")
+          apk=$(find unsigned -name app-release-unsigned.apk)
+          "$bt/apksigner" sign --alignment-preserved true \
+            --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled false \
+            --ks "$keystore" --ks-key-alias release \
+            --ks-pass env:UVEDITOR_KEYSTORE_PASSWORD --key-pass env:UVEDITOR_KEY_PASSWORD \
+            --out signed.apk "$apk"
+
+      # The default `bash -e` has no pipefail: commands that must fail the step are not piped.
+      - name: Verify, name and hash the APK
+        env:
+          VERSION: ${{ needs.apk.outputs.version }}
+          PUBLISH: ${{ needs.apk.outputs.publish }}
+        run: |
+          bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          unsigned=$(find unsigned -name app-release-unsigned.apk)
+          if [[ -f signed.apk ]]; then
+            src=signed.apk
+            python3 -I tools/release/same_contents.py "$unsigned" "$src"
+            certs=$("$bt/apksigner" verify --print-certs "$src")
+            { echo '```'; grep -v WARNING <<< "$certs" || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          elif [[ "$PUBLISH" != true ]]; then
+            src="$unsigned"
+          else
+            echo "::error::No signed release APK"; exit 1
+          fi
+          badging=$("$bt/aapt2" dump badging "$src")
+          head -n 1 <<< "$badging"
+          [[ "$badging" == *"versionName='$VERSION'"* ]] \
+            || { echo "::error::The APK is not version $VERSION"; exit 1; }
+          apk="UltimateVideoEditor-$VERSION.apk"
+          cp "$src" "$apk"
+          sha256sum "$apk" > "$apk.sha256"
+          cat "$apk.sha256" >> "$GITHUB_STEP_SUMMARY"
+          cp "$(find unsigned -name notes.md)" notes.md
+          cp "$(find unsigned -name mapping.txt.gz)" mapping.txt.gz
+
+      - uses: https://code.forgejo.org/forgejo/upload-artifact@cb8afe72b42edc798abfb8fcb556cf660d894245 # v5
+        with:
+          name: apk
+          path: |
+            UltimateVideoEditor-*.apk*
+            notes.md
+            mapping.txt.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [apk, sign]
+    if: needs.apk.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: https://code.forgejo.org/forgejo/download-artifact@769f970437aa3291b13f35dc23fc87967d7fb19f # v7
+        with:
+          name: apk
+
+      # A draft until every file is in it: nobody finds a release without its APK.
+      - name: Publish the release
+        env:
+          TOKEN: ${{ github.token }}
+          API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}/releases
+          VERSION: ${{ needs.apk.outputs.version }}
+        run: |
+          apk="UltimateVideoEditor-$VERSION.apk"
+          sha256sum -c "$apk.sha256"
+          # The backticks are Markdown for the notes, not a command.
+          # shellcheck disable=SC2016
+          printf '\nSHA-256: `%s`\n' "$(cut -d' ' -f1 "$apk.sha256")" >> notes.md
+          api() { curl -fsS --retry 3 -H "Authorization: token $TOKEN" "$@"; }
+          python3 - > release.json <<'PY'
+          import json, os, pathlib
+          print(json.dumps({
+              "tag_name": os.environ["GITHUB_REF_NAME"],
+              "name": "UltimateVideoEditor " + os.environ["VERSION"],
+              "body": pathlib.Path("notes.md").read_text(),
+              "draft": True,
+          }))
+          PY
+          id=$(api -H 'Content-Type: application/json' -d @release.json "$API" \
+            | python3 -c 'import json, sys; print(json.load(sys.stdin)["id"])')
+          for file in "$apk" "$apk.sha256" mapping.txt.gz; do
+            api -o /dev/null -F "attachment=@$file" "$API/$id/assets?name=$file"
+          done
+          api -o /dev/null -X PATCH -H 'Content-Type: application/json' -d '{"draft": false}' "$API/$id"
+
+  # Last and on its own: if Google refuses, the release is already out and only this job is run again.
+  # The key here is the upload key, not the one of the APK. A dry run signs and logs in, and sends nothing.
+  play:
+    needs: [apk, sign, publish]
+    if: ${{ !cancelled() && needs.sign.result == 'success' && (needs.publish.result == 'success' || needs.apk.outputs.publish != 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/release
+            fastlane/metadata
+
+      - uses: https://code.forgejo.org/forgejo/download-artifact@769f970437aa3291b13f35dc23fc87967d7fb19f # v7
+        with:
+          name: unsigned-bundle
+          path: bundle
+
+      - uses: https://github.com/actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Sign the bundle with the upload key
+        id: bundle
+        env:
+          PLAY_UPLOAD_KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 }}
+          PLAY_UPLOAD_PASSWORD: ${{ secrets.PLAY_UPLOAD_PASSWORD }}
+        run: |
+          if [[ -z "$PLAY_UPLOAD_KEYSTORE_BASE64" ]]; then
+            echo "::warning::No upload key (PLAY_UPLOAD_KEYSTORE_BASE64): nothing goes to Google Play"; exit 0
+          fi
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          (umask 077 && base64 -d <<< "$PLAY_UPLOAD_KEYSTORE_BASE64" > "$work/upload.jks")
+          file=$(find bundle -name '*.aab')
+          jarsigner -keystore "$work/upload.jks" -storepass:env PLAY_UPLOAD_PASSWORD "$file" upload > /dev/null
+          # An unsigned bundle is refused only after the whole upload: find out here.
+          result=$(jarsigner -verify "$file")
+          [[ "$result" == *"jar verified"* ]] || { echo "::error::The bundle is not signed"; exit 1; }
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+
+      - name: Send it to internal testing
+        if: steps.bundle.outputs.file != ''
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          FILE: ${{ steps.bundle.outputs.file }}
+          CODE: ${{ needs.apk.outputs.code }}
+          PUBLISH: ${{ needs.apk.outputs.publish }}
+        run: |
+          if [[ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]]; then
+            echo "::warning::No service account (PLAY_SERVICE_ACCOUNT_JSON): nothing goes to Google Play"
+          elif [[ "$PUBLISH" == true ]]; then
+            python3 tools/release/play_upload.py "$FILE" "$CODE"
+          else
+            python3 tools/release/play_upload.py --check
+          fi

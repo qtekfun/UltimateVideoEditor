@@ -3,7 +3,7 @@
 // GOP, fractional frame rates, and the software audio decoder.
 //
 // Needs libav development files and the ffmpeg CLI to make the clips: scripts/run-ffmpeg-host-tests.sh builds
-// and runs this (CI job "FFmpeg host tests" in .github/workflows/ffmpeg.yml). Not part of the default test run.
+// and runs this (CI job "FFmpeg host tests" in .forgejo/workflows/ffmpeg.yml). Not part of the default test run.
 //
 // Each test clip carries its frame number in the picture: frame N is flat grey with luma (3N mod 200) + 20, so a
 // decoded picture identifies itself even through lossy coding. Usage: ffmpeg_reader_tests <directory with clips>.

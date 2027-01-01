@@ -5,11 +5,10 @@ How a release is built, signed and listed. Nothing here needs an account with a 
 
 ## Versioning
 
-- **One place:** `gradle/version.properties` (`versionName=MAJOR.MINOR.PATCH`).
-- **`versionCode`** is derived: `major * 10000 + minor * 100 + patch` (0.1.0 is 100, 1.2.3 is 10203). Minor and patch
-  must be below 100. For a one-off build the code can be forced with `-Puveditor.versionCode=<n>`.
-- **Tags:** a release is the commit that sets the version plus an annotated tag `v<versionName>`. The release
-  workflow refuses a tag that does not match the file.
+- **One place:** `gradle/version.properties` (`versionName=MAJOR.MINOR.PATCH`), as plain SemVer. There are no release candidates.
+- **`versionCode`** is derived, never set by hand: `(MAJOR*10000 + MINOR*100 + PATCH) * 100 + 99`, as in the other apps, so `1.8.15` is
+  `1081599`. Up to 1.8.14 it was not multiplied (10814). Minor and patch must be below 100.
+- **Tags:** a release is the commit that sets the version plus a tag `v<versionName>`. The release workflow refuses a tag that does not match.
 - The version is shown in **About** and written into local crash reports.
 
 ## Application id change (first release after 0.3.13)
@@ -37,67 +36,29 @@ The release variant is minified and shrunk with R8 (`app/proguard-rules.pro`). J
 calls by name and the `@Serializable` project models are kept. Keep the `mapping.txt` of every shipped build: it turns
 a minified stack trace from a crash report back into readable names.
 
-Without any signing configuration the build is **unsigned**, which is what the CI workflow produces.
+Gradle always leaves both **unsigned**.
 
 ## Signing
 
-The keystore and its passwords are never committed (`keystore.properties`, `*.jks` and `*.keystore` are ignored).
+Releases are signed with the project's own key. Create it once and keep it somewhere safe and backed up: if it is lost, users have to
+uninstall to update. Only the `sign` job of the release workflow sees it, and nothing of the project runs there. Secrets of the
+repository (Settings, Actions, Secrets):
 
-1. Create a keystore once and keep backups offline (losing it means no more updates under the same identity):
-
-   ```bash
-   keytool -genkeypair -v -keystore ~/ultimatevideo-release.jks -alias ultimatevideo \
-     -keyalg RSA -keysize 4096 -validity 10000
-   ```
-
-2. Give Gradle the values, either with a `keystore.properties` file at the repository root:
-
-   ```properties
-   storeFile=/home/you/ultimatevideo-release.jks
-   storePassword=...
-   keyAlias=ultimatevideo
-   keyPassword=...
-   ```
-
-   or with environment variables: `UVEDITOR_KEYSTORE_FILE`, `UVEDITOR_KEYSTORE_PASSWORD`, `UVEDITOR_KEY_ALIAS`,
-   `UVEDITOR_KEY_PASSWORD`.
-
-3. Build and verify:
-
-   ```bash
-   ./gradlew :app:assembleRelease :app:bundleRelease
-   "$ANDROID_HOME/build-tools/<version>/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
-   ```
-
-If only some of the four values are present the build stays unsigned, so a partial setup cannot sign with a wrong key.
+- `UVEDITOR_KEYSTORE_BASE64`: `base64 -w0` of the keystore, whose key has the alias `release`.
+- `UVEDITOR_KEYSTORE_PASSWORD`, `UVEDITOR_KEY_PASSWORD`.
 
 ## CI
 
-- **`ci.yml`** runs the unit tests, host tests and a debug build on every pull request.
-- **`release.yml`** (manual run or a `v*` tag) runs the tests, lint, and builds the APK and AAB. A **tag** publishes a
-  GitHub Release with `ultimateVE-<version>.apk`, the AAB, `SHA256SUMS.txt` and the R8 `mapping.txt.gz` (gzip of `mapping.txt`; `gunzip` it before `retrace`); it is marked as a
-  pre-release while the major version is 0. A tagged build **fails if the signing secrets are missing**, so an unsigned
-  file is never published. A manual run only keeps the files as workflow artifacts (30 days).
-  The release also gets `ultimateVE-<version>-user-guide.pdf`, printed by headless Chrome from the generated user guide
-  page (`scripts/gen-site.py`, pandoc from apt). That step is `continue-on-error`: if it fails the release ships without
-  the PDF and says so in a warning.
-- **`pages.yml`** (push to `master` touching `docs/` or the toolbar guide, or manual) builds the documentation site with
-  `scripts/gen-site.py` (pandoc plus Python, nothing from a CDN) and deploys it with `actions/deploy-pages`. Enable it once, with
-  Pages' source set to GitHub Actions: `gh api -X POST repos/qtekfun/UltimateVideoEditor/pages -f build_type=workflow`
-  (use `-X PUT` to switch an existing site). The address is `https://qtekfun.github.io/UltimateVideoEditor/`; the About screen links to it.
+- **`ci.yml`** runs on every pull request: unit tests and a debug build, the native host tests, known vulnerabilities in the libraries, the
+  analysis of the release APK and the search for secrets.
+- **`release.yml`** runs on a tag `v*`: tests, lint, APK and bundle; signs the APK in a job of its own; publishes a release with
+  `UltimateVideoEditor-<version>.apk`, its SHA-256 and the R8 `mapping.txt.gz` (`gunzip` it before `retrace`), and sends the bundle to
+  internal testing in Google Play ([google-play.md](google-play.md)). A tag without signing secrets fails, so nothing unsigned is ever
+  published. Run by hand, it is a dry run that publishes nothing.
+- **`ffmpeg.yml`** runs by hand when the software-decoding fallback changes.
 
-### GitHub secrets (one time, same scheme as the other ultimate* repositories)
-
-Create the key on your own machine (step 1 of Signing above) and then add the four repository secrets:
-
-```sh
-base64 -w0 ~/ultimatevideo-release.jks | gh secret set UVEDITOR_KEYSTORE_BASE64 -R qtekfun/UltimateVideoEditor
-gh secret set UVEDITOR_KEYSTORE_PASSWORD -R qtekfun/UltimateVideoEditor
-gh secret set UVEDITOR_KEY_ALIAS -R qtekfun/UltimateVideoEditor        # ultimatevideo
-gh secret set UVEDITOR_KEY_PASSWORD -R qtekfun/UltimateVideoEditor
-```
-
-To publish: set `versionName` in `gradle/version.properties`, merge, then `git tag v<versionName> && git push origin v<versionName>`.
+To publish: set `versionName`, add `## [X.Y.Z]` to `CHANGELOG.md` and `fastlane/metadata/android/<language>/changelogs/<versionCode>.txt`,
+merge, then `git tag v<versionName> && git push origin v<versionName>`.
 
 ## Release checklist
 
@@ -106,7 +67,7 @@ To publish: set `versionName` in `gradle/version.properties`, merge, then `git t
    network permission, no networking APIs, no tracking dependencies).
 3. **Permissions review:** `aapt2 dump badging app-release.apk` lists exactly these `uses-permission` entries and nothing else:
    `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PROCESSING`, `FOREGROUND_SERVICE_DATA_SYNC` and `POST_NOTIFICATIONS`
-   (all for the export's foreground service and its notification, see `docs/PRIVACY.md`), plus the app's own
+   (all for the export's foreground service and its notification, see `docs/PRIVACY.md`), `RECORD_AUDIO` (voice-over), plus the app's own
    `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (added by AndroidX; it only guards the app's own receivers). `INTERNET` or any
    other permission appearing is a release blocker (`OfflineGuaranteeTest` checks the manifest source; this step checks the merged result,
    which can gain entries from a library). The manifest declares one service, `ExportService` (not exported).
@@ -179,7 +140,7 @@ Size log (R8-minified, arm64-v8a only):
 > - Export MP4 (H.264 or HEVC, HDR HLG when your phone supports it) with presets for YouTube, Shorts, TikTok and Reels.
 > - Projects, EDL and FCPXML files stay yours: export a bundle and open it on another device.
 >
-> Free software (GPL-3.0). Source code and privacy statement are in the app under About.
+> The privacy statement is in the app under About.
 
 *Check each claim against the build being released before publishing; remove what is not shipped yet.*
 
@@ -193,7 +154,8 @@ Size log (R8-minified, arm64-v8a only):
   users can delete projects and caches in the app, or uninstall).
 - **Permissions declared:** `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PROCESSING`, `FOREGROUND_SERVICE_DATA_SYNC` (a foreground
   service so an export keeps running when the user leaves the app) and `POST_NOTIFICATIONS` (its progress notification, optional).
-  No network, location, contacts, storage, camera or microphone permission. The foreground service types are declared as
+  `RECORD_AUDIO` is only for recording a voice-over, asked when the user starts one; the take stays on the device.
+  No network, location, contacts, storage or camera permission. The foreground service types are declared as
   `mediaProcessing` (media encoding); `dataSync` is only the type Android 12 to 14 offers and no data is synchronised.
 - **Data handling statement:** all projects, media references and caches stay in the app's private storage on the
   device. Media files are read through the system file picker. Crash reports are text files stored locally and only
@@ -229,8 +191,8 @@ rendered here, so look at it once at 48dp, 72dp and with a circular mask before 
   candidates: a change is tested on the reference phone as the signed build of the previous tag, then tagged.
 - **Fixes after a newer minor exists.** Branch `release/1.0` from the last `1.0.x` tag, cherry-pick the fix, bump `gradle/version.properties`
   on that branch, tag from it. Otherwise fix on `master`.
-- **Every fix** gets a regression test in the same pull request (CLAUDE.md, Testing rules) and an entry in `CHANGELOG.md`.
-- **Dependencies.** Dependabot opens the PRs (Mondays). Merge a PR when CI is green, it adds no permission or network library, and
-  `THIRD_PARTY_NOTICES.md` is still true; a release workflow dry run (`gh workflow run release.yml --ref <branch without a slash>`) is
+- **Every fix** gets a regression test in the same pull request and an entry in `CHANGELOG.md`.
+- **Dependencies.** Renovate opens the PRs (Saturdays). Merge a PR when CI is green, it adds no permission or network library, and
+  `THIRD_PARTY_NOTICES.md` is still true; a dry run of the release workflow is
   needed for Actions and Gradle plugin bumps.
 - **Security reports** follow `SECURITY.md`.

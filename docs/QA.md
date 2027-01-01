@@ -8,7 +8,7 @@ had tested, a stall that only a 16 fps clip showed) from reaching the user again
 2. **`scripts/qa-smoke.sh`**, on a phone, before a release and after anything that touches decode, export, audio or the editor. It is
    not in CI. It exports and inspects real files, so it sees what the first layer cannot.
 
-Rule (CLAUDE.md, Testing rules): every defect found on a device gets a regression test in the same PR, and a device-only defect gets a
+Rule: every defect found on a device gets a regression test in the same PR, and a device-only defect gets a
 check in the smoke runner. Add the row to the table below when you do.
 
 ## Running the smoke runner

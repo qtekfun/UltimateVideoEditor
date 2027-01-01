@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the static documentation site (GitHub Pages) and the page the PDF guide is printed from.
+"""Builds the static documentation site and the page the PDF guide is printed from.
 
     scripts/gen-site.py --out _site
 
@@ -18,7 +18,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KT = os.path.join(ROOT, "app/src/main/kotlin/com/alforjadigital/ultimatevideoeditor/ui/editor")
-REPO = "https://github.com/qtekfun/UltimateVideoEditor"
+REPO = "https://alforjadigital.com"
 
 # source markdown (relative to docs/) -> (output name, title)
 DOCS = [

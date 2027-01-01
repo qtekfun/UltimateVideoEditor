@@ -17,7 +17,7 @@ Licensed under [GPL-3.0](LICENSE). Third-party components are listed in [THIRD_P
 > 13 native host test programs, run in CI). The last releases were smoke-tested on a real phone (test phone, Android 16); the
 > checklist of what has still not been seen on a phone is the [Verification debt](PLAN.md#verification-debt) table in `PLAN.md`.
 > From 1.0 on, `1.0.x` releases only fix bugs and `1.x.0` releases add features without breaking saved projects
-> ([CHANGELOG.md](CHANGELOG.md), [SECURITY.md](SECURITY.md)). Report problems as GitHub issues.
+> ([CHANGELOG.md](CHANGELOG.md), [SECURITY.md](SECURITY.md)). Report problems to the address at <https://alforjadigital.com>.
 
 ## What it does
 
@@ -99,7 +99,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (overview), [SPECS.md](SPE
 ## Setup (command line, Linux)
 
 ```sh
-git clone https://github.com/qtekfun/UltimateVideoEditor.git
+git clone <address of this repository>
 cd UltimateVideoEditor
 
 export JAVA_HOME=/path/to/jdk-21
@@ -126,17 +126,17 @@ adb -s <serial> shell am start -n com.alforjadigital.ultimatevideoeditor/.MainAc
 ```
 
 CI runs the unit tests, the debug build and the native host tests on every pull request
-(`.github/workflows/ci.yml`) and uploads the debug APK as an artifact.
+(`.forgejo/workflows/ci.yml`) and uploads the debug APK as an artifact.
 
 ### Release build
 
 ```sh
-./gradlew :app:assembleRelease :app:bundleRelease   # R8-minified; unsigned unless a keystore is configured
+./gradlew :app:assembleRelease :app:bundleRelease   # R8-minified; always unsigned
 ```
 
-The version lives in `gradle/version.properties`; signing values come from a git-ignored `keystore.properties` or
-`UVEDITOR_*` environment variables, never from the repository. The `Release build` workflow (manual or on a `v*` tag)
-builds the unsigned APK and AAB with checksums and the R8 mapping, and needs no secrets. Details, the store listing
+The version lives in `gradle/version.properties`. Every build is unsigned: the release workflow
+(`.forgejo/workflows/release.yml`, on a `v*` tag) signs the APK and the AAB in a job of its own, with the key kept in
+the CI secrets, and publishes the APK with its checksums and the R8 mapping. Details, the store listing
 text and the release checklist are in [docs/RELEASE.md](docs/RELEASE.md).
 
 ### Device notes

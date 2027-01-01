@@ -1,0 +1,184 @@
+# SPDX-FileCopyrightText: 2026 UltimateVideoEditor contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  # A vulnerability can be published without a change here.
+  schedule:
+    - cron: "35 4 * * 1"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# The machine of the runners is small and shared: this wins over gradle.properties.
+env:
+  GRADLE_OPTS: >-
+    -Dorg.gradle.jvmargs=-Xmx1792m -Dorg.gradle.workers.max=2 -Dorg.gradle.daemon=false
+    -Dorg.gradle.project.kotlin.compiler.execution.strategy=in-process
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: https://github.com/gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Lint the workflows and the scripts of the CI
+        run: |
+          tools/ci/install-tools.sh actionlint
+          # actionlint knows GitHub's syntax only: Forgejo takes the full address of an action.
+          actionlint -color -ignore 'specifying action "https://.+" in invalid format' .forgejo/workflows/*.yml
+
+      - name: Test the upload to Google Play
+        run: python3 -m unittest discover -s tools/release
+
+      - uses: https://github.com/actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Android SDK
+        run: tools/ci/install-android-sdk.sh
+
+      # ffmpeg writes the PCM-in-MOV files that MovAudioScanTableTest scans: without it the test skips itself.
+      - name: ffmpeg
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends ffmpeg
+
+      - name: Check and build
+        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug
+
+      - name: Upload reports
+        if: failure()
+        uses: https://code.forgejo.org/forgejo/upload-artifact@cb8afe72b42edc798abfb8fcb556cf660d894245 # v5
+        with:
+          name: reports
+          path: |
+            app/build/reports/
+            build/reports/
+          retention-days: 14
+
+      - name: Release APK and its libraries, for the apk-security job
+        run: |
+          ./gradlew assembleRelease
+          mkdir -p build/scan
+          ./gradlew -q :app:dependencies --configuration releaseRuntimeClasspath > build/scan/dependencies.txt
+          cp app/build/outputs/apk/release/app-release*.apk build/scan/app.apk
+
+      - uses: https://code.forgejo.org/forgejo/upload-artifact@cb8afe72b42edc798abfb8fcb556cf660d894245 # v5
+        with:
+          name: apk-to-scan
+          path: build/scan/
+          if-no-files-found: error
+          retention-days: 3
+
+  # Pure-logic C++ built with the desktop toolchain: no NDK, no device.
+  native:
+    runs-on: ubuntu-latest
+    # The self-test needs ffmpeg 6 or later (`-display_rotation`); the default image, Debian 12, has 5.1.
+    container:
+      image: node:22-trixie
+    timeout-minutes: 40
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compiler tools and ffmpeg
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends g++ cmake ninja-build ffmpeg
+
+      - name: Native unit tests
+        run: scripts/run-native-tests.sh
+
+      # The lifetime rules of the audio core under AddressSanitizer/UBSan and ThreadSanitizer (a use-after-free
+      # in the audio callback crashed the app on a device).
+      - name: Audio core under sanitizers
+        env:
+          UV_REQUIRE_SANITIZERS: "1"
+        run: scripts/run-sanitizer-tests.sh
+
+      - name: CMake host tests
+        run: |
+          cmake -S app/src/main/cpp/tests -B build/uv-host -G Ninja
+          cmake --build build/uv-host --parallel 2
+          ctest --test-dir build/uv-host --output-on-failure
+
+      # The assertions of the device smoke test (scripts/qa/check-export.py) must be able to fail: good and broken
+      # files made with ffmpeg.
+      - name: QA assertions self-test
+        run: scripts/qa/selftest.sh
+
+  # After the build, over the very APK it made: nothing is compiled twice.
+  apk-security:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The jobs have no Docker of their own: MobSF runs next to this one.
+    services:
+      mobsf:
+        # The image of tools/security/scan-apk.sh.
+        image: opensecurity/mobile-security-framework-mobsf:v4.7.1@sha256:1b45341273da0e3e520a979903b5c75a5814d165e31e3093fe20540ae70dec96
+        env:
+          MOBSF_API_KEY: only-for-this-job
+          MOBSF_DISABLE_AUTHENTICATION: "1"
+        # Its own health check never passes here, and the job would wait for it.
+        options: --no-healthcheck
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: https://code.forgejo.org/forgejo/download-artifact@769f970437aa3291b13f35dc23fc87967d7fb19f # v7
+        with:
+          name: apk-to-scan
+          path: build/scan
+
+      - name: gitleaks and osv-scanner
+        run: tools/ci/install-tools.sh gitleaks osv-scanner
+
+      - name: Known vulnerabilities in the libraries
+        run: tools/security/scan-deps.sh build/scan/dependencies.txt
+
+      - name: Static analysis of the APK
+        if: ${{ !cancelled() }}
+        env:
+          MOBSF_URL: http://mobsf:8000
+          MOBSF_KEY: only-for-this-job
+        run: tools/security/scan-apk.sh build/scan/app.apk
+
+      - uses: https://code.forgejo.org/forgejo/upload-artifact@cb8afe72b42edc798abfb8fcb556cf660d894245 # v5
+        if: ${{ !cancelled() }}
+        with:
+          name: security-reports
+          path: |
+            build/security/*.json
+            build/security/*.txt
+          if-no-files-found: ignore
+          retention-days: 7
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Every commit of the branch.
+      - name: gitleaks
+        run: |
+          tools/ci/install-tools.sh gitleaks
+          gitleaks git --redact --verbose --no-banner .
