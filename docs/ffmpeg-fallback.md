@@ -21,7 +21,7 @@ code (about 1,1 MB more for AV1, see below). Default builds, CI and APK size are
 ## How to enable it
 
 1. Get the static libraries. Do **not** build them on a small laptop (a minimal build is still a long compile): run the manual
-   workflow `FFmpeg fallback` on GitHub (`Actions` > `FFmpeg fallback` > `Run workflow`) and download the artifact
+   workflow `FFmpeg fallback` of this repository (`Actions` > `FFmpeg fallback` > `Run workflow`) and download the artifact
    `ffmpeg-android-arm64`. Or, on a machine with the NDK r29 and time: `scripts/build-ffmpeg-android.sh [output dir]`.
 2. Build the app against it:
 

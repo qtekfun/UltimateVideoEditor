@@ -1,5 +1,5 @@
 // GoogleTest-free host tests for the pure-logic parts of the timeline engine.
-// Build/run: see tests/CMakeLists.txt (documented in CLAUDE.md).
+// Build/run: see tests/CMakeLists.txt.
 #include <algorithm>
 #include <cmath>
 #include <cstdio>

@@ -3,23 +3,28 @@
 Format: newest first. `1.0.x` releases only fix bugs; `1.x.0` releases add features and never break saved projects (older files load,
 and fields added later are optional in the project JSON). The detail behind each decision is in `DECISIONS.md`.
 
-## Unreleased
+## [Unreleased]
 
 - A link to the source code, in Settings. The code is public again.
 
-## 1.8.14
+## [1.8.15]
+
+- Built, signed and published from the project's own server.
+- About no longer links to the source code nor to the online guide. The toolbar guide is still inside the app.
+
+## [1.8.14]
 
 - New package name: `com.alforjadigital.ultimatevideoeditor`. Android sees a new app: it installs next to the old one and does not take its data.
 
-## 1.8.13
+## [1.8.13]
 
 - **The name in your language.** The name under the icon follows the phone's language: Editor de vídeo in Spanish.
 
-## 1.8.12
+## [1.8.12]
 
 - **New app icon.** In the style of the other apps of the suite.
 
-## 1.8.11
+## [1.8.11]
 
 - **The preview comes back by itself after using another video app.** Android can take the video decoder away from the editor while
   another app (a camera or another editor) needs it. The preview then stayed black, with the sound playing, until the app was
@@ -28,13 +33,13 @@ and fields added later are optional in the project JSON). The detail behind each
 - **Shorter name on the home screen.** The icon on the home screen now says Video editor.
   The app keeps its full name, ultimateVE, in the system settings and inside the app.
 
-## 1.8.10
+## [1.8.10]
 
 - **Exporting a project with many titles no longer closes the app.** Every title was prepared for the export at once, each the size
   of the whole picture, and a dozen of them used up the memory the app may use. Titles are now prepared one at a time as the export
   reaches them, like photos and stickers.
 
-## 1.8.9
+## [1.8.9]
 
 - **Duplicate with one tap.** A **Duplicate** button in the toolbar copies the selected clip, with its look, animation and keyframes,
   right after itself and selects the copy: change the text of a duplicated title and the style stays. No multi-select needed.
@@ -50,7 +55,7 @@ and fields added later are optional in the project JSON). The detail behind each
   Projects made with older versions open with their title lanes turned into V lanes in the same place, so nothing moves; LumaFusion
   projects keep each title on its own lane.
 
-## 1.8.8
+## [1.8.8]
 
 - **Pick and move a picture on the preview.** Tap a photo, screenshot, sticker or the video of a lane above on the preview:
   it is selected and marked with its outline, and dragging moves it (pinch scales it, twist turns it). A tap where nothing is
@@ -69,7 +74,7 @@ and fields added later are optional in the project JSON). The detail behind each
 - **Pictures are no longer reported missing by mistake.** A picture opened through a path, or from an app that does not say
   what kind of file it shares, was read as a video, failed and was shown as a missing file. The file name now decides.
 
-## 1.8.7
+## [1.8.7]
 
 - **No more black or frozen preview with phone video.** Videos recorded at a variable frame rate have frames missing from the
   stream. The preview waited for those frames: the picture froze, every other layer froze with it, and the preview could stay
@@ -79,26 +84,26 @@ and fields added later are optional in the project JSON). The detail behind each
 - **Thumbnails of HEVC clips on some phones.** The timeline filmstrip of some HEVC videos stayed empty with a "No filmstrip"
   message on the reference phone. It shows now.
 
-## 1.8.6
+## [1.8.6]
 
 - **Up-to-date building blocks.** The app is built with Kotlin 2.5, Compose BOM 2026.11.01 (Material 3 1.5), Android Gradle
   Plugin 9.5.3 and Gradle 9.9.2, against Android API 37.1. Sliders, bottom sheets and the tray's search field moved to the
   current Material and text-field APIs; they look and work as before.
 
-## 1.8.5
+## [1.8.5]
 
 - **Smoother playback of several 4K layers.** Decoders kept open for clips the playhead had already passed kept decoding the
   last frame those clips showed, over and over, and took most of the phone's video decoder away from the layers on screen: two
   4K60 layers stuttered and could stop for seconds. Those decoders now rest until their clip is shown again, and the layers
   on screen get the whole frame cache.
 
-## 1.8.4
+## [1.8.4]
 
 - **A missing file can be removed from the tray.** Tapping a tile marked **Missing** now asks whether to remove the file from the
   project (with its clips, in one undo step) or relink it, instead of only saying it is missing. A removed missing file no longer
   counts in the missing-files warning or on the Projects screen.
 
-## 1.8.3
+## [1.8.3]
 
 - **Holding a clip and dragging it moves that clip only.** If another clip was selected (the one you added last, for example), holding a
   different clip and dragging it moved both. Hold and lift still adds a clip to the selection, and in select mode the group moves together.
@@ -113,7 +118,7 @@ and fields added later are optional in the project JSON). The detail behind each
 - **The tray beside the preview can be made as wide as you like.** In the layout with the tray next to the preview, its divider no longer
   stops at less than half the screen: it goes on until the preview is a small strip.
 
-## 1.8.2
+## [1.8.2]
 
 - **Photos and clips onto a new lane by dragging.** While you carry media from the tray, the timeline shows an empty lane marked **+** above the top
   video lane: let go on it and the media gets its own new lane, in one undo step. It is there for the whole drag (scroll up to it if needed) and goes away
@@ -127,7 +132,7 @@ and fields added later are optional in the project JSON). The detail behind each
   photos into the main track and sound onto the first audio lane. Before, they went onto whichever lane had been touched last, which the screen
   barely showed. Other lanes are reached by dragging.
 
-## 1.8.1
+## [1.8.1]
 
 - **Smoother 4K playback while editing.** Timeline thumbnails are no longer decoded while the preview plays (those already made still show; the rest
   appear when you stop), so cutting a clip during playback no longer stalls the picture for a second on long 4K files.
@@ -135,7 +140,7 @@ and fields added later are optional in the project JSON). The detail behind each
   it carries on from the last finished piece instead of starting again from zero, also after the app is closed. A proxy pauses while the preview plays and
   carries on when it stops.
 
-## 1.8.0
+## [1.8.0]
 
 - **More transport buttons.** Go to start and go to end, one frame back and one frame forward, and loop playback, next to previous / play / next. The jumps
   and the frame steps stop playback, like the clip boundary buttons. Loop plays the whole project again from the start until you pause; it is off while a
@@ -147,7 +152,7 @@ and fields added later are optional in the project JSON). The detail behind each
   half the panel, and 16:9 tiles in three sizes, also by pinching, kept for next time. On a phone at half height that is about four rows of small tiles or
   two and a half rows of medium ones with names, where one row of squares showed before. The Folders tab uses the same row.
 
-## 1.7.2
+## [1.7.2]
 
 - **Voice-overs and WAV files played their first seconds in the wrong order.** The start of a take was heard repeated and out of order ("edge 70 fusion motorola edge fusion"), in
   the preview and in the export; the recording itself was always fine. The decoder for raw PCM fed the next block of the file before the previous one had been read out, and the codec
@@ -157,14 +162,14 @@ and fields added later are optional in the project JSON). The detail behind each
 - **"Record again" now replaces the take.** It used to leave the previous take on the timeline and put the new one on another audio lane, so both voices played at once
   and sounded doubled and out of step. Record again now takes the last take back and starts from the frame it started on.
 
-## 1.7.1
+## [1.7.1]
 
 - **Voice-over takes no longer pick up the video's sound.** Without headphones, a headset or a Bluetooth output the timeline is silent from the count-in to the end of the
   take, so the microphone (the phone's or an external one) records only the voice; the count-in says so. Measured on a tablet: the sound that came in at the start of
   every take (a peak of 7000 over a background of about 100) is gone. With headphones the timeline plays as before.
 - The microphone thread now runs at audio priority with a one-second buffer, so a busy moment of the editor cannot leave a gap in the take.
 
-## 1.7.0
+## [1.7.0]
 
 - **Internal: guards against code drift.** `ArchitectureGuardTest` fails the build when a Kotlin file passes 800 lines or a C++ file 1500, when `domain/`
   imports Android, Compose, `ui`, `engine` or `data` types, when JNI appears outside `engine/`, or when a new `ui/` file reaches into `data/`. Current exceptions are
@@ -178,7 +183,7 @@ and fields added later are optional in the project JSON). The detail behind each
 
 - Internal: `EditorScreen` is split into one file per region (tool row, dialogs, preview and timeline areas, workspace, effects, controllers); no change for users. See `DECISIONS.md`.
 
-## 1.6.1
+## [1.6.1]
 
 - **A clearer voice-over.** The record button is now a microphone in the tool row (it left the Audio tab of the media tray), and recording has its own bar right above
   the play button, in every layout, instead of a red band above the preview. It is neutral and compact: the recorded time, a level meter that moves as you talk, and round **Discard**,
@@ -195,7 +200,7 @@ and fields added later are optional in the project JSON). The detail behind each
   room for the picture and the timeline; its search, Pick and List buttons wrap, its tabs scroll, and long sheets (cut silences, library, flag list,
   templates, reframe, captions, multicam) scroll instead of running off the screen.
 
-## 1.6.0
+## [1.6.0]
 
 - **Record a voice-over.** In the Audio tab of the media tray, **Record a voice-over** counts in three seconds, records the microphone while the video plays from the
   playhead and, on Stop, adds the take on an audio lane that is free for its whole length (or a new one), so it never overwrites your music; one undo removes it.
@@ -214,7 +219,7 @@ and fields added later are optional in the project JSON). The detail behind each
   files by name, date or size, and the tab opens in the folder you left. In the missing-media window **Search linked folders** looks for the missing
   files in all of them at once. Android does not let an app use a whole storage or the Downloads folder, so link a subfolder.
 
-## 1.5.0
+## [1.5.0]
 
 - **The editor uses the room of a tablet or an open foldable.** There are now three arrangements, chosen for each window shape the first time
   you open it and changeable in the Layout sheet (*Arrangement*). *Stacked* is the old one: the picture above the timeline. *Workbench* puts the
@@ -223,7 +228,7 @@ and fields added later are optional in the project JSON). The detail behind each
   there). A foldable standing half open follows its hinge: stacked with the divider at the middle when the hinge lies across, side by side split
   at the middle when it stands upright. Each window shape and posture keeps its own layout; layouts you saved before stay stacked.
 
-## 1.4.6
+## [1.4.6]
 
 - **4K exports no longer stall on phones with few video decoders.** While a video is exported the editor's preview lets go of its decoders
   (titles and photos are still shown) and no proxy is made, so the export gets every hardware decoder. On some phones the preview's
@@ -232,14 +237,14 @@ and fields added later are optional in the project JSON). The detail behind each
   back to it and stall; the export now first frees the decoders the current frame does not use and tries again, and otherwise says plainly
   that no decoder could be started.
 
-## 1.4.5
+## [1.4.5]
 
 - **Deleting a clip from the base track no longer cuts the clips above it.** Clips on the other tracks are tied to the moment they start: one
   that starts after the deleted clip moves back with the base (B-roll stays with its A-roll), one that starts earlier or over it stays whole
   where it is. If a clip that stayed now runs into one that moved, it is shortened to end where that one starts. The clip's own linked audio
   still goes with it. (1.4.3 only fixed this for the scissors.) Auto cut and empty template slots still remove the range from every track.
 
-## 1.4.4
+## [1.4.4]
 
 - **Proxies no longer compete with the preview.** No new proxy starts while the preview plays, and when the system warns it is short of memory the
   running proxy is put back in the queue and the queue waits two minutes. This avoids the app being closed by the system when a 4K preview and a
@@ -250,7 +255,7 @@ and fields added later are optional in the project JSON). The detail behind each
 - **The "new video track" drop target stays put.** While dragging a media item or a clip toward a new video track, the target no longer
   opens and closes again on its own when the timeline grows by a row or the finger jitters.
 
-## 1.4.3
+## [1.4.3]
 
 - **The screen stays on while the preview plays.** It no longer turns off in the middle of a playback; paused or idle it times out as usual.
 - **Playing the preview stops other apps' music.** The preview takes audio focus when it starts and gives it back when it stops. If another app
@@ -262,28 +267,28 @@ and fields added later are optional in the project JSON). The detail behind each
   the phone screen, a scaled-down clip) no longer shimmers. A portrait photo on a landscape canvas (and the reverse) is now decoded close to the
   size it is shown at, instead of up to three times larger. Stickers are drawn at twice their size, so they stay sharp when scaled up.
 
-## 1.4.2
+## [1.4.2]
 
 - **The cropped picture after a rotation goes away sooner.** The surfaces are rebuilt as soon as the view has kept its size for a few frames,
   instead of after a fixed wait.
 
-## 1.4.1
+## [1.4.1]
 
 - **Rotating back to portrait no longer leaves the preview and the timeline cropped.** The system could keep the size of a frame in the middle of the
   turn animation for both surfaces. Once the turn settles they are now rebuilt at the final size. (1.3.1 did not fix it.)
 
-## 1.4.0
+## [1.4.0]
 
 - **Zoom to detail (optional).** A switch in the layout sheet adds a button next to Fit, and a double tap on the time ruler, that zoom the
   timeline all the way in to single frames around the playhead (or the tapped point) and, pressed again, back out to the whole project.
   Off by default.
 
-## 1.3.1
+## [1.3.1]
 
 - **The preview and the timeline no longer stay cropped after rotating.** Going back to portrait could leave both drawn in a third of the
   width. A resize now takes the preview's window surface again, as the timeline already did, and the timeline does it on every size callback.
 
-## 1.3.0
+## [1.3.0]
 
 - **HDR footage no longer dazzles next to photos and SDR video.** HLG and PQ clips are measured in the background (a dozen frames of the original,
   once per file) and, when their everyday content (skin, walls) is brighter than the 203 nit reference white, dimmed to it, never by more than
@@ -293,34 +298,34 @@ and fields added later are optional in the project JSON). The detail behind each
 - **Ultra HDR photos keep their gain map in an HDR project.** The photo is made into its HDR picture (HLG, white at 203 nit) instead of its
   SDR rendition; photos without a gain map and every photo in an SDR project are shown as before.
 
-## 1.2.2
+## [1.2.2]
 
 - **Cutting with several clips selected no longer empties the lane.** After a cut only the parts that were cut stay selected, so deleting one
   piece leaves the other selected clips alone.
 
-## 1.2.1
+## [1.2.1]
 
 - **Dragging several selected clips from a clip's edge moves them all.** It used to trim the clip you grabbed.
 
-## 1.2.0
+## [1.2.0]
 
 - **Selected clips move together to wherever you let go.** Base clips can be dragged to an overlay lane (the base closes behind them); dragging above
   the top lane makes new lanes; a group with base clips can also be dropped into a cut of the base.
 - **Select mode scrolls.** Dragging empty space no longer draws a rectangle: taps select, drags scroll.
 - **The lane new media goes to follows the selected clip** when it changes lane.
 
-## 1.1.0
+## [1.1.0]
 
 - **Spanish everywhere.** The media tray, library, captions, titles, multicam, proxies, templates, scopes, stickers, frame saving, the first-run
   tips, the toolbar guide, the privacy statement, the labels on the timeline and the error and report messages of the lower layers are translated.
 - **Drop mode button** (Auto / Insert / Overwrite) in the tool row; overwrite works for a group of clips too (see 1.0.1).
 - **Flag list** exports Markdown (`- [ ] 00:00:12:05 · name: note`), a `.md` file or CSV.
 
-## 1.0.1
+## [1.0.1]
 
 - Drop mode button, group overwrite on the base track, Markdown flag list, flag popup layout, privacy scrub of the repository.
 
-## 1.0.0
+## [1.0.0]
 
 First stable release. Same code as 0.5.13 plus the maintenance documents (this file, `SECURITY.md`, the support policy in `docs/RELEASE.md`).
 

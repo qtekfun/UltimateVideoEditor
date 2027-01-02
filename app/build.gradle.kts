@@ -6,33 +6,18 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// Version: one source of truth, gradle/version.properties. versionCode = major*10000 + minor*100 + patch
-// (so 0.1.0 -> 100, 1.2.3 -> 10203); a local or CI override is allowed with -Puveditor.versionCode=<n>.
+// Version: one source of truth, gradle/version.properties. The code is derived from it, never set by hand:
+// (MAJOR*10000 + MINOR*100 + PATCH) * 100 + 99, as in the other apps. Up to 1.8.14 it was not multiplied.
 val appVersionName: String = Properties().apply {
     rootProject.file("gradle/version.properties").inputStream().use { load(it) }
 }.getProperty("versionName").trim()
-val appVersionCode: Int = providers.gradleProperty("uveditor.versionCode").orNull?.toInt() ?: run {
-    val parts = appVersionName.substringBefore('-').split('.').map { it.toInt() }
+val appVersionCode: Int = run {
+    val parts = appVersionName.split('.').map { it.toInt() }
     require(parts.size == 3 && parts[1] in 0..99 && parts[2] in 0..99) {
         "versionName must be MAJOR.MINOR.PATCH with minor and patch below 100"
     }
-    parts[0] * 10_000 + parts[1] * 100 + parts[2]
+    (parts[0] * 10_000 + parts[1] * 100 + parts[2]) * 100 + 99
 }
-
-// Release signing is optional and never committed: values come from `keystore.properties` at the repository
-// root (ignored by version control) or from UVEDITOR_* environment variables. Without them the release is unsigned.
-val signingProps: Map<String, String> = run {
-    val file = rootProject.file("keystore.properties")
-    val fromFile = Properties().apply { if (file.exists()) file.inputStream().use { load(it) } }
-    fun value(key: String, env: String): String? = (fromFile.getProperty(key) ?: System.getenv(env))?.takeIf { it.isNotBlank() }
-    listOfNotNull(
-        value("storeFile", "UVEDITOR_KEYSTORE_FILE")?.let { "storeFile" to it },
-        value("storePassword", "UVEDITOR_KEYSTORE_PASSWORD")?.let { "storePassword" to it },
-        value("keyAlias", "UVEDITOR_KEY_ALIAS")?.let { "keyAlias" to it },
-        value("keyPassword", "UVEDITOR_KEY_PASSWORD")?.let { "keyPassword" to it },
-    ).toMap()
-}
-val hasReleaseSigning = listOf("storeFile", "storePassword", "keyAlias", "keyPassword").all { it in signingProps }
 
 // The About screen shows these documents; they are copied into the APK's assets at build time so the app
 // carries exactly what the repository says (no network, no second copy to keep in sync).
@@ -111,27 +96,16 @@ android {
         }
     }
 
-    signingConfigs {
-        if (hasReleaseSigning) {
-            create("release") {
-                storeFile = rootProject.file(signingProps.getValue("storeFile"))
-                storePassword = signingProps.getValue("storePassword")
-                keyAlias = signingProps.getValue("keyAlias")
-                keyPassword = signingProps.getValue("keyPassword")
-            }
-        }
-    }
-
     buildTypes {
         debug {
             // `-Puveditor.appIdSuffix=name` installs this build next to others on the same device (separate
-            // data), so several people or agents can test at once without replacing each other's app.
+            // data), so several people can test at once without replacing each other's app.
             providers.gradleProperty("uveditor.appIdSuffix").orNull?.let { applicationIdSuffix = ".$it" }
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
+            // Never signed by Gradle: the release workflow signs in a job of its own.
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

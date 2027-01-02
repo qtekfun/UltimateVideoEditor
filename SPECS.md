@@ -1699,7 +1699,7 @@ exporter's own engine, so it is what an export would contain at that frame. No d
   refusals, failures, cancel, share/open); native `uv_export_host_tests` (`still_math.h`, the guard). Device: `debug/FrameDemoActivity`
   (`--es mode frames|export`, `--ei cw/ch/fps`, `--es colour hlg`) and the steps in `docs/QA` of the pull request.
 
-### 5.36 Toolbar guide (in app, online, PDF)
+### 5.36 Toolbar guide (in app)
 
 Every symbol of the editor is described in one registry, `ui/editor/guide/ToolbarGuide.kt`: id, section (where it sits), the
 toolbar's own `ImageVector`, name, one-line help and when it is available, plus the gestures. `ToolbarGuideScreen` lists it with a
@@ -1707,11 +1707,8 @@ search box; it opens from the **?** button of the editor's top bar (a full-scree
 alive underneath) and from About, Help. `ToolbarGuideTest` scans the sources: an `EditorIcons.*` / `SelectionIcons.*` icon that
 a screen uses and the registry lacks fails the build, and so does an entry for an icon nothing uses or a duplicate id.
 Adding a toolbar button therefore means adding its line to the registry.
-The same registry feeds the website: `scripts/gen-site.py` reads `ToolbarGuide.kt` and the icon path data and writes an inline-SVG
-`icons.html` (so the web shows the app's symbols), converts `docs/*.md` with pandoc and writes the site that `.github/workflows/pages.yml`
-deploys. About, Help has an **Online guide** button that opens `AboutController.ONLINE_GUIDE_URL` through `ACTION_VIEW`; the app
-fetches nothing and has no INTERNET permission (`OfflineGuaranteeTest` stays green). The release workflow prints the generated user
-guide to `ultimateVE-<version>-user-guide.pdf` (best effort, `continue-on-error`). Decision: DECISIONS.md, "Toolbar documentation".
+`scripts/gen-site.py` can turn the same registry and `docs/*.md` into a static site, by hand. The app links to no web page, fetches
+nothing and has no INTERNET permission (`OfflineGuaranteeTest`). Decision: DECISIONS.md, "Toolbar documentation".
 
 ### 5.37 Fades and the volume curve
 
@@ -2143,7 +2140,7 @@ the left when it leaves the 10%–90% band).
 
 - JVM unit tests for `domain/` (operations, undo, serialization round-trips, time math).
 - Native unit tests are host-built executables without GoogleTest (`app/src/main/cpp/tests`, run with CMake +
-  ctest, see CLAUDE.md): viewport, hit-testing, snapshot parsing, peaks, tile math and atlas LRU, audio core,
+  ctest): viewport, hit-testing, snapshot parsing, peaks, tile math and atlas LRU, audio core,
   export maths, colour and layout maths.
 - Instrumented tests on device for JNI smoke tests, media probing and audio (`AudioPlaybackInstrumentedTest`).
 - `scripts/av-drift-test.sh <serial> [minutes]` logs, every 5 s, the drift between the audio clock and the

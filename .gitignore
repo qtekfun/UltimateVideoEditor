@@ -10,8 +10,6 @@ captures/
 *.aab
 *.hprof
 .DS_Store
-.claude/settings.local.json
-.claude/worktrees/
 __pycache__/
 *.pyc
 

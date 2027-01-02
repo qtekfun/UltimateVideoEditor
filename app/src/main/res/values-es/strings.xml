@@ -494,7 +494,6 @@
     <string name="about_engine_version">Motor v%1$s</string>
     <string name="about_licence">Licencia</string>
     <string name="about_licence_body">%1$s. Software libre: puedes redistribuirlo y modificarlo según los términos de la licencia, sin garantía.</string>
-    <string name="about_source_code">Código fuente: %1$s</string>
     <string name="about_full_licence">Texto completo de la licencia</string>
     <string name="about_privacy">Privacidad</string>
     <string name="about_privacy_body">Nada sale de tu dispositivo: sin permiso de red, sin cuentas, sin analíticas y sin servicio de informes de fallos.</string>
@@ -517,9 +516,6 @@
     <string name="about_help">Ayuda</string>
     <string name="about_toolbar_guide">Guía de la barra de herramientas</string>
     <string name="about_toolbar_guide_hint">Qué hace cada símbolo del editor. Forma parte de la app y funciona sin conexión.</string>
-    <string name="about_online_guide">Guía en línea</string>
-    <string name="about_online_guide_hint">Abre la guía de usuario completa en tu navegador (%1$s). La app sigue sin conexión: no carga nada, lo hace tu navegador.</string>
-    <string name="about_no_browser">No se encontró ningún navegador en este dispositivo.</string>
     <string name="about_show_tips">Mostrar los consejos de nuevo</string>
     <string name="about_tips_message">Los consejos aparecerán la próxima vez que abras la lista de proyectos.</string>
     <string name="about_unavailable">(no disponible)</string>
@@ -2631,4 +2627,5 @@
     <string name="ed_exact_type">Escribir un valor exacto para %1$s</string>
     <string name="ed_exact_not_a_number">Escribe un número, por ejemplo -350 o 12,5</string>
     <string name="launcher_name">Editor de vídeo</string>
+    <string name="source_code">Código fuente</string>
 </resources>

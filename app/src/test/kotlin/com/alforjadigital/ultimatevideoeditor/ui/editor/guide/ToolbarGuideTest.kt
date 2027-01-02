@@ -1,9 +1,9 @@
 package com.alforjadigital.ultimatevideoeditor.ui.editor.guide
 
-import com.alforjadigital.ultimatevideoeditor.ui.about.AboutController
 import com.alforjadigital.ultimatevideoeditor.ui.text.UiText
 import com.alforjadigital.ultimatevideoeditor.ui.text.english
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -77,13 +77,12 @@ class ToolbarGuideTest {
     }
 
     @Test
-    fun `the guide is reachable from the editor and from About, and the online guide is only handed to the browser`() {
+    fun `the guide is reachable from the editor and from About, which opens no web page`() {
         assertTrue(ToolbarGuide.entries.any { it.id == "help" })
         val editor = File(sourceRoot, "ui/editor/EditorDialogs.kt").readText()
         assertTrue(editor.contains("ToolbarGuideScreen"))
         val about = File(sourceRoot, "ui/about/AboutScreen.kt").readText()
         assertTrue(about.contains("ToolbarGuideScreen"))
-        assertTrue(about.contains("Intent.ACTION_VIEW"))
-        assertTrue(AboutController.ONLINE_GUIDE_URL.startsWith("https://"))
+        assertFalse(about.contains("Intent.ACTION_VIEW"))
     }
 }

@@ -1,6 +1,6 @@
 // GoogleTest-free host tests for the pure parts of the thumbnail pipeline: tile grid math, cell
 // planning, atlas slot eviction, the on-disk tile store and YUV -> tile conversion.
-// Build/run: see tests/CMakeLists.txt (documented in CLAUDE.md).
+// Build/run: see tests/CMakeLists.txt.
 #include <fcntl.h>
 #include <unistd.h>
 

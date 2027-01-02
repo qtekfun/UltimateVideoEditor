@@ -1,121 +1,68 @@
+# SPDX-FileCopyrightText: 2026 UltimateVideoEditor contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 name: CI
 
 on:
+  pull_request:
   push:
     branches: [master]
-  pull_request:
   # A vulnerability can be published without a change here.
   schedule:
     - cron: "35 4 * * 1"
 
-# A newer push to the same ref makes the older run pointless.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  native-host-tests:
-    name: Native host tests
-    runs-on: [self-hosted, alforja]
-    timeout-minutes: 20
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      # Pure-logic C++ built with the desktop toolchain: no NDK, no device.
-      - name: Run scripts/run-native-tests.sh
-        run: scripts/run-native-tests.sh
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      # The audio core's lifetime rules under AddressSanitizer/UBSan and ThreadSanitizer (a use-after-free in the
-      # audio callback crashed the app on a device).
-      - name: Audio core under sanitizers
-        env:
-          UV_REQUIRE_SANITIZERS: "1"
-        run: scripts/run-sanitizer-tests.sh
-
-      - name: Build and run the CMake host tests
+      - name: Lint the workflows and the scripts of the CI
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ninja-build
-          cmake -S app/src/main/cpp/tests -B build/uv-host -G Ninja
-          cmake --build build/uv-host
-          ctest --test-dir build/uv-host --output-on-failure
+          tools/ci/install-tools.sh actionlint
+          actionlint -color
 
-      # The device smoke runner's assertions (scripts/qa/check-export.py) must be able to fail: good and broken files made with ffmpeg.
-      # The apt install can hang (a run was cancelled after an hour twice); fail fast so a re-run is cheap. The self-test needs ffmpeg, so this step cannot ignore a failure.
-      - name: QA assertions self-test
-        timeout-minutes: 10
-        run: |
-          # IPv4 only and short connection timeouts: the runner's IPv6 route to the mirror is what hangs.
-          APT=(-o Acquire::ForceIPv4=true -o Acquire::http::Timeout=20 -o Acquire::Retries=2)
-          for attempt in 1 2 3; do
-            sudo timeout 150 apt-get "${APT[@]}" update -qq && sudo timeout 240 apt-get "${APT[@]}" install -y -qq ffmpeg && break
-            echo "apt attempt $attempt failed or hung"; [ "$attempt" = 3 ] && exit 1
-          done
-          scripts/qa/selftest.sh
-
-  android:
-    name: Unit tests and debug APK
-    runs-on: [self-hosted, alforja]
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Test the upload to Google Play
+        run: python3 -m unittest discover -s tools/release
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
 
-      # The runner image ships an Android SDK ($ANDROID_HOME) with sdkmanager; add what this project needs.
-      - name: Install SDK platform, NDK and CMake
+      - name: Android SDK
+        run: tools/ci/install-android-sdk.sh
+
+      # ffmpeg writes the PCM-in-MOV files that MovAudioScanTableTest scans: without it the test skips itself.
+      - name: ffmpeg
         run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platforms;android-37.0" "ndk;29.0.14206865" "cmake;3.31.6"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
 
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Check and build
+        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug
 
-      # ffmpeg writes the PCM-in-MOV files that MovAudioScanTableTest scans (the test skips itself without it).
-      # The apt mirror hangs now and then and a hung step cost an hour of CI; the test skips itself without ffmpeg, so a slow install is not fatal.
-      - name: Install ffmpeg for the PCM sound-track scan test
-        timeout-minutes: 5
-        continue-on-error: true
-        run: |
-          APT=(-o Acquire::ForceIPv4=true -o Acquire::http::Timeout=20 -o Acquire::Retries=2)
-          sudo apt-get "${APT[@]}" update -qq && sudo apt-get "${APT[@]}" install -y -qq ffmpeg
-
-      # Robolectric downloads its Android jars while the tests run, outside Gradle's cache, and Maven
-      # Central sometimes refuses them. A partial match is still useful: only what is missing gets
-      # downloaded.
-      - name: Cache Robolectric Android jars
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
-          restore-keys: robolectric-${{ runner.os }}-
-
-      - name: Unit tests and debug build
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --console=plain --max-workers=4
-
-      - name: Upload debug APK
-        if: success()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ultimatevideo-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload unit test reports
+      - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: unit-test-reports
-          path: app/build/reports/tests/
-          if-no-files-found: ignore
-          retention-days: 7
+          name: reports
+          path: |
+            app/build/reports/
+            build/reports/
+          retention-days: 14
 
       - name: Release APK and its libraries, for the apk-security job
         run: |
@@ -131,10 +78,45 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  # Pure-logic C++ built with the desktop toolchain: no NDK, no device.
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compiler tools and ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends g++ cmake ninja-build ffmpeg
+
+      - name: Native unit tests
+        run: scripts/run-native-tests.sh
+
+      # The lifetime rules of the audio core under AddressSanitizer/UBSan and ThreadSanitizer (a use-after-free
+      # in the audio callback crashed the app on a device).
+      - name: Audio core under sanitizers
+        env:
+          UV_REQUIRE_SANITIZERS: "1"
+        run: scripts/run-sanitizer-tests.sh
+
+      - name: CMake host tests
+        run: |
+          cmake -S app/src/main/cpp/tests -B build/uv-host -G Ninja
+          cmake --build build/uv-host --parallel 2
+          ctest --test-dir build/uv-host --output-on-failure
+
+      # The assertions of the device smoke test (scripts/qa/check-export.py) must be able to fail: good and broken
+      # files made with ffmpeg.
+      - name: QA assertions self-test
+        run: scripts/qa/selftest.sh
+
   # After the build, over the very APK it made: nothing is compiled twice.
   apk-security:
-    needs: android
-    runs-on: [self-hosted, alforja]
+    needs: check
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -145,6 +127,9 @@ jobs:
         with:
           name: apk-to-scan
           path: build/scan
+
+      - name: gitleaks and osv-scanner
+        run: tools/ci/install-tools.sh gitleaks osv-scanner
 
       - name: Known vulnerabilities in the libraries
         run: tools/security/scan-deps.sh build/scan/dependencies.txt
@@ -164,7 +149,7 @@ jobs:
           retention-days: 7
 
   secrets:
-    runs-on: [self-hosted, alforja]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -172,9 +157,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # gitleaks v8.30.1, by digest: every commit of the branch.
+      # Every commit of the branch.
       - name: gitleaks
         run: |
-          docker run --rm -v "$PWD:/repo" -w /repo \
-            ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
-            git --redact --verbose --no-banner /repo
+          tools/ci/install-tools.sh gitleaks
+          gitleaks git --redact --verbose --no-banner .
