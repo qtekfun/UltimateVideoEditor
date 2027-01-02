@@ -194,7 +194,7 @@ fun AboutScreen(
                 Expandable(stringResource(R.string.about_full_licence), licence)
                 val browser = LocalUriHandler.current
                 // A phone may have no browser: then there is nothing to open.
-                TextButton(onClick = { runCatching { browser.openUri(AboutController.REPOSITORY_URL) } }) { Text(stringResource(R.string.source_code)) }
+                TextButton(onClick = { val _ = runCatching { browser.openUri(AboutController.REPOSITORY_URL) } }) { Text(stringResource(R.string.source_code)) }
             }
             Section(stringResource(R.string.about_privacy)) {
                 Text(stringResource(R.string.about_privacy_body))
