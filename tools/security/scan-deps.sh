@@ -10,7 +10,7 @@
 # Exit code: 0 clean, 1 findings, 2 not run.
 set -uo pipefail
 
-# Renovate keeps it up to date, digest included.
+# The version and its digest change together, by hand.
 OSV=ghcr.io/google/osv-scanner:v2.8.1@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612
 
 [ -s "${1:-}" ] || { echo "usage: $0 <dependencies.txt> [output dir]" >&2; exit 2; }
