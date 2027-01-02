@@ -48,6 +48,7 @@ import com.alforjadigital.ultimatevideoeditor.ui.editor.guide.ToolbarGuideScreen
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 
 /** Version, licence, privacy, third-party notices, storage and the local crash report. */
@@ -191,6 +192,9 @@ fun AboutScreen(
             Section(stringResource(R.string.about_licence)) {
                 Text(stringResource(R.string.about_licence_body, AboutController.LICENCE_NAME))
                 Expandable(stringResource(R.string.about_full_licence), licence)
+                val browser = LocalUriHandler.current
+                // A phone may have no browser: then there is nothing to open.
+                TextButton(onClick = { val _ = runCatching { browser.openUri(AboutController.REPOSITORY_URL) } }) { Text(stringResource(R.string.source_code)) }
             }
             Section(stringResource(R.string.about_privacy)) {
                 Text(stringResource(R.string.about_privacy_body))

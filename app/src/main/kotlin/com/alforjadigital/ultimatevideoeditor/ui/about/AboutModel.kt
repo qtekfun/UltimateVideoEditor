@@ -87,6 +87,7 @@ class AboutController(
     fun showTipsAgain() = onboarding.reset()
 
     companion object {
+        const val REPOSITORY_URL = "https://github.com/alforjadigital/UltimateVideoEditor"
         const val LICENCE_NAME = "GNU General Public License v3.0"
 
         fun formatBytes(bytes: Long, locale: java.util.Locale = java.util.Locale.getDefault()): String = when {

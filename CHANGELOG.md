@@ -3,6 +3,10 @@
 Format: newest first. `1.0.x` releases only fix bugs; `1.x.0` releases add features and never break saved projects (older files load,
 and fields added later are optional in the project JSON). The detail behind each decision is in `DECISIONS.md`.
 
+## [Unreleased]
+
+- A link to the source code, in Settings. The code is public again.
+
 ## [1.8.15]
 
 - Built, signed and published from the project's own server.
