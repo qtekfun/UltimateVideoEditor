@@ -69,7 +69,7 @@ jobs:
             echo '```'
             cat build/ffmpeg-android/install/BUILDINFO.txt
             echo
-            ls -l build/ffmpeg-android/install/lib/*.a | awk '{printf "%10d  %s\n", $5, $9}'
+            stat -c '%10s  %n' build/ffmpeg-android/install/lib/*.a
             du -ch build/ffmpeg-android/install/lib/*.a | tail -1
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
@@ -123,7 +123,7 @@ jobs:
           {
             echo "### libuveditor_engine.so with FFmpeg"
             echo '```'
-            ls -l "$so" | awk '{print $5 "  " $9}'
+            stat -c '%s  %n' "$so"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           "$NM" -D --defined-only "$so" | grep -c avcodec_ && echo "FFmpeg symbols leaked: check --exclude-libs" && exit 1 || true
