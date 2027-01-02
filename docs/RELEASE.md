@@ -192,7 +192,7 @@ rendered here, so look at it once at 48dp, 72dp and with a circular mask before 
 - **Fixes after a newer minor exists.** Branch `release/1.0` from the last `1.0.x` tag, cherry-pick the fix, bump `gradle/version.properties`
   on that branch, tag from it. Otherwise fix on `master`.
 - **Every fix** gets a regression test in the same pull request and an entry in `CHANGELOG.md`.
-- **Dependencies.** Renovate opens the PRs (Saturdays). Merge a PR when CI is green, it adds no permission or network library, and
+- **Dependencies.** Dependabot opens the PRs. Merge a PR when CI is green, it adds no permission or network library, and
   `THIRD_PARTY_NOTICES.md` is still true; a dry run of the release workflow is
   needed for Actions and Gradle plugin bumps.
 - **Security reports** follow `SECURITY.md`.
