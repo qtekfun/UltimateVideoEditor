@@ -212,7 +212,7 @@ the same seed gives the same explosion in preview, export and after a project re
 4. **Mask reveal / wipe** per unit: a scissor/threshold in the same shader.
 5. `domain/` : `TextFx(preset, params, seed)` on `TitleContent` (JSON, versioned), included by `RenderPlan` so preview, export and
    audio-independent timing all see the same data. Integer frame time everywhere; only the final shader maths is float.
-6. The snapshot JNI gets a new optional block (bindings only, per CLAUDE.md).
+6. The snapshot JNI gets a new optional block (bindings only).
 
 ### 3.6 A library of ORIGINAL presets
 

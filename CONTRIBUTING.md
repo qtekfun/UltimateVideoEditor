@@ -36,7 +36,7 @@ commits, docs) is in English.
 ## Commits
 
 Short imperative subject, a body explaining why when it is not obvious. Stage specific files rather than `git add -A`;
-never commit `.claude/worktrees/`, build output or local settings.
+never commit build output or local settings.
 
 ## Licence
 

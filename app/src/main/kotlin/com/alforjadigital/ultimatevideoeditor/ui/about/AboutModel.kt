@@ -63,7 +63,6 @@ class StorageMeter(private val filesDir: File, private val cacheDir: File) {
 /** What the About screen shows. */
 data class AboutSnapshot(
     val version: AppVersion,
-    val repositoryUrl: String,
     val usage: StorageUsage,
     val crashReport: String?,
     /** The native engine's version, shown under Version; null when the engine could not be loaded. */
@@ -78,7 +77,7 @@ class AboutController(
     private val onboarding: OnboardingStore,
     private val engineVersion: () -> String? = { null },
 ) {
-    fun snapshot(): AboutSnapshot = AboutSnapshot(version, REPOSITORY_URL, storage.usage(), crashStore.read(), engineVersion())
+    fun snapshot(): AboutSnapshot = AboutSnapshot(version, storage.usage(), crashStore.read(), engineVersion())
 
     fun deleteCrashReport() = crashStore.delete()
 
@@ -88,10 +87,6 @@ class AboutController(
     fun showTipsAgain() = onboarding.reset()
 
     companion object {
-        const val REPOSITORY_URL = "https://github.com/qtekfun/UltimateVideoEditor"
-
-        /** The user guide on GitHub Pages. Only ever opened in the browser by a tap (ACTION_VIEW); the app fetches nothing. */
-        const val ONLINE_GUIDE_URL = "https://qtekfun.github.io/UltimateVideoEditor/"
         const val LICENCE_NAME = "GNU General Public License v3.0"
 
         fun formatBytes(bytes: Long, locale: java.util.Locale = java.util.Locale.getDefault()): String = when {

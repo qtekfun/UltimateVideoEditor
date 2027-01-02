@@ -15,8 +15,8 @@ Fixes go into a `1.0.x` release built from the `release/1.0` branch when a newer
 
 ## Reporting a vulnerability
 
-Please do not open a public issue for a security problem. Use GitHub's private vulnerability reporting for this repository
-(Security tab, "Report a vulnerability"). Include the version (About screen), the Android version and device, and, if you can, the file
+Please do not open a public issue for a security problem. Write to the address at
+<https://alforjadigital.com>. Include the version (About screen), the Android version and device, and, if you can, the file
 that triggers it. You can expect an answer within a week, a fix in a `1.0.x` release, and a mention in the changelog unless you prefer not.
 
 Out of scope: anything that needs the device to be rooted or the app's private storage to be already readable.

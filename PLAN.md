@@ -124,7 +124,7 @@ walk through on the reference phone (test phone). `[ ]` means not built, or a ga
 ## Cross-cutting
 - Every clip-manipulation feature ships with unit tests for collisions and gaps.
 - Profile on the reference device at the end of each phase (frame time, memory, battery).
-- Keep CLAUDE.md and SPECS.md updated when decisions change.
+- Keep SPECS.md updated when decisions change.
 
 ## Deferred
 - Frame blending option for slow motion, pitch-preserving time stretch, dragging lane headers,
