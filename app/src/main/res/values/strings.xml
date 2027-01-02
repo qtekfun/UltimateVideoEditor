@@ -477,6 +477,7 @@
     <string name="about_engine_version">Engine v%1$s</string>
     <string name="about_licence">Licence</string>
     <string name="about_licence_body">%1$s. Free software: you can redistribute it and change it under the terms of the licence, with no warranty.</string>
+    <string name="about_source_code">Source code: %1$s</string>
     <string name="about_full_licence">Full licence text</string>
     <string name="about_privacy">Privacy</string>
     <string name="about_privacy_body">Nothing leaves your device: no network permission, no accounts, no analytics, no crash-reporting service.</string>

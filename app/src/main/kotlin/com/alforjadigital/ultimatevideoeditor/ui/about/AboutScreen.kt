@@ -191,6 +191,7 @@ fun AboutScreen(
             }
             Section(stringResource(R.string.about_licence)) {
                 Text(stringResource(R.string.about_licence_body, AboutController.LICENCE_NAME))
+                SelectionContainer { Text(stringResource(R.string.about_source_code, snapshot.repositoryUrl), style = MaterialTheme.typography.bodySmall) }
                 Expandable(stringResource(R.string.about_full_licence), licence)
             }
             Section(stringResource(R.string.about_privacy)) {
