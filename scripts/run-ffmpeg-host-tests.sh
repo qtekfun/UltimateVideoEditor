@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds and runs the FFmpeg fallback's readers against the system libav (host build, no NDK, no device).
 # Needs: g++, pkg-config, the libav development packages (libavformat/libavcodec/libswscale/libswresample/libavutil)
-# and the ffmpeg CLI to generate the test clips. In CI: .forgejo/workflows/ffmpeg.yml, job "FFmpeg host tests".
+# and the ffmpeg CLI to generate the test clips. In CI: .github/workflows/ffmpeg.yml, job "FFmpeg host tests".
 #
 #   sudo apt-get install -y ffmpeg libavformat-dev libavcodec-dev libswscale-dev libswresample-dev libavutil-dev pkg-config
 #   scripts/run-ffmpeg-host-tests.sh

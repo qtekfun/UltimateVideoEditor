@@ -61,7 +61,7 @@ older artifact without it still links, it just has no AV1).
 - **Demuxers:** mov, matroska, mpegts, mpegps, avi, asf, flv, ogg, mp3, wav, flac, aac, ac3, eac3, h264, hevc, m4v, mpegvideo,
   mxf, amr, rm, ivf, dts, yuv4mpegpipe. Parsers for the matching codecs (AV1 included).
 
-The workflow `.forgejo/workflows/ffmpeg.yml` builds it (about a minute and a half on a runner), reports the sizes, uploads the
+The workflow `.github/workflows/ffmpeg.yml` builds it (about a minute and a half on a runner), reports the sizes, uploads the
 libraries and headers as an artifact (nothing binary is committed), then compiles and links the engine against them.
 
 **Measured sizes (CI, stripped static libraries, arm64):**

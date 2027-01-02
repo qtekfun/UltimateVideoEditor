@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 UltimateVideoEditor contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Installs the named checkers in /usr/local/bin, for a CI job: gitleaks, osv-scanner, actionlint.
+# Installs the named checkers in ~/.local/bin, for a CI job: gitleaks, osv-scanner, actionlint.
 # Renovate keeps the versions and their checksums up to date.
 set -euo pipefail
 
@@ -19,21 +19,24 @@ fetch() { # url sha256 file
 }
 
 work=$(mktemp -d)
+bin=$HOME/.local/bin
+mkdir -p "$bin"
+echo "$bin" >> "${GITHUB_PATH:-/dev/null}"
 trap 'rm -rf "$work"' EXIT
 for tool in "$@"; do
   case "$tool" in
     gitleaks)
       fetch "https://github.com/gitleaks/gitleaks/releases/download/$GITLEAKS_VERSION/gitleaks_${GITLEAKS_VERSION#v}_linux_x64.tar.gz" \
         "$GITLEAKS_SHA256" "$work/gitleaks.tgz"
-      tar -xzf "$work/gitleaks.tgz" -C /usr/local/bin gitleaks ;;
+      tar -xzf "$work/gitleaks.tgz" -C "$bin" gitleaks ;;
     osv-scanner)
       fetch "https://github.com/google/osv-scanner/releases/download/$OSV_SCANNER_VERSION/osv-scanner_linux_amd64" \
         "$OSV_SCANNER_SHA256" "$work/osv-scanner"
-      install -m 755 "$work/osv-scanner" /usr/local/bin/osv-scanner ;;
+      install -m 755 "$work/osv-scanner" "$bin/osv-scanner" ;;
     actionlint)
       fetch "https://github.com/rhysd/actionlint/releases/download/$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION#v}_linux_amd64.tar.gz" \
         "$ACTIONLINT_SHA256" "$work/actionlint.tgz"
-      tar -xzf "$work/actionlint.tgz" -C /usr/local/bin actionlint ;;
+      tar -xzf "$work/actionlint.tgz" -C "$bin" actionlint ;;
     *) echo "unknown tool: $tool" >&2; exit 2 ;;
   esac
 done

@@ -6,7 +6,7 @@
 # Needs on the PATH: curl, tar, xz, make, pkg-config, meson (>= 0.49) and ninja (dav1d builds with them; CI installs them).
 #
 # Do not run this on a small laptop: configure + make of even this minimal set takes 10-25 minutes. CI does it
-# (.forgejo/workflows/ffmpeg.yml) and publishes the result as an artifact; to use a result locally:
+# (.github/workflows/ffmpeg.yml) and publishes the result as an artifact; to use a result locally:
 #
 #   ./gradlew :app:assembleDebug -Puveditor.ffmpeg=/path/to/ffmpeg-android   # the directory with include/ and lib/
 #
